@@ -1702,12 +1702,12 @@ cmd_cli_diff() {
       # which is the only reason this branch runs at all, and under `set -e` +
       # `pipefail` that status would abort the sweep at the FIRST divergence —
       # turning a report of everything that differs into a report of one thing.
-      case "$bad" in *stdout*) { diff "$A/out.n" "$B/out.n" 2>/dev/null || true; } | sed 's/^/    /' | head -10 ;; esac
-      case "$bad" in *trace*)  { diff "$A/trace.n" "$B/trace.n" 2>/dev/null || true; } | sed 's/^/    T /' | head -10 ;; esac
+      case "$bad" in *stdout*) { diff "$A/out.n" "$B/out.n" 2>/dev/null || true; } | sed 's/^/    /' | head -10 || true ;; esac
+      case "$bad" in *trace*)  { diff "$A/trace.n" "$B/trace.n" 2>/dev/null || true; } | sed 's/^/    T /' | head -10 || true ;; esac
       # Names the file, then shows it: a checksum line tells you WHICH file
       # diverged and nothing about how, and the file is usually small JSON.
       case "$bad" in *fsstate*)
-        { diff "$A/fsstate.n" "$B/fsstate.n" 2>/dev/null || true; } | sed 's/^/    F /' | head -8
+        { diff "$A/fsstate.n" "$B/fsstate.n" 2>/dev/null || true; } | sed 's/^/    F /' | head -8 || true
         { diff "$A/fsstate" "$B/fsstate" 2>/dev/null || true; } \
           | sed -n 's/^[<>] *[0-9]* *[0-9?]*  //p' | sort -u \
           | while IFS= read -r f; do
@@ -1715,10 +1715,10 @@ cmd_cli_diff() {
               # config tree — the two roots snapshot_fs walks.
               case "$f" in "~/"*) f="../${f#\~/}" ;; esac
               { diff <(normalize "$A/home/rowt/$f" "$A") <(normalize "$B/home/rowt/$f" "$B") 2>/dev/null || true; } \
-                | sed "s#^#    F $f: #" | head -8
+                | sed "s#^#    F $f: #" | head -8 || true
             done ;;
       esac
-      case "$bad" in *audit*)  { diff "$A/audit.n" "$B/audit.n" 2>/dev/null || true; } | sed 's/^/    A /' | head -6 ;; esac
+      case "$bad" in *audit*)  { diff "$A/audit.n" "$B/audit.n" 2>/dev/null || true; } | sed 's/^/    A /' | head -6 || true ;; esac
       echo "    artifacts: $A $B"
     else
       echo "[$line] identical"
