@@ -1,0 +1,28 @@
+
+Four tables share one schema, each keeping traffic at a coarser resolution as it
+ages (older buckets roll up into the next tier):
+  sample_5s   5-second buckets   kept 1 hour
+  sample_1m   1-minute buckets   kept 24 hours
+  sample_1h   1-hour buckets     kept 90 days
+  sample_1d   1-day buckets      kept 1 year
+
+  column      type      attributes
+  ----------  --------  ------------------------------------------------
+  ts          INTEGER   NOT NULL · bucket-start epoch seconds · part of PK
+  domain      TEXT      NOT NULL · part of PK
+  lane        TEXT      NOT NULL · escape | corp | direct | - · part of PK
+  bytes_up    INTEGER   NOT NULL DEFAULT 0 · upload (↑)
+  bytes_dn    INTEGER   NOT NULL DEFAULT 0 · download (↓)
+  port        TEXT      NOT NULL DEFAULT '-' · main | <named port> | - · part of PK
+  (PRIMARY KEY (ts, domain, lane, port); tables are WITHOUT ROWID)
+
+port is the rowt port the bytes came in on, as 'rowt port list' names it: main
+(rowt's own listener) or a named port. '-' marks rows recorded before the store
+kept ports, and the '(unattributed)' rows.
+
+Also 'meta' (k TEXT PRIMARY KEY, v TEXT) — the collector heartbeat:
+schema_version, pid, started, last_write. Rows with domain '(unattributed)' hold
+sub-second traffic reconciled against the router's monotonic grand totals.
+
+Traffic per port over the last hour:
+  rowt metrics query "SELECT port, sum(bytes_up) up, sum(bytes_dn) dn FROM sample_5s GROUP BY port"

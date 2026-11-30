@@ -1,0 +1,11 @@
+(( $+functions[compdef] )) || { autoload -Uz compinit && compinit -C 2>/dev/null; }
+_rowt() {
+  local -a _c; local _l
+  for _l in "${(@f)$(command rowt _complete "${(@)words[2,CURRENT-1]}" 2>/dev/null)}"; do
+    [[ -z $_l ]] && continue
+    _c+=("${_l%%$'\t'*}:${_l#*$'\t'}")
+  done
+  _describe -t rowt 'rowt' _c && return
+  _default
+}
+compdef _rowt rowt

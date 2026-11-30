@@ -1,0 +1,10 @@
+$PROG — split traffic three ways from one local proxy (127.0.0.1:$PORT) while a
+corporate VPN keeps the default route:
+  escape  domains in escape-domains.txt  -> your personal tunnel (e.g. google)
+  corp    domains/CIDRs in corp-domains.txt -> into the corp VPN (e.g. intranet)
+  direct  everything else, and domains in -> straight out the physical NIC, bypassing
+          direct-domains.txt                corp AND escape (e.g. baidu / China, npm)
+
+Usage:  $PROG <command> [args]      ($PROG help, or no args, shows this)
+Detail: $PROG <command> --help      (or: $PROG help <command>)
+Legend: ● everyday   ◐ occasional   ○ advanced / power-user

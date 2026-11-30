@@ -1,0 +1,730 @@
+@@@ onboard
+$PROG onboard — guided getting-started checklist.
+
+Shows how far along setup you are (installed → sing-box fetched → servers added
+→ router up) and the exact next command for the first unfinished step, with the
+prerequisite reminders (VPN on for 'fetch', corp VPN on for 'up'). Reads state
+only — safe to run anytime. Running '$PROG' with no arguments shows this too,
+followed by the full command list.
+@@@ up
+$PROG up [host|vm|local] [--force] — set up and start everything.
+
+Ensures sing-box is installed, renders the configs, starts the router, and
+points the macOS system proxy at 127.0.0.1:$PORT. With no argument it first
+checks whether the escape lane is needed here at all (see 'local' below), then
+runs 'probe' to auto-pick between host and vm. Pass a mode to skip both:
+  $PROG up host   force host mode (VLESS bound to the physical NIC)
+  $PROG up vm     force vm mode (a bridged Lima VM runs the tunnel)
+  $PROG up local  no tunnel at all — for when you are already outside the
+                  censored network (travelling, say) and the escape lane's
+                  destinations are reachable on the physical NIC. The escape
+                  lane's rules are still emitted but point at 'direct', so they
+                  keep beating broader block entries; block and corp are
+                  untouched; no server is needed or contacted; and the direct
+                  lane resolves through $DNS_LOCAL instead of $DNS_DIRECT.
+                  With no argument, rowt picks this itself when the canaries in
+                  ROWT_GFW_CANARIES answer over the physical NIC. Any failure
+                  keeps the tunnel — the safe direction.
+Idempotent — a no-op if already up in the requested mode, EXCEPT in vm mode it
+re-detects the VM's (DHCP) bridged IP and re-wires if it changed.
+  --force / -f    skip the no-op shortcut and do a full rebuild (re-detect,
+                  re-render, restart, re-apply proxy) even if nothing looks changed.
+@@@ down
+$PROG down — tear everything down.
+
+Turns the macOS system proxy off, kills the sing-box router (including strays),
+and stops the VM. Use to fully stop rowt, or if sing-box is stuck/high-CPU.
+@@@ uninstall
+$PROG uninstall [--purge] — reverse setup for a clean slate (repeatable re-onboard).
+
+Runs 'down' (proxy off + stop router), removes the watcher LaunchAgent and its
+/etc/sudoers.d/rowt entry, and strips the shell integration from your rc files.
+By default it KEEPS ~/.config/rowt (servers/subs/lane rules/state); add --purge to
+delete that too. The binary is removed separately — it prints the 'brew uninstall
+rowt' command to finish. (The corp-route daemon, if any, is separate.)
+@@@ skill
+$PROG skill <install [--force] [--store] [--dev <repo>] | uninstall [--store] |
+status [--store] | recipe> — link the rowt agent skill so an agent (Claude Code,
+…) can help you set up & run rowt.
+
+Symlinks the user-facing 'rowt' skill into ~/.claude/skills (and ~/.agents/skills
+if present). Run from a brew install it links the STABLE opt path (so a later
+'brew upgrade rowt' refreshes the skill); run from a repo checkout it links that
+checkout's skills/rowt. --dev <repo> forces a specific checkout. Switching from
+another rowt skill (e.g. a brew-linked one) just warns and re-points; --force is
+only needed to replace an unrelated (non-rowt) entry. New agent session to load it.
+
+--store touches ONLY the shared store ~/.agents/skills/rowt (creating it if
+needed) and leaves every agent directory alone. That is the shape a skill
+manager needs: knack links each agent at the store, so if rowt also wrote
+~/.claude/skills/rowt the two would fight over the same path. Plain 'install' is
+still right when nothing manages your skills for you.
+
+'recipe' prints the path to rowt's knack foreign-owner recipe, so you never have
+to know or type a keg path — it stays correct across upgrades:
+  knack lib adopt rowt --via "rowt:\$(rowt skill recipe)"
+@@@ run
+$PROG run <command> [args…] — run a command through whatever proxy path works.
+
+For CLI tools (claude, git, npm, curl…) that ignore the macOS system proxy: it
+finds a proxy env that can actually reach the internet, exports it, then execs
+the command with it. Everything after 'run' is the command (flags like --help
+pass through to it, not to rowt — use '$PROG help run' for this).
+
+Probe order — the first that reaches the target wins:
+  1. the proxy already set in this shell's env (http(s)_proxy / all_proxy)
+  2. the macOS system proxy (exported as env for this run)
+  3. rowt's local proxy (127.0.0.1:$PORT) — only if the router is up AND the
+     system proxy is off (the "rowt on but not hijacking everything" case)
+  4. no proxy at all (direct)
+If none reach the target, the command is NOT run (exit 1).
+
+"Reaches the target" = the host actually answers (any 2xx/3xx/4xx — a 200, a
+redirect, even a 401/404 all prove the path works). The default target is
+https://www.google.com/ over HTTPS: a domain that's genuinely blocked on a
+restricted network, and HTTPS so a captive portal or poisoned DNS can't fake it.
+(A CDN connectivity host like gstatic can stay reachable even when Google proper
+is blocked — a false positive — which is why the real domain is used.) Override
+with ROWT_RUN_TARGET to point at whatever you actually need to reach.
+
+Examples:
+  $PROG run claude            # run claude through whatever path reaches Google
+  $PROG run git pull          # one-off git through the working proxy
+  ROWT_RUN_TARGET=https://api.anthropic.com/ $PROG run claude   # gate on the API
+@@@ restart
+$PROG restart — bounce the tunnel in place.
+
+Restarts whichever mode is active (host or vm) WITHOUT re-rendering configs. To
+avoid ever leaving an inconsistent state, it goes in strict order: system proxy
+OFF → stop components → start components → proxy back ON (only once the router is
+confirmed up). If the bounce fails, the proxy is left OFF rather than pointing at
+a dead port. Use when sing-box is stuck. After a *network* change use 'reload'
+instead (it also re-renders).
+@@@ reload
+$PROG reload — re-apply after a network switch.
+
+Re-detects the physical interface, re-renders (so the direct/escape binding is
+correct for the new network), restarts the router, and re-applies the system
+proxy + bypass. Run after switching Wi-Fi <-> wired <-> USB hotspot.
+@@@ watch
+$PROG watch <install|uninstall|status> — auto-run 'reload' on network changes.
+
+Installs a per-user LaunchAgent that watches the system resolver (which macOS
+rewrites on every network/route transition) and runs a guarded 'reload' — but
+ONLY while the router is up, so it never touches anything when rowt is stopped.
+It debounces a burst of changes into one reload and skips entirely when neither
+the physical interface nor the active-service proxy actually moved (so a Wi-Fi
+flap won't needlessly bounce the tunnel). A scoped passwordless-sudo rule
+($WATCH_SUDOERS) lets it re-point the system proxy on a Wi-Fi<->Ethernet switch
+without a password prompt — it grants NOPASSWD for the networksetup proxy
+toggles only, and 'uninstall' removes it.
+
+It also runs once at LOGIN (and on every network change): if rowt isn't running
+but the system proxy is still set to 127.0.0.1:$PORT, it clears it. rowt doesn't
+auto-start, so this keeps its system-proxy effect from outliving a reboot and
+un-strands the network (no proxy pointing at a dead port).
+
+  install     write + load the LaunchAgent and the scoped sudoers rule (admin once)
+  uninstall   unload + remove both
+  refresh     re-render the plist + reload the agent, no sudo (run after an upgrade;
+              done automatically by 'brew upgrade'). No-op if not installed.
+  status      is the agent loaded? sudoers present? recent reload log  [default]
+Log: $WATCH_LOG   ·   agent: ~/Library/LaunchAgents/$WATCH_LABEL.plist
+@@@ status
+$PROG status — at-a-glance state and health.
+
+Shows mode, server count + selected/active server, the host-router pid/port, the
+system-proxy state, the routing buckets, sing-box config validity, and the
+escape lane's health ('escape:') as rowt last observed it — the watchdog's and
+the follower's records, not a fetch of its own: ok, degraded, holding, DOWN or
+unknown, with the reason, since when, and each server's last test ('members:').
+When nothing fresh was observed it makes one try of the watchdog's delay test
+at once and says so ('probed now:').
+For what's AROUND rowt — other VPN apps, who holds its ports, a PAC, what
+answers where — see '$PROG doctor'.
+
+  --probe   probe now regardless, and fetch through the proxy live ('via proxy:',
+            and on failure 'uplink:' — whose fault a dead lane is)
+  --json    the same facts as one JSON object with a stable schema (1), for
+            agents and fleet checks: .escape.state is the word above. Needs
+            rowt-rs; exits 0 whenever it could report. Keys: the rowt skill,
+            references/status-json.md.
+
+In auto: the server sing-box's urltest is on, how often it re-tests (and
+whether that came from 'use auto --every'), the failover follower, and its
+last switch. When servers are named by domain: 'escape dns' — each name as
+rowt resolved it over DoH, what it refused (a private, fake-IP or sinkhole
+answer) and which address sing-box was given. Its knobs are in
+$CFG/escape-dns.txt:
+  off                       resolve server names the old way (dns-direct)
+  doh <url> [<url>…]        the DoH sources (JSON API), every one asked and
+                            compared; default https://223.5.5.5/resolve and
+                            https://1.12.12.12/dns-query
+  refuse <cidr> [<cidr>…]   ranges never to use on THIS box (a sinkhole seen
+                            here); the built-in refusals are by category only
+  allow <name> <cidr> […]   for <name>, use only answers inside these ranges
+When the sources disagree, or agree on an answer that differs from the last
+good one, the new addresses are fetched through the server itself (the
+watchdog's delay test) and only one that answers is used; otherwise the last
+good answer stays.
+@@@ explain|route
+$PROG explain <domain|ip> — explain a destination's lane.  (was '$PROG route')
+
+Prints whether a destination goes through the escape proxy, into the corp VPN
+(the OS route), or direct (pass-through), and which rule matched. Mirrors the
+real rule order: corp domain -> corp CIDR (on the resolved IP) -> escape domain
+-> final route. Accepts a bare domain, an IP, or a URL; adds a live HTTP check
+when the router is running.
+  $PROG explain www.google.com
+  $PROG explain 30.1.2.3
+('route' still works as a hidden alias.)
+@@@ report
+$PROG report — full diagnostic report.
+
+Writes a detailed report (deps, state, configs, per-server reachability, DNS,
+through-proxy tests, log tail) to ~/.config/rowt/diag-*.txt, secrets masked —
+safe to share when something is wrong. Keeps the last 5.
+@@@ audit
+$PROG audit — the mutation trail.
+
+Every state-changing operation — whether you ran it or the 'watch' agent did —
+appends a line to $AUDIT_LOG:
+  <timestamp>  pid=.. ppid=.. by=<parent>(<tty>) v<ver>  BEGIN|END|ABORT <op> ...
+The 'by=' field is the point: 'by=zsh(s001)' is a hands-on command, 'by=launchd'
+is the watchdog — so "did I stop it, or did the watchdog?" is answerable. BEGIN
+is written before the work, so even a command that hangs leaves a trace.
+
+  $PROG audit            last 40 lines                                 [default]
+  $PROG audit -n <N>     last N lines
+  $PROG audit all        the whole log
+  $PROG audit path       print the log path
+  $PROG audit clear      truncate it
+
+Read-only commands are not recorded. Bounded to the last $AUDIT_MAX lines
+(ROWT_AUDIT_MAX; 0 = unlimited).
+@@@ metrics
+$PROG metrics — per-domain traffic history (bytes in/out over time).
+
+An always-on collector runs as a sidecar of the router (started when the router
+comes up healthy, stopped with it) and records per-domain, per-lane bytes into a
+tiered SQLite store — 5-second resolution for the last hour, rolled up to daily
+for a year — at $CFG/metrics/traffic.db. Each row also names the port the bytes
+came in on (main, or a port from '$PROG port add'). Set ROWT_METRICS=off to
+disable it.
+
+  $PROG metrics            collector status                             [default]
+  $PROG metrics status     running? + last write, store path/size, row count
+  $PROG metrics top [secs] top 20 domains by downloads over the last <secs> (default 3600)
+  $PROG metrics path       print the SQLite store path + the table schema
+  $PROG metrics query "<SQL>"  run a read-only SQL query against the store
+
+Read-only (even 'query' opens the DB read-only). The richer view is the monitor:
+'$PROG monitor', then press 'v' to
+flip the connections pane through live -> up-history -> down-history, with a
+'w'-selectable timescale band, and 'P' to show one port's traffic.
+@@@ config
+$PROG config — back up or move your whole setup to another machine.
+
+Bundles only the SOURCE-OF-TRUTH files that '$PROG render' rebuilds from — the
+server pool, subscriptions, the escape/corp/block lane rules, escape-dns.txt and
+manual-sources.tsv (which import brought which server). It deliberately
+leaves out the rendered host.json/vm.json, the machine-specific 'state' (this
+box's clash secret, mode, bound interface), and runtime bin/cache/log/metrics —
+those are regenerated on the target.
+
+  $PROG config list              show which source files would be packed  [default]
+  $PROG config export [--to rowt|shadowrocket] [file] [--routes-only]
+                                 --to rowt (the default): write a .tgz (default
+                                 rowt-config-<date>.tgz). --routes-only (or
+                                 --no-servers) packs only the lane rules — no
+                                 server pool or its settings, no credentials;
+                                 safe to share
+                                 --to shadowrocket: for Shadowrocket on the iPhone.
+                                 The config (default rowt-shadowrocket.conf):
+                                 escape -> PROXY, block -> REJECT, corp and
+                                 hotspot -> DIRECT, everything else DIRECT, in
+                                 rowt's order. Plus <file>-servers.txt (0600,
+                                 credentials): your servers as share links, each
+                                 checked by parsing it back, and your
+                                 subscription URLs. --routes-only skips it;
+                                 '-' prints the config (needs --routes-only)
+  $PROG config import <file> [-y] [--replace]  MERGE a bundle's lane lists into
+                                 yours (default), then re-render. Union, deduped,
+                                 single-lane; conflicts (an entry that is in a
+                                 different lane here) are listed and confirmed;
+                                 the server pool is left as-is (use 'server
+                                 import' to merge servers).
+                                 --replace overwrites matching files instead —
+                                 a whole-bundle restore, the move-machines path.
+
+Move it to the other box (over an encrypted channel — it holds server
+credentials and subscription tokens), then:
+  $PROG config import rowt-config-*.tgz
+  $PROG up            # fetches sing-box for that arch, renders, starts
+
+The bundle is chmod 600; delete it from both ends once you're done.
+@@@ server
+$PROG server <subcommand> — manage the server pool.
+
+  list                 list servers; * marks the live one            [default]
+  add '<link>' [more]  add manual server(s) from vless:// vmess:// anytls:// hysteria2://
+                       ss:// trojan:// tuic:// links
+  rm <tag> [more]      remove a manual server (for a subscription node, remove the sub)
+  clear                remove all manual servers
+  import --detect      list the VPN clients on this Mac + the exact commands
+  import --from SRC [--output FILE] [--path P]
+                       extract servers + subs from a client and ACCUMULATE them
+                       into a review FILE (default import-review.json), skipping
+                       any already in your pool or already in FILE. Each kept
+                       entry is tagged with a "_source". SRC = shadowrocket |
+                       clash-verge | v2box | flclash. --path reads the client's
+                       store, directory or DB from P instead of where the app
+                       keeps it. Run once per client (same FILE) to gather
+                       several, then edit FILE and apply:
+  import --apply [--input FILE] [--replace]
+                       apply the (edited) review FILE into the pool
+  import [--replace] <file.json>
+                       add the manual servers in a 'server dump' (round-trip)
+  --replace            instead of adding to what an earlier import from the
+                       same source brought in, replace it: those servers are
+                       dropped first, unless another source also brought them
+                       in. A dump's source is its file name; a review file's
+                       is each entry's "_source". Servers added by hand are
+                       never dropped. Without it, an import only adds.
+  dump [file]          export the manual servers as JSON (backup; has secrets).
+                       Subscription servers come from their subs — see 'sub dump'.
+@@@ sub
+$PROG sub <subcommand> — manage subscriptions.
+
+  list                 list subscription URLs + manual server count  [default]
+  add <url> [more]     add subscription link(s) and fetch them
+  rm <n|url>           remove a subscription by number or URL substring
+  update               re-fetch all saved subscriptions
+                       unchanged: no restart; failures keep previous servers
+  clear                remove all subscriptions
+  import [--apply]     same as '$PROG server import' (Shadowrocket)
+  import <file>        restore subscriptions from a 'sub dump' (round-trip)
+  dump [file]          print the subscription URLs (or write them to a file)
+
+In auto/best mode, the watchdog refreshes subscriptions every 6 hours while
+online and running. Manual updates reset this timer, including failed attempts.
+@@@ use
+$PROG use <tag> [--failover] | use best | use auto [--every DURATION] — select the escape server.
+
+  use <tag>   pin one server. A plain selector that NEVER health-checks its
+              members, so flaky/dead servers just sit idle (no CPU spin).
+              When that server itself dies the watchdog does not reload around
+              it (a reload would land on the same dead server): it holds, says
+              so in '$PROG status', and leaves the choice to you.
+  use <tag> --failover
+              pin one server as the PREFERENCE and let the follower leave it
+              when it is dead and come back when it answers: every
+              ROWT_AUTO_FOLLOW_EVERY seconds (default 15) it delay-tests the
+              pin; dead, it moves the selector live to the first other server
+              that answers (backing off 30 s, doubling to 10 min, while none
+              does) and keeps testing the pin; answering again, it moves back.
+              Nothing changes in the rendered config. A plain 'use <tag>',
+              'use auto' or 'use best' ends it. '$PROG status' shows the
+              preference, the server in use when it differs, and the last move.
+  use best    rowt picks: every server is measured as the MEDIAN of three
+              delay samples (shared with '$PROG ping' and the monitor, in
+              latency.tsv), and the watchdog re-measures every
+              ROWT_BEST_INTERVAL (default $BEST_INTERVAL seconds) — at once if the
+              server in use stops answering — keeping it unless another beats
+              it by more than ROWT_BEST_TOLERANCE (default $BEST_TOLERANCE ms).
+              One slow or failed sample can't cause a switch. Needs the watchdog
+              ('$PROG watch install') to keep re-picking.
+  use auto    switch to sing-box's urltest, which picks the fastest live server
+              by its own single samples and re-tests every server each round.
+              While the router runs, a follower checks the pick every
+              ROWT_AUTO_FOLLOW_EVERY seconds (default 15): when sing-box has
+              seen it fail, the group re-tests at once and moves to a live
+              server, instead of waiting for the next round. ROWT_AUTO_FOLLOW=0
+              turns the follower off.
+              A round moves the pick only to a server at least
+              ROWT_AUTO_TOLERANCE ms faster (default $AUTO_TOLERANCE). With
+              ROWT_AUTO_INTERRUPT=1 a switch also closes the connections left
+              on the old pick (off by default: it cuts healthy ones too).
+  use auto --every DURATION
+              also set how often a round runs, from 30s to 30m (3m, 90s, 1m30s),
+              and keep it: every later render and reload uses it.
+              ROWT_AUTO_INTERVAL overrides it while set; the default is 20m.
+              '--every default' forgets the saved interval.
+              '$PROG status' shows the interval and the server auto is on.
+Switches between pinned servers and best are live (Clash API); to or from auto,
+or a new --every, restarts the router; 'use auto' that changes nothing leaves
+it running. Run '$PROG ping' first to see the figures. No arg = list servers.
+@@@ port
+$PROG port add <N> <name> [--final escape|direct|corp] | rm <name> | list — named extra ports.
+
+One rowt can serve clients that want different default postures: the Mac's own
+apps on main (127.0.0.1:$PORT, the system proxy port), a VM, a container or a
+single app on a port of its own. Every port runs the SAME rules — block, corp
+and escape names, geosite sets, corp and private IP ranges, first match wins —
+and differs only in where traffic NO rule matched goes:
+  --final escape   through the tunnel, the destination NAME handed to the far
+                   end: nothing is looked up on this Mac (direct in local mode,
+                   where there is no tunnel)
+  --final direct   out the physical NIC, after the same local lookup main does
+  --final corp     into the corp VPN
+Without --final the port gets main's catch-all as it is now ($FINAL_ROUTE),
+stored on the row: a later ROWT_FINAL does not move it, and a later 'port add'
+of the same name must name the same catch-all or it is refused.
+
+  port add 7892 guest --final escape   a port for VMs: the tunnel unless a rule says otherwise
+  port rm guest                        remove it
+  port list                            every port, main first, and whether the router serves it
+Adding the same row again writes nothing and exits 0 (it still brings the
+router onto the port if that is missing), and removing a name that is not
+there exits 0 too, so a setup script can run both on every apply; the same
+name with another port or catch-all is refused. 'port list' prints the stored
+catch-all word — an escape port reads "escape (direct in local mode)" there —
+so a script can grep for "unmatched -> escape". A port something else holds,
+even an owner lsof cannot show, is refused before anything is written: sing-box
+itself is asked to bind it for a moment.
+
+A name is 1-32 of a-z, 0-9 and '-'; 'main' and the lane names are taken. The
+port must be free and not one of rowt's own ($PORT/$VM_PORT/$CLASH_PORT/$VM_CLASH). Named
+ports listen on 127.0.0.1 only; a VM reaches one through its host-side forward.
+The table is ports.tsv next to state — per machine, like the mode and the
+selected server; not carried by 'config export' — and 'render', the watchdog's
+re-renders and 'router up' all keep it. add/rm re-render and, when the router
+is running, reload it in place (SIGHUP: same process, no proxy change, the port
+is up when the command returns; open connections on every port are reset). Run
+as yourself, like 'use' — no sudo. 'status' lists named ports; 'explain' names
+one only where it would answer differently from main.
+@@@ ping
+$PROG ping [tag] — latency-test servers through the tunnel.
+
+Tests all servers (or one) in parallel via the running router's Clash API and
+prints them fastest-first; * marks the active one. Starts the router if needed.
+Goes through the real tunnel, so it handles AnyTLS too (unlike a plain TCP
+probe). Tunables: ROWT_PING_URL, ROWT_PING_TIMEOUT.
+@@@ speed
+$PROG speed [--repeat N] [url …] — sustained throughput per lane, proxied vs bypassed.
+
+Every other rowt health signal is REACHABILITY: a small request completes or it
+doesn't. That is blind to a lane which answers 200 on small responses while
+sustaining a few hundred KB/s, so multi-MB transfers never finish and die on the
+caller's timeout — the lane looks perfect and is unusable.
+
+Fetches a capped range (~3 MB by default) from each URL twice:
+through the router, and with the proxy BYPASSED. That second column is what
+localises a slow lane.
+
+BYPASSED goes straight out the physical NIC, which IS the direct path — so on a
+URL your rules send through the tunnel, the two columns are already escape
+against direct, on the same target. Give it more than one URL and it also prints
+a per-lane roll-up: the median of each column across that lane's URLs, with the
+same verdict rule. The direct lane's roll-up says so explicitly, because there
+both columns are the same physical path and the row measures rowt's overhead
+rather than one lane against another.
+
+Each row then gets a verdict, because dividing the two columns by hand is how a
+slow corp tunnel got reported as a rowt bug. Below HALF the bypassed rate is
+called out as rowt's own bottleneck; above it says so too — "not rowt" is the
+answer a slow lane usually needs, and it points the investigation somewhere it
+can succeed. One lane's own repeats vary by ~1.4x, so a tighter line would
+report noise, and there is deliberately no absolute floor: a fixed "too slow"
+number is wrong on a fast link and wrong on a hotel one.
+
+rowt never refuses or re-routes a lane for being slow, however slow it is — a
+degraded lane is still the lane your rules chose, and the alternative is either
+stranding you or leaking the traffic somewhere your policy excluded. So this is
+a diagnosis and nothing else: '$PROG speed' exits 0 whatever it finds.
+
+One sample of a target that is merely having a bad minute reads exactly like a
+slow lane. '--repeat N' takes N samples per cell and reports the MEDIAN, not the
+mean — a stalled fetch lands at zero and would drag an average down with it. A
+sample that does not complete at all is excluded rather than counted as zero,
+and the row says how many completed: "unreachable" and "slow" are different
+answers and must not be averaged into each other.
+
+With no URL it samples a default panel of three: a China-hosted object, a
+US-hosted one, and one that most China configs tunnel — so a bare '$PROG speed'
+spans both geography and, usually, both lanes, instead of resting on a single
+endpoint that might just be having a bad minute. They are not promises about
+your rules: the LANE column reports where each actually went, and the roll-up
+tells you if they all went the same way.
+
+Pass your own URLs to override the panel entirely — a corp host and a public one
+together give you the comparison that matters. The LANE column is predicted from
+each URL's host by the same rules '$PROG route' uses, so the URL chooses the
+lane: to measure a lane, name a host that lane already carries.
+
+Tunables: ROWT_SPEED_BYTES, ROWT_SPEED_TIMEOUT, and ROWT_SPEED_URL — which takes
+a whitespace-separated SET of default URLs, not just one.
+@@@ probe
+$PROG probe — detect which escape mode works.
+
+With the corp VPN up, tests every server both via the default route and bound to
+the physical NIC, prints a status table, and picks 'host' (binding works) or
+'vm' (corp enforces via a packet filter, so a bridged VM is needed). '$PROG up'
+runs this for you when you don't name a mode.
+@@@ escape|corp
+$PROG $1 <subcommand> — edit the $1 lane$([ "$1" = escape ] && echo " (domains that use the VPN tunnel)" || echo " (domains/CIDRs sent into the corp VPN)").
+
+  (no verb)            list the lane                                 [default]
+  add <entry> [more]   add domain(s)$([ "$1" = corp ] && echo "; corp also accepts CIDRs, e.g. 10.0.0.0/8")
+  rm <entry> [more]    remove entries
+  --domain             match the WHOLE host only, not its subdomains: stored as
+                       'domain:<host>' and rendered as a sing-box 'domain' rule.
+                       Applies to every entry of that add/rm.
+  --domain-suffix      the default — match the host and everything under it
+                       (sing-box 'domain_suffix'). Accept it to be explicit.
+  --force              add an entry that is a WHOLE namespace. Lane entries are
+                       suffixes, so 'com' is every .com and 'co.uk' is every
+                       .co.uk; both are declined unless you say --force. A single
+                       label is right for an internal namespace on the corp lane
+                       ('lan'), which is why this is a guard and not a ban.
+  import <file>        batch-add one entry per line from a file (# comments ok)
+  clear                remove every entry (keeps the file's comment header)
+  dump [file]          print the lane (or write it to a file) for backup/versioning
+  errors [5m|10m|1h|…|all]  domains that FAILED on this lane in the window (default 10m)
+  log                  live-tail this lane's connection-error log$([ "$1" = corp ] && printf '%s' "
+  sync [--iface I|<label>] [--dry-run] [--no-reload]  mirror an overlay VPN's live
+                       routes into the corp lane, so PROXIED traffic to those IPs
+                       rides the tunnel (rowt's direct lane binds en0 and would skip
+                       it). Reads the OS routing table — works for any split-tunnel
+                       VPN (corp / Tailscale / WireGuard). Which overlays to keep
+                       mirrored is a set of labels in ~/.config/rowt/sync-ifaces.txt
+                       (default 'corp'; add 'tailscale' to reach Tailscale hosts).
+                       Each label gets its own auto-managed block; a tunnel that's
+                       DOWN keeps its last-learned CIDRs (needed in-office too). The
+                       watchdog re-syncs automatically on connect. Hand-added corp
+                       entries above the managed blocks are never touched. It also
+                       mirrors the DNS zones only an OVERLAY resolver answers (a
+                       tailnet's, served from 100.64/10) into the hotspot lane, so
+                       macOS keeps them off the proxy: no lane can resolve such a
+                       zone, and the OS is the only resolver that can. A change
+                       reaches a running router LIVE, like any lane edit: the
+                       lane rules are rule-set files sing-box re-reads
+                       (~/.config/rowt/rule-sets/), so nothing restarts and no
+                       connection drops (ROWT_LANES_HOT=0: restart as before).
+  suggest              list the internal DNS domains THIS network advertises
+                       (DHCP search domains, which are corp-routed automatically,
+                       overlay zones, which are proxy-bypassed automatically, and
+                       scoped resolvers' domains, which are only candidates for
+                       'corp add'). It sees them only on the corp LAN or VPN.")
+A domain lives in AT MOST one lane: 'add'/'import' here pulls the exact entry out
+of the other lanes (escape/corp/block/direct), since the router takes the first
+match and a domain in two lists would be silently shadowed. The two rule
+kinds are different entries, so 'z.com' and '--domain z.com' can sit in different
+lanes; the exact rule is emitted first and therefore wins for that one host.
+
+Suffix is almost always what you want — 'z.com' already covers 'a.z.com' and, since
+sing-box matches on a label boundary, does NOT cover 'xz.com'. '.z.com' covers only
+what is under it, not z.com itself; '*.z.com' (the Shadowrocket/Surge spelling) is
+stored as '.z.com'. Reach for '--domain' when a single host must go somewhere its
+own subdomains should not.
+
+Edits auto-reload the router if it is running. 'errors' reads the per-lane error
+log the router keeps (timestamp + domain + reason). NOTE: only failed/refused
+connections are logged (not successful traffic), so an empty list means no errors,
+not no traffic — for what's flowing right now, use '$PROG connections'.
+@@@ direct
+$PROG direct [list | add | rm | import | clear | dump | errors | log] — the direct lane.
+
+'direct' is where unlisted traffic goes, and it is also a hand lane: names sent
+straight out even where a broader rule would take them elsewhere, above all a
+geosite set on the escape lane. rowt's default escape list carries geosite:github,
+which lists npm's domains; the shipped direct list (npmjs.org, npmjs.com,
+npm.community) takes those back out, while github.com stays on escape.
+
+  (no verb)            the same as 'errors'                          [default]
+  list                 list the lane
+  add <entry> [more]   add domain(s); each is pulled out of the other lanes
+  rm <entry> [more]    remove entries
+  --domain, --domain-suffix, --force   as on the other lanes ('$PROG help escape')
+  import <file>        batch-add one entry per line from a file (# comments ok)
+  clear                remove every entry (keeps the file's comment header)
+  dump [file]          print the lane (or write it to a file) for backup/versioning
+  errors [5m|10m|1h|…|all]  domains that FAILED going direct in the window (default 10m)
+  log                       live-tail the direct-lane error log
+
+Entries rank with the other hand lists: the longest match wins across all four, so
+'registry.npmjs.org' in escape beats 'npmjs.org' here, and every hand list comes
+before the geosite sets and the ad set. geosite: entries and addresses are declined:
+a set is not sent direct wholesale, and an address goes direct already unless a
+corp CIDR claims it. Edits reach a running router like any lane edit.
+
+The diagnostics: sing-box logs a line per failed/refused connection with the
+outbound it used, and the router captures those per lane. So after a web app
+misbehaves on the default DIRECT policy, 'errors' tells you exactly which domains it
+couldn't reach directly — your escape (or corp) candidates — without switching the
+default. Categories: timeout/reset/refused ⇒ likely blocked (add to escape); dns ⇒
+often a transient resolver blip. Typical use: reproduce the app, then
+'$PROG direct errors 10m' and '$PROG escape add <domain>' the real ones. (For what's
+succeeding right now, see '$PROG connections'.)
+@@@ connections|conns
+$PROG connections [lane|-w] — live view of ACTIVE connections and their lane.
+
+Reads sing-box's clash API and shows each in-flight connection, aggregated by
+host, with which lane it's on (escape/direct/corp/block), bytes up/down, and the
+rule that matched. Unlike '<lane> errors' (which only shows FAILURES), this shows
+successful traffic too — so it answers "what's actually going through escape right now?".
+
+  $PROG connections            snapshot of all lanes
+  $PROG connections escape     only that lane
+  $PROG connections -w         refresh every 2s (Ctrl-C to stop)
+@@@ block
+$PROG block <subcommand> — edit the block lane (ad/telemetry sinkhole).
+
+Domains here are refused instantly — no DNS lookup, no dial — which is the fix
+for the direct-lane retry storm (dead ad/tracker hosts being retried in a tight
+loop) that spikes sing-box CPU. This hand list is ADDITIVE on top of the big
+geosite ad/tracker rule-set (thousands of domains), which is fetched + cached by
+'$PROG fetch host' and rendered in automatically when present (offline-safe: the
+hand list still works without it). Block runs BEFORE corp/escape/direct.
+
+  (no verb)            list the lane                                 [default]
+  add <entry> [more]   add domain(s) to block
+  rm <entry> [more]    remove entries
+  import <file>        batch-add one entry per line from a file (# comments ok)
+  clear                remove every entry (keeps the file's comment header)
+  dump [file]          print the lane (or write it to a file) for backup/versioning
+  errors [5m|…|24h|all]  what got blocked + how often in that window   (default 24h)
+  log                  live-tail the block log (timestamp + domain)
+Edits auto-reload the router if it is running. A domain lives in AT MOST one lane:
+'add'/'import' here pulls the exact entry out of the escape/corp lanes.
+
+Every blocked connection is recorded (timestamp + domain + reason) in
+$(lane_log block) — the router diverts that flood out of host.log into this compact
+log, which 'stats' summarizes and which rotates like the others. Geosite-matched
+blocks are counted too; only the hand-listed suffixes show under '$PROG block list'.
+@@@ hotspot
+$PROG hotspot <subcommand> — edit the hotspot lane (captive-portal hosts).
+
+A hotel / airport / airplane network answers every request with its login page
+until you sign in. With rowt's system proxy on, the browser sends that request
+to 127.0.0.1:$PORT first — where it dies, because the router's resolver is
+walled off until you have logged in. The portal never loads, and the watchdog's
+captive-portal handling (which drops the proxy for you) is racing the very
+first request the OS makes.
+
+This lane settles the race for venues you know: every entry goes on macOS's
+proxy BYPASS list (System Settings → Proxies → "Bypass proxy settings for these
+Hosts & Domains"), so the OS and every system-proxy app reach it directly,
+proxy on or off. Nothing here is rendered into the router — it is not a routing
+lane — and an edit re-applies the bypass list instead of restarting sing-box.
+The list is (re)applied whenever rowt owns the proxy: 'proxy on', 'up',
+'reload', and right after an edit here.
+
+  (no verb)            list the lane                                 [default]
+  add <entry> [more]   add host(s); 'x.com' bypasses x.com AND *.x.com, '.x.com'
+                       (or '*.x.com') only *.x.com (--domain: that exact host
+                       only; an IP or CIDR as written)
+  rm <entry> [more]    remove entries
+  import <file>        batch-add one entry per line from a file (# comments ok)
+  clear                remove every entry (keeps the file's comment header)
+  dump [file]          print the lane (or write it to a file) for backup/versioning
+
+  $PROG hotspot add unitedwifi.com        an airline's in-flight portal
+  $PROG proxy status                      the live bypass list, as macOS has it
+
+A domain lives in AT MOST one lane: 'add' here pulls the exact entry out of the
+escape/corp/block lanes, and 'corp sync' stops mirroring a DHCP-advertised
+domain you keep here (a venue advertising its own domain is the usual case).
+Only apps that honour the system proxy are covered; CLI tools read \$no_proxy
+instead, which '$PROG proxy env' exports with the same list. Venues not listed
+here still get the watchdog's detection (see '$PROG help watch').
+@@@ proxy
+$PROG proxy <status|check|on|off|env> — macOS system proxy + CLI env.
+
+  status        show the proxy state, target, and bypass list       [default]
+  check         exit 0 if fully configured (proxy + local bypass); else 1. No sudo.
+  on            point the system proxy (SOCKS+HTTP+HTTPS) at 127.0.0.1:$PORT and
+                set the *.local / private-range bypass. Idempotent: reads the
+                current state first and only uses sudo for what's actually wrong,
+                so re-running (or a reset after the OS config drifts) won't prompt
+                for a password if everything is already correct.
+  off           turn the system proxy off (skips sudo if already off)
+  env [--off]   print shell exports for CLI tools that ignore the system proxy:
+                  eval "\$($PROG proxy env)"      /      eval "\$($PROG proxy env --off)"
+
+shell-init also adds helpers around the two evals above:
+  rowt-proxy-on    = eval "\$($PROG proxy env)"      (point this shell's CLI at rowt)
+  rowt-proxy-off   = eval "\$($PROG proxy env --off)" (unset them)
+  rowt-remote-on <remote-host>                         (verify + point it at shared remote rowt;
+                                                        short names auto-expand)
+  rowt-remote-off                                      (unset them)
+  rowt-remote-system-on <remote-host>                  (point macOS apps at remote rowt;
+                                                        needs admin if it changes)
+  rowt-remote-system-off                               (disable those system proxies)
+@@@ render
+$PROG render — regenerate the sing-box configs (host + vm) from current state.
+Rarely run by hand — 'up', 'reload', and lane edits render for you.
+@@@ fetch
+$PROG fetch [host|vm|both] — pre-download artifacts while a working VPN is on.
+
+Run this with Shadowrocket (or any GitHub-reachable network) up; afterwards
+'$PROG up' works even with only the corp VPN connected. Default is 'both'.
+  host   the macOS sing-box binary -> ~/.config/rowt/bin/
+  vm     the ubuntu cloud image + the linux sing-box tarball -> ~/.config/rowt/cache/
+         'up vm' then installs sing-box INTO the guest from that cache and boots
+         from the local image, so the VM never reaches GitHub over its bare LAN.
+Overrides: SINGBOX_TARBALL / SINGBOX_URL (host binary),
+           GUEST_SINGBOX_TARBALL / GUEST_SINGBOX_URL (guest binary),
+           UBUNTU_IMG_URL (vm image); or 'brew install sing-box' for the host.
+@@@ router
+$PROG router <up|down|restart|status|log> — the local rule-router process directly.
+This is the always-on proxy on 127.0.0.1:$PORT (the front door your system proxy
+points at) — it runs in BOTH modes. Power-user access to the sing-box process
+that up/down/restart/reload manage; 'router' is NOT a mode (use 'up host'/'up vm').
+@@@ vm
+$PROG vm <up|down|restart|status|log|delete> — the bridged Lima VM directly.
+Power-user access to the mode-vm guest (Lima + socket_vmnet).
+@@@ shell-init
+$PROG shell-init [--install [<rc-file>]] — shell integration.
+
+Let rowt add it for you (idempotent — appends one line if not already present):
+  $PROG shell-init --install            # picks ~/.zshrc or ~/.bashrc by \$SHELL
+  $PROG shell-init --install ~/.zshrc   # or name the rc file explicitly
+'$PROG uninstall' removes it again.
+
+Or add ONE line by hand to your ~/.zshrc (or ~/.bashrc), after 'brew shellenv':
+  eval "\$($PROG shell-init)"
+It defines rowt-proxy-on / rowt-proxy-off (point this shell's CLI proxy env at
+local rowt / clear it), rowt-remote-on <remote-host> / rowt-remote-off (point it
+at a reachable tailnet-shared rowt / clear it; short machine names auto-expand), and
+rowt-remote-system-on <remote-host> / rowt-remote-system-off (apply it to macOS /
+disable it). rowt-share-on / rowt-share-off / rowt-share-status publish the
+loopback proxy through a tailnet-only Tailscale Serve TCP forward. It also loads
+tab-completion for subcommands (zsh/bash). Idempotent:
+guarded so re-sourcing your rc is a no-op, and each new shell re-applies it. This
+is how a Homebrew install enables the helpers (Homebrew doesn't edit your rc).
+@@@ completion
+$PROG completion <zsh|bash> — print a tab-completion script for that shell.
+
+You normally don't run this directly: 'shell-init' auto-loads the right one, so
+  eval "\$($PROG shell-init)"
+in your rc gives you completion for commands and their subcommands. To install it
+standalone (e.g. into a completion dir) you can redirect the output, e.g.
+  $PROG completion zsh > ~/.zfunc/_rowt
+Completion defers to a hidden '$PROG _complete' at tab-time, so it never drifts
+from the actual command set.
+@@@ doctor
+$PROG doctor [api-host] — diagnose the Mac around rowt (read-only).
+
+'$PROG onboard' says how far rowt's own setup is. This says what decides whether
+that setup goes smoothly, then ends with FLAGS that you, or an agent driving the
+setup, can act on:
+  ports     who holds $PORT (the proxy) and $CLASH_PORT (the controller) — a Clash
+            client usually does, and rowt cannot start until it lets go
+  apps      other proxy clients, corp VPN clients, overlays, connected VPN services
+  network   the physical interface, the tunnels that are up, and who carries
+            the default route
+  proxy     the system proxy, a PAC or WPAD (either one bypasses rowt), and this
+            shell's own proxy variables
+  reach     Google, GitHub, Baidu and api-host over the physical NIC (rowt's
+            direct lane), with no proxy, and through 127.0.0.1:$PORT
+  sudo      whether the system proxy can be written without a password — the
+            rule '$PROG watch install' adds to $WATCH_SUDOERS
+  import    which clients have servers to import, and whether yq is there
+
+api-host is the API the agent driving the setup talks to (default
+api.anthropic.com, or ROWT_DOCTOR_API): the one connection that has to survive
+the switch from the old VPN to rowt. Changes nothing: no sudo beyond a listing,
+no writes, every network wait bounded.
+@@@ version
+$PROG version — print the version ($ROWT_VERSION).

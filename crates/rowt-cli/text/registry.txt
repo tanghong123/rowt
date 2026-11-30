@@ -1,0 +1,38 @@
+c@lifecycle@onboard@guided getting-started checklist (what to run next)
+o@lifecycle@doctor [api-host]@what's AROUND rowt: port owners, other VPN apps, a PAC, reachability, the admin rule (read-only)
+c@lifecycle@up [host|vm|local] [--force]@set up & start (no arg = auto-detect the mode)
+c@lifecycle@down@tear down: proxy off + stop sing-box + vm down
+o@lifecycle@uninstall [--purge]@reverse setup for a clean re-onboard (--purge wipes config)
+o@lifecycle@skill <install|uninstall|status|recipe> [--store]@link the rowt agent skill so an agent can drive setup
+o@lifecycle@restart@bounce the tunnel in place (no re-render / proxy change)
+c@lifecycle@reload@re-apply after a network switch (re-render + restart + proxy)
+o@lifecycle@watch <install|uninstall|status|refresh>@auto-reload on net change; captive-portal handling; clears a stale proxy at login
+c@lifecycle@status [--json] [--probe]@state, config validity, the escape lane's health as last observed (--probe: fetch live; --json: one object, schema 1, for agents)
+o@lifecycle@explain <domain|ip>@explain a destination's lane (escape / corp / direct)
+o@lifecycle@speed [url …]@sustained throughput per lane, proxied vs bypassed (catches a lane that is reachable but too slow to use)
+o@lifecycle@connections [lane|-w]@live view: active connections + which lane each is on
+o@lifecycle@monitor [--theme dark|light|auto]@read-only TUI: live connections, errors/blocked, server health
+o@lifecycle@run <command> [args...]@auto-pick a proxy env that reaches the net, then run the command
+a@lifecycle@report@full diagnostic report to a file (masked; shareable)
+o@lifecycle@audit [-n N|all|path|clear]@who changed what, when (CLI + watchdog mutations, lane moves entry by entry)
+o@lifecycle@metrics [status|top|path|query]@per-domain traffic history (bytes in/out over time)
+o@lifecycle@config [list|export|import]@back up / move the whole setup to another machine; 'export --to shadowrocket' for an iPhone
+o@servers & selection@server <list|add|rm|clear|import|dump>@manage the server pool
+o@servers & selection@sub <list|add|rm|update|clear|import|dump>@manage subscriptions
+c@servers & selection@use <tag> [--failover]|best|auto [--every D]@pin a server (--failover: leave it when dead, back when it answers), or let rowt pick by median latency (best), or sing-box's urltest (auto, re-tested every D)
+c@servers & selection@ping [tag]@parallel latency test through the tunnel, median of 3 samples each (fastest first)
+a@servers & selection@probe@detect which mode works (host vs vm) with corp VPN up
+c@routing lanes@escape <list|add|rm|import|clear|dump|errors>@edit the escape lane (VPN tunnel)
+o@routing lanes@corp <list|add|rm|import|clear|dump|errors|sync|suggest>@edit the corp lane; 'sync' mirrors an overlay VPN's routes (corp/Tailscale) into it
+o@routing lanes@block <list|add|rm|import|clear|dump|errors>@block lane (ad/telemetry sinkhole); 'errors' = what got blocked
+o@routing lanes@hotspot <list|add|rm|import|clear|dump>@captive-portal hosts the OS reaches WITHOUT the proxy, so a venue's login page loads while rowt is up
+o@routing lanes@direct <errors|list|add|rm|import|clear|dump|log>@names sent straight out ahead of the geosite sets (npm ships here); 'errors' = what failed direct (escape candidates)
+o@routing lanes@port <add|rm|list>@named extra ports: main's rules, each with its own catch-all, for the clients on it (a VM, a container, one app)
+o@proxy@proxy <status|check|on|off|env>@macOS system proxy + CLI env exports
+a@internals@render@regenerate the sing-box configs from current state
+o@internals@fetch [host|vm]@pre-download artifacts so 'up' works offline
+a@internals@router <up|down|restart|status|log>@the local rule-router process
+a@internals@vm <up|down|restart|status|log|delete>@the bridged Lima VM
+a@internals@shell-init@shell integration to eval in your rc (local/remote proxy + share helpers + completion)
+a@internals@completion <zsh|bash>@print a tab-completion script (auto-loaded by shell-init)
+a@internals@version@print the version

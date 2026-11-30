@@ -1,0 +1,9 @@
+_rowt() {
+  local cur ctx cands
+  cur="${COMP_WORDS[COMP_CWORD]}"
+  ctx=("${COMP_WORDS[@]:1:COMP_CWORD-1}")
+  cands="$(command rowt _complete "${ctx[@]}" 2>/dev/null | cut -f1)"
+  if [ -z "$cands" ]; then COMPREPLY=( $(compgen -f -- "$cur") )
+  else COMPREPLY=( $(compgen -W "$cands" -- "$cur") ); fi
+}
+complete -F _rowt rowt
