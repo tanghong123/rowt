@@ -1,9 +1,9 @@
 //! Help routing — `help [cmd]`, `-h`/`--help`, and `<cmd> --help` for every arm.
 //!
-//! The text itself is not here: it is lifted out of bin/rowt at build time (see
-//! build.rs) because those heredocs ARE the help, and a second copy would drift
-//! within a release. What is here is what an unquoted heredoc does to that text
-//! — the backslash escapes, the `$VAR` expansions, and the two pages that are
+//! The text itself is not here: it is in `text/help.txt` and its neighbours,
+//! which build.rs hands over (until rowt #s124 it was lifted out of bin/rowt's
+//! heredocs, and it is still written the way they were). What is here is what
+//! an unquoted heredoc does to that text — the backslash escapes, the `$VAR` expansions, and the two pages that are
 //! genuinely computed — and the same dispatch `show_help` does.
 
 use std::path::Path;
@@ -51,7 +51,7 @@ fn vars(cfg: &Path) -> Vec<(&'static str, String)> {
 /// One left-to-right pass over an unquoted heredoc body: the backslash escapes,
 /// the `$VAR` expansions, and — for the two pages that need it — `$1` and the
 /// `$( … )` the shell would have run. `None` means a substitution this does not
-/// understand, and the caller hands the page back to bin/rowt.
+/// understand, which every_page_renders_without_the_shell rules out.
 ///
 /// A single pass, not a sequence of `replace`s, because both orders of the
 /// two-phase version are wrong on the same input. The shell-init page contains
@@ -146,10 +146,9 @@ fn closing_paren(b: &[char], from: usize) -> Option<usize> {
 /// only in a trailing newline, and command substitution strips those, so both
 /// are just the string.
 ///
-/// Deliberately not a shell. A shape this does not recognize returns `None` and
-/// the page is rendered by bin/rowt, which is the one interpreter guaranteed to
-/// agree with itself — better than a half-evaluator quietly printing something
-/// close.
+/// Deliberately not a shell. A shape this does not recognize returns `None`, and
+/// the test that renders every page fails on it: better than a half-evaluator
+/// quietly printing something close.
 fn substitute(body: &str, cfg: &Path, arg: &str) -> Option<String> {
     let b = body.trim();
     if let Some(name) = b.strip_prefix("lane_log ") {
@@ -243,16 +242,6 @@ fn registry() -> String {
     out
 }
 
-/// Is this a command bin/rowt documents? The question `native()` asks about a
-/// name it does not recognize: an unlisted one is a typo, and rowt-rs answers
-/// those itself, while a listed one it has no arm for is an unported command
-/// and still falls through to the shell (PORTING.md §6.6). Reading the registry
-/// rather than a second list keeps the escape hatch honest — a command added to
-/// the shell is covered by it the moment it is documented.
-pub fn is_registered(cmd: &str) -> bool {
-    reg_rows().any(|(_, _, syntax, _)| syntax.split_whitespace().next() == Some(cmd))
-}
-
 /// One registry row: `level@group@syntax@description`.
 pub fn reg_rows() -> impl Iterator<Item = (&'static str, &'static str, &'static str, &'static str)> {
     REGISTRY.lines().filter_map(|l| {
@@ -295,9 +284,8 @@ pub fn choice_tokens(syntax: &str) -> Vec<String> {
 
 const ONBOARD_REF: &str = include_str!(concat!(env!("OUT_DIR"), "/onboard_ref.txt"));
 
-/// The reference block `onboard` always prints after its checklist. Extracted
-/// from bin/rowt like the rest of the help — it names commands, and a second
-/// copy of a command list is a command list that goes stale.
+/// The reference block `onboard` always prints after its checklist, from
+/// `text/onboard_ref.txt` like the rest of the help.
 pub fn onboard_reference(cfg: &Path) -> String {
     expand(ONBOARD_REF, cfg).trim_end().to_string()
 }
@@ -316,13 +304,11 @@ pub fn usage(cfg: &Path) -> String {
 
 pub enum Detail {
     Text(String),
-    /// A substitution in the page that `render` does not understand — the one
-    /// interpreter that certainly agrees with the shell is the shell.
-    Shell,
     Unknown,
 }
 
-/// The extracted `help_detail` arms: patterns, `text`/`dyn`, and the heredoc.
+/// The help pages, from `text/help.txt` via build.rs: patterns, `text`/`dyn`,
+/// and the page.
 fn records() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
     DETAIL.split('\u{1e}').filter_map(|rec| {
         let (pats, rest) = rec.split_once('\u{1f}')?;
@@ -337,10 +323,11 @@ fn records() -> impl Iterator<Item = (&'static str, &'static str, &'static str)>
 pub fn detail(cfg: &Path, cmd: &str) -> Detail {
     for (pats, _kind, text) in records() {
         if pats.trim().split('|').any(|p| p.trim() == cmd) {
-            return match render(text, cfg, cmd) {
-                Some(t) => Detail::Text(t.trim_end().to_string()),
-                None => Detail::Shell,
-            };
+            // A substitution `render` does not understand prints the page as
+            // written. It cannot ship: every_page_renders_without_the_shell
+            // fails on it first. Until rowt #s124 this went to the shell.
+            let t = render(text, cfg, cmd).unwrap_or_else(|| text.to_string());
+            return Detail::Text(t.trim_end().to_string());
         }
     }
     Detail::Unknown
@@ -354,7 +341,6 @@ pub fn show(cfg: &Path, cmd: &str) -> Result<String, String> {
     }
     match detail(cfg, cmd) {
         Detail::Text(d) => Ok(d),
-        Detail::Shell => crate::delegate(&["help".to_string(), cmd.to_string()]),
         Detail::Unknown => unknown(cfg, cmd),
     }
 }
@@ -392,7 +378,7 @@ mod tests {
         for (pats, kind, text) in records() {
             for p in pats.trim().split('|').map(str::trim) {
                 let out = render(text, cfg(), p);
-                assert!(out.is_some(), "help page `{p}` fell back to the shell");
+                assert!(out.is_some(), "help page `{p}` has a substitution render does not understand");
                 // Every escape is consumed. A page may legitimately still SHOW
                 // a `$(` — that is the point of writing `\$(` — but nothing
                 // should reach the reader with the backslash still attached.
@@ -439,12 +425,10 @@ mod tests {
         assert!(!s.contains(r"\$"), "a backslash survived into the page:\n{s}");
     }
 
-    /// `native()` routes an unrecognized name by this, so it decides between
-    /// "print the usage" and "hand it to bash". The registry's syntax field
-    /// leads with the command, and reading anything else out of it would send
-    /// every typo to the shell — or, worse, answer an unported command.
+    /// The usage lists the registry in awk's `%-42s` layout, which pads by
+    /// bytes.
     #[test]
-    fn the_registry_knows_which_names_are_commands() {
+    fn the_registry_is_padded_the_way_awk_pads_it() {
         // awk's %-42s pads by BYTES; Rust's {:<42} pads by CHARS. They agree
         // only while the syntax field is ASCII, and cli-diff caught them two
         // spaces apart the first time a field carried a `…` (3 bytes, 1 char).
@@ -463,16 +447,6 @@ mod tests {
                 "row not byte-padded to awk's %-42s (field {:?} is {} bytes / {} chars): {line}",
                 field, field.len(), field.chars().count());
         }
-        assert!(is_registered("status"));
-        assert!(is_registered("escape"));
-        assert!(is_registered("shell-init"));
-        assert!(!is_registered("nosuchcommand"));
-        // Hidden commands are not in the registry on purpose; `native` claims
-        // them by name before the fallback is reached.
-        assert!(!is_registered("_complete"));
-        // Not a prefix match, and not the description's words either.
-        assert!(!is_registered("stat"));
-        assert!(!is_registered("domains"));
     }
 
     #[test]

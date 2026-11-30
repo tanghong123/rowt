@@ -268,6 +268,14 @@ nothing a registered command names; `help::is_registered` still tells a typo
 from a command, `selftest` 23 asserts the two agree, and `selftest` 51 that
 each arm ported since the 37 is answered by rowt-rs and not handed back.
 
+**Since rowt #s124 nothing is handed back at all.** `native()`, `delegate()`
+and `help::is_registered` are gone: an unknown sub-command of a lane, `proxy`,
+`server`, `sub` or `router`, the last inputs that still went to the shell, is
+answered by rowt-rs's own usage error, and `selftest` 27 now checks that every
+command the registry documents has an arm in `run()`. The help, usage,
+registry, completions, shell-init and onboard texts live in
+`crates/rowt-cli/text/` instead of being cut out of bin/rowt at build time.
+
 **From 2026-11-02 the direction is reversed** (Hong: "from now on, all
 features need to be first implemented in rust and then port to bash"). A new
 feature is written in rowt-rs first, with the cli-diff cases that specify it,
@@ -311,21 +319,21 @@ reader a command to type — and the build-time classifier tested for `$(`
 without checking the backslash. The two that really are computed (`escape|corp`
 is one page for two lanes, `block` names its log through `$(lane_log block)`)
 go through a small evaluator that understands exactly the two shapes the text
-uses. Anything else still returns `Detail::Shell` and delegates: a page the
-evaluator does not understand is better rendered by the one interpreter that
-certainly agrees with the shell.
+uses. Until #s124 anything else returned `Detail::Shell` and delegated; now a unit
+test renders every page and fails on a shape the evaluator does not know.
 
 Getting the escapes wrong is invisible without a comparison — a page with
 `\$SHELL` expanded to the value of `$SHELL` still reads perfectly well — so the
 gate now has a case per page rather than the seven that stood for 32.
 
-The fallthrough is guarded against recursion (`ROWT_DELEGATED`), because
-bin/rowt already reaches for Rust binaries and §6.6 has it becoming a wrapper.
+The fallthrough was guarded against recursion (`ROWT_DELEGATED`), because
+bin/rowt already reached for Rust binaries and §6.6 had it becoming a wrapper
+(gone with the fallthrough in #s124).
 
 It is also no longer where a typo goes. An unrecognized name is one of two
 things that want opposite answers — a command bin/rowt documents but this
 binary has no arm for (the escape hatch, still the shell's) or nonsense (the
-shell's error-and-usage, which needs no shell to print). `native()` tells them
+shell's error-and-usage, which needs no shell to print). Until #s124 `native()` told them
 apart with the command registry, extracted from bin/rowt at build time, so the
 hatch covers a new shell command the moment it is documented. Exiting from
 inside the audited region is part of the behavior: the shell's `*)` arm calls

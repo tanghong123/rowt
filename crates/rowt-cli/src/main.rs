@@ -210,90 +210,6 @@ fn export_args(rest: &[String]) -> Result<ExportArgs, String> {
     Ok(a)
 }
 
-/// Which arms rowt-rs answers itself.
-///
-/// Everything else falls through to bin/rowt, which is installed alongside for
-/// exactly this reason (PORTING.md §6.6). That is what makes rowt-rs a complete
-/// front door today rather than after the last arm lands: an unported command
-/// runs, it just runs in the shell. `parity cli-ledger` reads this table, so the
-/// published coverage is measured from the same source that decides it.
-/// Every name here MUST be answered by `run`. A name listed but unimplemented is
-/// strictly worse than one that was never listed: before the fallthrough existed
-/// it failed loudly, and now it would claim coverage while failing. Add a name
-/// the same commit that lands its arm, never before.
-fn native(cmd: &str, sub: &str) -> bool {
-    match cmd {
-        "explain" | "route" | "version" | "--version" | "-V" | "status" | "audit"
-        | "shell-init" | "completion" | "monitor" | "mon" | "render" | "reload"
-        | "restart" | "up" | "down" | "help" | "-h" | "--help" => true,
-        "escape" | "corp" | "block" => matches!(
-            sub,
-            "" | "list" | "dump" | "add" | "rm" | "remove" | "clear" | "import"
-                | "errors" | "stats" | "log"
-        ) || (cmd == "corp" && matches!(sub, "sync" | "suggest")),
-        "direct" | "connections" | "conns" | "_complete" => true,
-        // Every sub-command, an unknown one included: `cmd_hotspot` sends all
-        // but errors|stats|log to `edit_list`, whose own usage line is the answer.
-        "hotspot" => true,
-        "speed" | "port" => true,
-        "proxy" => matches!(sub, "" | "status" | "check" | "env" | "on" | "off"),
-        "server" => matches!(sub, "" | "list" | "dump" | "add" | "rm" | "remove" | "clear" | "import"),
-        "sub" => matches!(sub, "" | "list" | "dump" | "add" | "rm" | "remove" | "update" | "clear" | "import"),
-        "use" | "ping" | "run" | "skill" | "report" | "uninstall" | "fetch" | "probe" | "vm" | "watch" | "onboard"
-        | "doctor" => true,
-        // Every sub-command, the usage error for an unknown one included:
-        // `import` (its merge re-invokes THIS binary per lane, #s74) and
-        // `export --to shadowrocket` were the last two to come back from the shell.
-        "config" => true,
-        "metrics" => true,
-        "router" => matches!(sub, "" | "up" | "down" | "restart" | "status" | "log"),
-        // A name none of the above claims is one of two things, and they want
-        // opposite answers: a command bin/rowt documents but this binary has no
-        // arm for yet — the §6.6 escape hatch, still the shell's — or a typo,
-        // which needs the error-and-usage the shell would print and no shell to
-        // print it. The registry, extracted from bin/rowt at build time, is
-        // what tells them apart.
-        _ => !help::is_registered(cmd),
-    }
-}
-
-/// Hand the whole invocation to bin/rowt. Found next to this binary (how the
-/// Formula lays it out), then via ROWT_LEGACY, then in the repo tree — so it
-/// works installed, in a sandbox, and from `cargo run` alike.
-fn delegate(args: &[String]) -> ! {
-    use std::os::unix::process::CommandExt;
-    let mut cands: Vec<PathBuf> = Vec::new();
-    if let Ok(p) = std::env::var("ROWT_LEGACY") {
-        cands.push(PathBuf::from(p));
-    }
-    if let Ok(here) = std::env::current_exe() {
-        if let Some(d) = here.parent() {
-            cands.push(d.join("rowt-legacy"));
-            cands.push(d.join("rowt"));
-            cands.push(d.join("../../bin/rowt"));
-        }
-    }
-    let Some(sh) = cands.into_iter().find(|c| c.is_file()) else {
-        eprintln!("error: no legacy rowt found — set ROWT_LEGACY=/path/to/bin/rowt");
-        std::process::exit(1);
-    };
-    // The shell already reaches for Rust binaries (`_render_bin`, `_watch_bin`),
-    // and §6.6 has it becoming a wrapper. If it ever reaches back for rowt-rs on
-    // a path that delegates, exec-ing again would spin forever and take the
-    // machine with it. One marker turns that into an error message.
-    if std::env::var("ROWT_DELEGATED").as_deref() == Ok("1") {
-        eprintln!("error: refusing to delegate twice — {} would exec back into rowt-rs", sh.display());
-        std::process::exit(1);
-    }
-    // `exec`, not spawn-and-wait: the shell must own the terminal and the exit
-    // status directly, or an interactive command (sudo prompt, `<lane> log`)
-    // behaves differently through rowt-rs than through rowt.
-    let e = std::process::Command::new("bash").arg(sh).args(args)
-        .env("ROWT_DELEGATED", "1").exec();
-    eprintln!("error: could not exec the legacy rowt: {e}");
-    std::process::exit(1);
-}
-
 /// `exec` the child, replacing this process — the shell does the same so the TUI
 /// owns the terminal rather than running under a parent that would outlive it.
 trait ExecReplace { fn exec_replace(&mut self) -> String; }
@@ -1271,8 +1187,8 @@ fn cmd_lane(cfg: &Path, target: Target, action: &str, args: &[String]) -> Result
             }
             Ok(out.join("\n"))
         }
-        // `die`, for the shell's ABORT line. Only hotspot reaches this: the
-        // routing lanes hand an unknown sub-command to the shell (`native`).
+        // `die`, for the shell's ABORT line: an unknown sub-command of a
+        // routing lane or of hotspot (`escape sync` among them, corp's alone).
         _ => die(cfg, &format!(
             "usage: {PROG} {label} [list | add [--domain] [--force] <e>… | rm [--domain] <e>… | import <file> | clear | dump [file]]"
         )),
@@ -2577,9 +2493,8 @@ fn run(cfg: &Path, cmd: &str, rest: &[String]) -> Result<String, String> {
             Ok(out)
         }
         // The shell's `*)` arm, and reached for the same reason: a name nobody
-        // documents. `native` sends the DOCUMENTED-but-unported ones to bash
-        // instead, so what arrives here is a typo, and answering it needs no
-        // shell.
+        // documents, which is a typo. Every documented command has an arm
+        // above (selftest 27 checks it against the registry).
         other => help::unknown(&cfg, other),
     }
 }
@@ -2587,9 +2502,6 @@ fn run(cfg: &Path, cmd: &str, rest: &[String]) -> Result<String, String> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cfg = config_dir();
-    // Falls through to the shell BEFORE the preamble runs, not after: bash's own
-    // main() migrates, rotates and audits, and doing it on both sides would
-    // double every audit line.
     // The log splitter is an internal daemon this binary re-execs into, not a
     // command anyone types. It must skip the whole preamble: migrating and
     // rotating logs from inside a process that is about to WRITE those logs is
@@ -2625,8 +2537,9 @@ fn main() -> ExitCode {
     // own: these reproduce argparse, so they EXIT from deep inside on a bad
     // flag. An exit that skipped an audit END would leave a BEGIN dangling in
     // the trail — the fix is to not have one open. Nothing is lost by it: the
-    // caller is a bash command that is already inside its own BEGIN/END pair,
-    // and a helper subprocess is not a command anyone typed.
+    // caller is a command already inside its own BEGIN/END pair (the shell's,
+    // or this binary's own doctor and onboard detecting import sources), and a
+    // helper subprocess is not a command anyone typed.
     if args.first().map(|s| s.as_str()) == Some("_py") {
         let Some(tool) = args.get(1) else {
             eprintln!("usage: {PROG} _py <{}> [args…]", rowt_core::pycli::TOOLS.join("|"));
@@ -2640,27 +2553,14 @@ fn main() -> ExitCode {
             }
         };
     }
-    match args.first() {
-        // No args: the onboarding checklist, then the full command list. Handled
-        // before the preamble only because there is no command to route.
-        None => {
-            let ctx = Ctx::new(cfg.clone());
-            println!("{}\n\n{}", onboard::run(&ctx, &here_dir()), help::usage(&cfg));
-            return ExitCode::SUCCESS;
-        }
-        Some(cmd) => {
-            // Help is answered here for every arm, ported or not — the text comes
-            // out of bin/rowt at build time, so a delegated command's help is the
-            // same page either way and this only saves a process.
-            let wants_help = matches!(cmd.as_str(), "help" | "-h" | "--help")
-                || (!matches!(cmd.as_str(), "run" | "monitor" | "mon")
-                    && args[1..].iter().any(|a| a == "--help" || a == "-h"))
-                || (cmd == "run" && matches!(args.get(1).map(|a| a.as_str()), Some("--help" | "-h")));
-            let sub = args.get(1).cloned().unwrap_or_default();
-            if !wants_help && !native(cmd, &sub) {
-                delegate(&args);
-            }
-        }
+    // No args: the onboarding checklist, then the full command list. Handled
+    // before the preamble only because there is no command to route. Every
+    // command and sub-command is answered below: until rowt #s124 an unknown
+    // sub-command of a lane, proxy, server, sub or router went to bin/rowt.
+    if args.is_empty() {
+        let ctx = Ctx::new(cfg.clone());
+        println!("{}\n\n{}", onboard::run(&ctx, &here_dir()), help::usage(&cfg));
+        return ExitCode::SUCCESS;
     }
     match shell::dispatch(&cfg, &args, |cmd, rest| run(&cfg, cmd, rest)) {
         // An arm with nothing to say prints NOTHING, not a blank line: the shell
@@ -2685,45 +2585,6 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// `native()` decides whose code runs. It is exercised end-to-end by
-    /// cli-diff, but only for the arms that have cases; this pins the
-    /// CLASSIFICATION itself, including the two answers that are easy to get
-    /// backwards — an unlisted sub-command, and a name bin/rowt does not have.
-    #[test]
-    fn the_dispatch_table_claims_what_it_can_answer() {
-        // Whole commands.
-        assert!(native("status", ""));
-        assert!(native("up", ""));
-        assert!(native("explain", ""));
-        assert!(native("uninstall", ""));
-        // Partial arms: named sub-commands only.
-        assert!(native("router", "up"));
-        assert!(native("router", "status"));
-        assert!(!native("router", "nosucharm"));
-        assert!(native("config", "export"));  // native: filters the pool files
-        // `config import` is native too since #s74: its merge re-invokes this
-        // binary per lane against a staging config, as the shell did its script.
-        assert!(native("config", "import"));
-        // hotspot claims every sub-command, a typo included: edit_list's usage
-        // line is the answer to an unknown one, and it is answered here.
-        assert!(native("hotspot", ""));
-        assert!(native("hotspot", "add"));
-        assert!(native("hotspot", "nosucharm"));
-        // #s73: both whole commands, their usage errors included.
-        assert!(native("speed", ""));
-        assert!(native("port", "add"));
-        assert!(native("port", "nosucharm"));
-        // …and its usage error for an unknown sub-arm is rowt-rs's own too (the
-        // `config nosucharm` case compares it with the shell's die).
-        assert!(native("config", "nosucharm"));
-        assert!(native("corp", "sync"));      // corp-only, not escape/block
-        assert!(!native("escape", "sync"));
-        assert!(native("escape", "add"));
-        // An empty sub-command is the arm's own default, and it is claimed.
-        assert!(native("router", ""));
-        assert!(native("proxy", ""));
-    }
 
     /// cli-diff cannot reach the native bundle export — every form of it that
     /// succeeds writes a .tgz into the working directory — so its argument
@@ -2751,10 +2612,10 @@ mod tests {
                    "unknown flag: --bogus  (usage: rowt config export [--to rowt|shadowrocket] [file] [--routes-only])");
     }
 
-    /// The Rust implementation does not transcribe shell-init separately:
-    /// build.rs extracts the authoritative quoted heredoc from bin/rowt and
-    /// compiles it into this binary. Pin the user-facing helpers here so a bad
-    /// marker/extraction change cannot silently leave the native port behind.
+    /// shell-init is `text/shell_init.txt`, compiled into this binary by
+    /// build.rs (until rowt #s124 it was cut out of bin/rowt's heredoc). Pin
+    /// the user-facing helpers here so an edit to that file cannot silently
+    /// drop one.
     #[test]
     fn native_shell_init_carries_the_tailnet_helpers() {
         let init = include_str!(concat!(env!("OUT_DIR"), "/shell_init.txt"));
@@ -2783,22 +2644,6 @@ mod tests {
         let check = remote_on.find("_rowt_remote_require_reachable rowt-remote-on").unwrap();
         let export = remote_on.find("export http_proxy=").unwrap();
         assert!(check < export, "rowt-remote-on must check reachability before exporting");
-    }
-
-    /// A name the shell does not document is a TYPO, and the typo's error is
-    /// the shell's own — which needs no shell to print. A name it DOES
-    /// document but this binary has no arm for is the §6.6 escape hatch and
-    /// must fall through. The registry, extracted from bin/rowt at build time,
-    /// is what tells them apart.
-    #[test]
-    fn an_unknown_name_is_claimed_but_an_undocumented_one_is_not() {
-        assert!(native("nosuchcommand", ""), "a typo is ours to reject");
-        assert!(native("zzzz", ""));
-        // Everything bin/rowt documents is either implemented above or handed
-        // through; nothing documented may be claimed by the fallback.
-        for cmd in ["status", "up", "down", "reload", "restart", "render", "watch"] {
-            assert!(help::is_registered(cmd), "{cmd} should be in the registry");
-        }
     }
 
     /// `printf '%-18s'` under LC_ALL=C — BYTES, not characters. The parity

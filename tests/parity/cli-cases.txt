@@ -1092,6 +1092,12 @@ PARITY_SCENARIO=pac-enabled status
 proxy nosucharm
 escape nosucharm
 router nosucharm
+# Until rowt #s124 rowt-rs handed these to the shell; now it answers them. The
+# other two lanes share escape's editor, and sync/suggest are corp's alone.
+corp nosucharm
+block nosucharm
+escape sync
+block suggest
 metrics query
 shell-init nosucharm
 fetch nosucharm

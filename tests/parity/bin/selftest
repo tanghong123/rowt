@@ -840,13 +840,13 @@ else
   cp "$ROOT/bin/rowt" "$tmp/bin/rowt"
 fi
 
-echo "27. every name native() claims must be an arm of run()"
+echo "27. every command the registry documents must be an arm of run()"
 src="$ROOT/crates/rowt-cli/src/main.rs"
-# Command names only. A native() arm line is indented exactly eight spaces and
-# starts with a pattern; the sub-command lists inside `matches!(…)` are indented
-# twelve, and scraping those too would compare command names against lane verbs.
-claimed="$(sed -n '/^fn native(/,/^}/p' "$src" | grep -E '^        ["|]' | sed 's/=>.*//' \
-           | grep -oE '"[a-z_-]+"' | tr -d '"' | sort -u)"
+# Until rowt #s124 this read the names native() claimed; an unclaimed one went
+# to the shell. Now nothing goes to the shell, so every documented command must
+# have an arm: the first word of each registry row's syntax field.
+claimed="$(awk -F@ 'NF >= 4 { split($3, a, " "); print a[1] }' \
+           "$ROOT/crates/rowt-cli/text/registry.txt" | sort -u)"
 # Top-level arms only — exactly eight spaces of indent. A nested match inside an
 # arm is a different question, and counting its patterns is how the OLD ledger
 # managed to report `status` as ported because `proxy` mentioned it.
@@ -866,11 +866,11 @@ for n in $claimed; do
   missing="$missing $n"
 done
 if [ -n "$missing" ]; then
-  bad "native() claims arms run() does not answer:$missing"
+  bad "the registry documents commands run() does not answer:$missing"
 elif [ -z "$claimed" ] || [ -z "$answered" ]; then
-  bad "could not read native()/run() — did the dispatch move?"
+  bad "could not read the registry or run() — did either move?"
 else
-  ok "native() and run() agree on every claimed arm"
+  ok "run() answers every documented command"
 fi
 
 CASE_ADD='server add vless://00000000-0000-4000-8000-000000000009@203.0.113.20:443?security=tls&sni=delta.example#delta'
@@ -1465,6 +1465,9 @@ else
 fi
 
 echo "51. arms rowt-rs claims must be answered by it, not handed to the shell"
+# Since rowt #s124 rowt-rs hands nothing to the shell and no longer reads
+# ROWT_LEGACY, so this passes for every arm by construction; it stays until the
+# shell-mutation steps go with the shell (#s125).
 if [ ! -x "$ROOT/target/release/rowt-rs" ]; then
   echo "  skip — no release build"
 else

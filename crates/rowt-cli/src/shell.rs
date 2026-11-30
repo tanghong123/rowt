@@ -199,7 +199,7 @@ where
         rotate_log(&logdir.join(format!("lane-{l}.log")));
     }
 
-    // main() sends the no-argument case to the shell before reaching here.
+    // main() answers the no-argument case (onboard, then usage) before here.
     let Some(cmd) = args.first().map(|s| s.as_str()) else {
         return Ok(String::new());
     };
