@@ -34,16 +34,18 @@ fn have(cmd: &str) -> bool {
 /// Time-boxed at 6s each, and that is not a nicety: these scan client config
 /// directories including iCloud paths, which can stall for a long time on a
 /// dataless volume. `onboard` must never hang.
-pub(crate) fn detect_import_sources(here: &Path) -> Vec<String> {
+///
+/// The scans are this binary's own importers (`_py sr-import --detect` and
+/// `_py foreign-import --detect`; `server import --detect` reaches the same
+/// detection in-process), each in a child so the alarm can end one that stalls. Until rowt #s124 they were config/*.py under python3, and
+/// a Mac without the scripts beside rowt saw no sources at all.
+pub(crate) fn detect_import_sources(_here: &Path) -> Vec<String> {
     let mut out = Vec::new();
-    for script in ["config/sr-import.py", "config/foreign-import.py"] {
-        let p = here.join(script);
-        if !p.is_file() {
-            continue;
-        }
+    let Ok(me) = std::env::current_exe() else { return out };
+    for tool in ["sr-import", "foreign-import"] {
         let body = Command::new("perl")
-            .args(["-e", "alarm shift; exec @ARGV", "6", "python3"])
-            .arg(&p).arg("--detect")
+            .args(["-e", "alarm shift; exec @ARGV", "6"])
+            .arg(&me).args(["_py", tool, "--detect"])
             .stderr(Stdio::null()).output().ok()
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
             .unwrap_or_default();
