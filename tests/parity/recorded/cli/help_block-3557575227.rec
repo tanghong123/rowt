@@ -1,0 +1,70 @@
+#### case
+| help block
+#### rc
+| 0
+#### out.n
+| rowt block <subcommand> — edit the block lane (ad/telemetry sinkhole).
+| 
+| Domains here are refused instantly — no DNS lookup, no dial — which is the fix
+| for the direct-lane retry storm (dead ad/tracker hosts being retried in a tight
+| loop) that spikes sing-box CPU. This hand list is ADDITIVE on top of the big
+| geosite ad/tracker rule-set (thousands of domains), which is fetched + cached by
+| 'rowt fetch host' and rendered in automatically when present (offline-safe: the
+| hand list still works without it). Block runs BEFORE corp/escape/direct.
+| 
+|   (no verb)            list the lane                                 [default]
+|   add <entry> [more]   add domain(s) to block
+|   rm <entry> [more]    remove entries
+|   import <file>        batch-add one entry per line from a file (# comments ok)
+|   clear                remove every entry (keeps the file's comment header)
+|   dump [file]          print the lane (or write it to a file) for backup/versioning
+|   errors [5m|…|24h|all]  what got blocked + how often in that window   (default 24h)
+|   log                  live-tail the block log (timestamp + domain)
+| Edits auto-reload the router if it is running. A domain lives in AT MOST one lane:
+| 'add'/'import' here pulls the exact entry out of the escape/corp lanes.
+| 
+| Every blocked connection is recorded (timestamp + domain + reason) in
+| <RUN>/home/rowt/log/lane-block.log — the router diverts that flood out of host.log into this compact
+| log, which 'stats' summarizes and which rotates like the others. Geosite-matched
+| blocks are counted too; only the hand-listed suffixes show under 'rowt block list'.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

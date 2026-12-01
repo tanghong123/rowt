@@ -1,0 +1,45 @@
+#### case
+| uninstall --purge
+#### rc
+| 0
+#### out.n
+| 
+|     brew uninstall rowt          # if installed via Homebrew
+|     # or, if installed from the repo:  <repo>/install.sh --uninstall
+#### trace.n
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| pkill -f <REPO>/bin/rowt-collector
+| pkill -f <RUN>/home/rowt/bin/sing-box\ run\ -c\ <RUN>/home/rowt/host.json
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| limactl list rowt-vm --format \{\{.Status\}\}
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| pkill -f <RUN>/home/rowt/bin/sing-box\ run
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| launchctl bootout gui/<UID>/club.annaslife.rowt.watch
+| sudo rm -f /etc/sudoers.d/rowt
+#### audit.n
+#### fsstate.n

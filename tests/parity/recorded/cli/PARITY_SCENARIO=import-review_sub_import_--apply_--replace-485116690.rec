@@ -1,0 +1,171 @@
+#### case
+| PARITY_SCENARIO=import-review sub import --apply --replace
+#### rc
+| 0
+#### out.n
+|   alpha                vless   203.0.113.10:443
+|   beta                 vless   203.0.113.11:8443
+|   epsilon              vless   203.0.113.40:443
+|   zeta                 anytls  203.0.113.41:8443
+|   stored (secret) at: <RUN>/home/rowt/servers.json
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN sub import --apply --replace
+| by=perl(no-tty) v<VER>  LANE none -> escape (2): review-one.example review-two.example
+| by=perl(no-tty) v<VER>  END   sub import --apply --replace rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 4064428673 644  ./escape-domains.txt
+| 4277663824 644  ./import-review.json
+| 4122659608 600  ./manual-sources.tsv
+| 3081293897 600  ./manual.json
+| 3081293897 600  ./servers.json
+| 2049578733 644  ./state
+| 1211545853 600  ./subs.txt
+#### files/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| # --- imported ---
+| review-one.example
+| review-two.example
+#### files/manual-sources.tsv
+| # rowt: which import brought each manual server in, for 'server import --replace' (source, tag, type:server:port)
+| clash-verge	epsilon	vless:203.0.113.40:443
+| shadowrocket	zeta	anytls:203.0.113.41:8443
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "epsilon",
+|     "server": "203.0.113.40",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000005",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "epsilon.example"
+|     }
+|   },
+|   {
+|     "type": "anytls",
+|     "tag": "zeta",
+|     "server": "203.0.113.41",
+|     "server_port": 8443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "zeta.example"
+|     }
+|   }
+| ]
+#### files/servers.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "epsilon",
+|     "server": "203.0.113.40",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000005",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "epsilon.example"
+|     }
+|   },
+|   {
+|     "type": "anytls",
+|     "tag": "zeta",
+|     "server": "203.0.113.41",
+|     "server_port": 8443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "zeta.example"
+|     }
+|   }
+| ]
+#### files/subs.txt
+| http://127.0.0.1:9/feed-review

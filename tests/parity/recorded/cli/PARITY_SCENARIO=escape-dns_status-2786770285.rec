@@ -1,0 +1,43 @@
+#### case
+| PARITY_SCENARIO=escape-dns status
+#### rc
+| 0
+#### out.n
+| mode:         host
+| servers:      4  (selected: auto, subs: 0)
+| auto:         re-tests every server every 20m (default); failover follower starts with the router
+| escape dns:   3 server name(s), each asked of 223.5.5.5 and 1.12.12.12: 3 not checked yet
+|   entry-a.example: not checked yet — resolved through dns-direct until it is
+|   entry-b.example: not checked yet — resolved through dns-direct until it is
+|   entry-c.example: not checked yet — resolved through dns-direct until it is
+| router:       stopped on 127.0.0.1:7890
+| engine:       sing-box 1.13.14 (pinned)
+| system proxy: No (Wi-Fi)
+| buckets:      escape=4 corp=4 block=2 +geosite:google direct=3 final=direct
+| corp lane:    no corp tunnel seen, so corp traffic follows the OS routing table (not a VPN health check) · VPN health: not judged by rowt (no corp-route verdict) — ask your VPN client
+| escape:       DOWN — the router is stopped ('rowt up' starts it)
+| watchdog:     loaded
+#### trace.n
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getautoproxyurl Wi-Fi
+| ifconfig -l
+| ifconfig utun0
+| netstat -rn -f inet
+| ifconfig utun1
+| netstat -rn -f inet
+| launchctl print gui/<UID>/club.annaslife.rowt.watch
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 3709779776 644  ./escape-dns.txt
+| 2751241926 644  ./escape-domains.txt
+| 3227137157 644  ./manual.json
+| 3227137157 644  ./servers.json
+| 2049578733 644  ./state

@@ -1,0 +1,136 @@
+#### case
+| PARITY_SCENARIO=exact-lane report
+#### rc
+| 0
+#### out.n
+| ===== rowt diag =====
+| when:      <TS>
+| rowt:      <VER>   (<REPO>/bin/rowt)
+| macOS:     <OS>  <ARCH>  shell=<SHELL>
+| config:    <RUN>/home/rowt
+| 
+| ----- dependencies -----
+|   sing-box   1.13.14  (<RUN>/home/rowt/bin/sing-box)
+|   jq         /usr/bin/jq
+|   python3    /usr/bin/python3
+|   curl       <RUN>/shims/curl
+|   limactl    <RUN>/shims/limactl
+| 
+| ----- state -----
+|   mode:     host      selected: auto      final: direct
+|   ports:    proxy=7890  clash=9090   iface(detected): en0
+|   vm_ip:    
+| 
+| ----- servers (secrets masked) -----
+|     alpha              vless   203.0.113.10:443
+|     beta               vless   203.0.113.11:8443
+|   subscriptions: 0
+|   buckets: escape=5 corp=3 block=2 +geosite:google direct=3
+| 
+| ----- generated configs -----
+|   host.json: not rendered
+|   vm.json: not rendered
+| 
+| ----- network context -----
+| $ route -n get default
+|      interface: en0
+|   VPN services (scutil):
+|   physical iface addr: 192.0.2.15
+| 
+| ----- runtime -----
+|   router: stopped
+|   system proxy on 'Wi-Fi': No
+| 
+| ----- reachability: each server via default route AND physical NIC -----
+|   (default ok + iface FAIL => corp enforces via packet filter => use mode vm)
+|   alpha                DNS-FAIL (203.0.113.10)
+|   beta                 DNS-FAIL (203.0.113.11)
+| 
+| ----- DNS checks -----
+| $ bash -c dig +short +time=3 @223.5.5.5 www.baidu.com A | head -3
+|   corp name 'corp.example' via system resolver:
+| $ bash -c dscacheutil -q host -a name corp.example | grep ip_address | head -3
+| 
+| ----- through-proxy tests (only meaningful if router is running) -----
+|   (router stopped — start it: rowt router up, then re-run diag)
+| 
+| ----- router log (last 25 lines) -----
+|   (no log yet)
+| 
+| ----- audit trail: mutations, CLI + watchdog (last 30) -----
+|   (no audit log yet)
+| 
+| ----- watch log (last 15) -----
+|   (no watch log yet)
+| 
+| ===== end rowt diag =====
+| 
+#### trace.n
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| route -n get default
+| scutil --nc list
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| ipconfig getifaddr en0
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsecurewebproxy Wi-Fi
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| dig +short +time=2 +tries=1 A 203.0.113.10
+| dscacheutil -q host -a name 203.0.113.10
+| dig +short +time=2 +tries=1 A 203.0.113.11
+| dscacheutil -q host -a name 203.0.113.11
+| dig +short +time=3 @223.5.5.5 www.baidu.com A
+| dscacheutil -q host -a name corp.example
+#### audit.n
+#### fsstate.n
+| 2055254905 644  ./block-domains.txt
+| 2759233230 644  ./corp-domains.txt
+| 1614139432 644  ./diag-<TS>.txt
+| 463430358 644  ./direct-domains.txt
+| 3369198889 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/diag-<TS>.txt
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

@@ -1,0 +1,68 @@
+#### case
+| help proxy
+#### rc
+| 0
+#### out.n
+| rowt proxy <status|check|on|off|env> — macOS system proxy + CLI env.
+| 
+|   status        show the proxy state, target, and bypass list       [default]
+|   check         exit 0 if fully configured (proxy + local bypass); else 1. No sudo.
+|   on            point the system proxy (SOCKS+HTTP+HTTPS) at 127.0.0.1:7890 and
+|                 set the *.local / private-range bypass. Idempotent: reads the
+|                 current state first and only uses sudo for what's actually wrong,
+|                 so re-running (or a reset after the OS config drifts) won't prompt
+|                 for a password if everything is already correct.
+|   off           turn the system proxy off (skips sudo if already off)
+|   env [--off]   print shell exports for CLI tools that ignore the system proxy:
+|                   eval "$(rowt proxy env)"      /      eval "$(rowt proxy env --off)"
+| 
+| shell-init also adds helpers around the two evals above:
+|   rowt-proxy-on    = eval "$(rowt proxy env)"      (point this shell's CLI at rowt)
+|   rowt-proxy-off   = eval "$(rowt proxy env --off)" (unset them)
+|   rowt-remote-on <remote-host>                         (verify + point it at shared remote rowt;
+|                                                         short names auto-expand)
+|   rowt-remote-off                                      (unset them)
+|   rowt-remote-system-on <remote-host>                  (point macOS apps at remote rowt;
+|                                                         needs admin if it changes)
+|   rowt-remote-system-off                               (disable those system proxies)
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

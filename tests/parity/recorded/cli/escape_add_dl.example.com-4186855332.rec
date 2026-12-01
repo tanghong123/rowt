@@ -1,0 +1,69 @@
+#### case
+| escape add dl.example.com
+#### rc
+| 0
+#### out.n
+|   added: dl.example.com
+|   moved out of direct lane: dl.example.com
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN escape add dl.example.com
+| by=perl(no-tty) v<VER>  LANE direct -> escape (1): dl.example.com
+| by=perl(no-tty) v<VER>  END   escape add dl.example.com rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 3610525822 600  ./direct-domains.txt
+| 2600689488 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| domain:mirror.sub.example.net
+#### files/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| dl.example.com
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

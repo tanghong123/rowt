@@ -1,0 +1,199 @@
+#### case
+| server add ss://YWVzLTI1Ni1nY206cHctMQ==@203.0.113.21:8388/?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dcdn.example#ss1 trojan://pw-2@203.0.113.22:443?sni=trojan.example&type=ws&path=%2Fws#tr1 tuic://00000000-0000-4000-8000-000000000010:pw-3@203.0.113.23:443?congestion_control=bbr#tu1
+#### rc
+| 0
+#### out.n
+|   alpha                vless   203.0.113.10:443
+|   beta                 vless   203.0.113.11:8443
+|   ss1                  shadowsocks 203.0.113.21:8388
+|   tr1                  trojan  203.0.113.22:443
+|   tu1                  tuic    203.0.113.23:443
+|   stored (secret) at: <RUN>/home/rowt/servers.json
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN server add ss://YWVzLTI1Ni1nY206cHctMQ==@203.0.113.21:8388/?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dcdn.example#ss1 trojan://pw-2@203.0.113.22:443?sni=trojan.example&type=ws&path=%2Fws#tr1 tuic://00000000-0000-4000-8000-000000000010:pw-3@203.0.113.23:443?congestion_control=bbr#tu1
+| by=perl(no-tty) v<VER>  END   server add ss://YWVzLTI1Ni1nY206cHctMQ==@203.0.113.21:8388/?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dcdn.example#ss1 trojan://pw-2@203.0.113.22:443?sni=trojan.example&type=ws&path=%2Fws#tr1 tuic://00000000-0000-4000-8000-000000000010:pw-3@203.0.113.23:443?congestion_control=bbr#tu1 rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 748694048 600  ./manual.json
+| 748694048 600  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "shadowsocks",
+|     "tag": "ss1",
+|     "server": "203.0.113.21",
+|     "server_port": 8388,
+|     "method": "aes-256-gcm",
+|     "password": "pw-1",
+|     "plugin": "obfs-local",
+|     "plugin_opts": "obfs=http;obfs-host=cdn.example"
+|   },
+|   {
+|     "type": "trojan",
+|     "tag": "tr1",
+|     "server": "203.0.113.22",
+|     "server_port": 443,
+|     "password": "pw-2",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "trojan.example",
+|       "insecure": false,
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     },
+|     "transport": {
+|       "type": "ws",
+|       "path": "/ws"
+|     }
+|   },
+|   {
+|     "type": "tuic",
+|     "tag": "tu1",
+|     "server": "203.0.113.23",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000010",
+|     "password": "pw-3",
+|     "congestion_control": "bbr",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "203.0.113.23",
+|       "insecure": false,
+|       "alpn": [
+|         "h3"
+|       ]
+|     }
+|   }
+| ]
+#### files/servers.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "shadowsocks",
+|     "tag": "ss1",
+|     "server": "203.0.113.21",
+|     "server_port": 8388,
+|     "method": "aes-256-gcm",
+|     "password": "pw-1",
+|     "plugin": "obfs-local",
+|     "plugin_opts": "obfs=http;obfs-host=cdn.example"
+|   },
+|   {
+|     "type": "trojan",
+|     "tag": "tr1",
+|     "server": "203.0.113.22",
+|     "server_port": 443,
+|     "password": "pw-2",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "trojan.example",
+|       "insecure": false,
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     },
+|     "transport": {
+|       "type": "ws",
+|       "path": "/ws"
+|     }
+|   },
+|   {
+|     "type": "tuic",
+|     "tag": "tu1",
+|     "server": "203.0.113.23",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000010",
+|     "password": "pw-3",
+|     "congestion_control": "bbr",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "203.0.113.23",
+|       "insecure": false,
+|       "alpn": [
+|         "h3"
+|       ]
+|     }
+|   }
+| ]

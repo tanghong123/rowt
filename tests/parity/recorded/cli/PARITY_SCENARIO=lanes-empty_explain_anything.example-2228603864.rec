@@ -1,0 +1,19 @@
+#### case
+| PARITY_SCENARIO=lanes-empty explain anything.example
+#### rc
+| 0
+#### out.n
+| anything.example  ->  DIRECT   (straight out the physical NIC — pass-through)
+|   matched: no block/corp/escape/direct rule; final route = direct
+|   note:    does not resolve at 223.5.5.5, the resolver the router uses for names no rule matched — the connection fails there (logged under the direct lane). An intranet name: 'rowt corp add <suffix>' sends it to the corp lane, which resolves at the system resolver. A tailnet or other overlay zone only the OS resolves: 'rowt hotspot add <suffix>' hands it to the OS.
+#### trace.n
+| dig +short +time=2 +tries=1 @223.5.5.5 anything.example
+#### audit.n
+#### fsstate.n
+| 641795522 644  ./block-domains.txt
+| 422051555 644  ./corp-domains.txt
+| 197942954 644  ./direct-domains.txt
+| 3414156808 644  ./escape-domains.txt
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+| 4294967295 644  ./subs.txt

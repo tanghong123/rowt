@@ -1,0 +1,99 @@
+#### case
+| help speed
+#### rc
+| 0
+#### out.n
+| rowt speed [--repeat N] [url …] — sustained throughput per lane, proxied vs bypassed.
+| 
+| Every other rowt health signal is REACHABILITY: a small request completes or it
+| doesn't. That is blind to a lane which answers 200 on small responses while
+| sustaining a few hundred KB/s, so multi-MB transfers never finish and die on the
+| caller's timeout — the lane looks perfect and is unusable.
+| 
+| Fetches a capped range (~3 MB by default) from each URL twice:
+| through the router, and with the proxy BYPASSED. That second column is what
+| localises a slow lane.
+| 
+| BYPASSED goes straight out the physical NIC, which IS the direct path — so on a
+| URL your rules send through the tunnel, the two columns are already escape
+| against direct, on the same target. Give it more than one URL and it also prints
+| a per-lane roll-up: the median of each column across that lane's URLs, with the
+| same verdict rule. The direct lane's roll-up says so explicitly, because there
+| both columns are the same physical path and the row measures rowt's overhead
+| rather than one lane against another.
+| 
+| Each row then gets a verdict, because dividing the two columns by hand is how a
+| slow corp tunnel got reported as a rowt bug. Below HALF the bypassed rate is
+| called out as rowt's own bottleneck; above it says so too — "not rowt" is the
+| answer a slow lane usually needs, and it points the investigation somewhere it
+| can succeed. One lane's own repeats vary by ~1.4x, so a tighter line would
+| report noise, and there is deliberately no absolute floor: a fixed "too slow"
+| number is wrong on a fast link and wrong on a hotel one.
+| 
+| rowt never refuses or re-routes a lane for being slow, however slow it is — a
+| degraded lane is still the lane your rules chose, and the alternative is either
+| stranding you or leaking the traffic somewhere your policy excluded. So this is
+| a diagnosis and nothing else: 'rowt speed' exits 0 whatever it finds.
+| 
+| One sample of a target that is merely having a bad minute reads exactly like a
+| slow lane. '--repeat N' takes N samples per cell and reports the MEDIAN, not the
+| mean — a stalled fetch lands at zero and would drag an average down with it. A
+| sample that does not complete at all is excluded rather than counted as zero,
+| and the row says how many completed: "unreachable" and "slow" are different
+| answers and must not be averaged into each other.
+| 
+| With no URL it samples a default panel of three: a China-hosted object, a
+| US-hosted one, and one that most China configs tunnel — so a bare 'rowt speed'
+| spans both geography and, usually, both lanes, instead of resting on a single
+| endpoint that might just be having a bad minute. They are not promises about
+| your rules: the LANE column reports where each actually went, and the roll-up
+| tells you if they all went the same way.
+| 
+| Pass your own URLs to override the panel entirely — a corp host and a public one
+| together give you the comparison that matters. The LANE column is predicted from
+| each URL's host by the same rules 'rowt route' uses, so the URL chooses the
+| lane: to measure a lane, name a host that lane already carries.
+| 
+| Tunables: ROWT_SPEED_BYTES, ROWT_SPEED_TIMEOUT, and ROWT_SPEED_URL — which takes
+| a whitespace-separated SET of default URLs, not just one.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

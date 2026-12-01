@@ -1,0 +1,73 @@
+#### case
+| run -h
+#### rc
+| 0
+#### out.n
+| rowt run <command> [args…] — run a command through whatever proxy path works.
+| 
+| For CLI tools (claude, git, npm, curl…) that ignore the macOS system proxy: it
+| finds a proxy env that can actually reach the internet, exports it, then execs
+| the command with it. Everything after 'run' is the command (flags like --help
+| pass through to it, not to rowt — use 'rowt help run' for this).
+| 
+| Probe order — the first that reaches the target wins:
+|   1. the proxy already set in this shell's env (http(s)_proxy / all_proxy)
+|   2. the macOS system proxy (exported as env for this run)
+|   3. rowt's local proxy (127.0.0.1:7890) — only if the router is up AND the
+|      system proxy is off (the "rowt on but not hijacking everything" case)
+|   4. no proxy at all (direct)
+| If none reach the target, the command is NOT run (exit 1).
+| 
+| "Reaches the target" = the host actually answers (any 2xx/3xx/4xx — a 200, a
+| redirect, even a 401/404 all prove the path works). The default target is
+| https://www.google.com/ over HTTPS: a domain that's genuinely blocked on a
+| restricted network, and HTTPS so a captive portal or poisoned DNS can't fake it.
+| (A CDN connectivity host like gstatic can stay reachable even when Google proper
+| is blocked — a false positive — which is why the real domain is used.) Override
+| with ROWT_RUN_TARGET to point at whatever you actually need to reach.
+| 
+| Examples:
+|   rowt run claude            # run claude through whatever path reaches Google
+|   rowt run git pull          # one-off git through the working proxy
+|   ROWT_RUN_TARGET=https://api.anthropic.com/ rowt run claude   # gate on the API
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

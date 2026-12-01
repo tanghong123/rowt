@@ -1,0 +1,86 @@
+#### case
+| PARITY_SCENARIO=overlay-dns corp sync --no-reload --quiet
+#### rc
+| 0
+#### out.n
+|   ✓ proxy bypass refreshed for 'Wi-Fi' (hotspot lane)
+#### trace.n
+| ifconfig -l
+| ifconfig utun0
+| netstat -rn -f inet
+| ifconfig utun1
+| netstat -rn -f inet
+| scutil --dns
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| sudo -n /usr/sbin/networksetup -setproxybypassdomains Wi-Fi \*.local 169.254/16 127.0.0.1 localhost \*.arpa 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 captive.apple.com connectivitycheck.gstatic.com detectportal.firefox.com www.msftconnecttest.com \*.portal.example \*.ts.example portal.example ts.example
+| networksetup -setproxybypassdomains Wi-Fi \*.local 169.254/16 127.0.0.1 localhost \*.arpa 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 captive.apple.com connectivitycheck.gstatic.com detectportal.firefox.com www.msftconnecttest.com \*.portal.example \*.ts.example portal.example ts.example
+| scutil --dns
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN corp sync --no-reload --quiet
+| by=perl(no-tty) v<VER>  LANE none -> hotspot (1): ts.example
+| by=perl(no-tty) v<VER>  END   corp sync --no-reload --quiet rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 1405748976 600  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 3364913449 644  ./hotspot-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| # One of the overlay zones the scoped resolvers advertise is in this lane by
+| # hand. The user's rule wins: `corp sync` must leave it here and say that the
+| # zone cannot actually resolve in any lane, rather than moving it.
+| corp.example
+| ovl.corp.example
+| 198.51.100.0/24
+| 
+| # --- rowt corp sync: DHCP search domains (auto-managed, do not edit below) ---
+| corp.example
+#### files/hotspot-domains.txt
+| # Synthetic parity fixture — a hand-added bypass entry above the auto block, so
+| # the head has to survive a sync verbatim.
+| Portal.Example
+| 
+| # --- rowt corp sync: overlay DNS zones (auto-managed, do not edit below) ---
+| ts.example
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

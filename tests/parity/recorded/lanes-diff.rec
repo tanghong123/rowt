@@ -1,0 +1,1640 @@
+#### block_add_--domain__.exact.example-2789222060/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### block_add_--domain__.exact.example-2789222060/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### block_add_--domain__.exact.example-2789222060/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### block_add_--domain__.exact.example-2789222060/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### block_add_--domain__.exact.example-2789222060/out
+|   skipped domain:*.exact.example — '*' matches nothing in a routing lane; for the names under z.com, add .z.com (or *.z.com) without --domain
+#### block_add_--domain_exact.block.example-967594618/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+| domain:exact.block.example
+#### block_add_--domain_exact.block.example-967594618/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### block_add_--domain_exact.block.example-967594618/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### block_add_--domain_exact.block.example-967594618/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### block_add_--domain_exact.block.example-967594618/out
+|   added: domain:exact.block.example
+#### block_add_dl.example.com-2959845578/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+| dl.example.com
+#### block_add_dl.example.com-2959845578/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### block_add_dl.example.com-2959845578/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| domain:mirror.sub.example.net
+#### block_add_dl.example.com-2959845578/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### block_add_dl.example.com-2959845578/out
+|   added: dl.example.com
+|   moved out of direct lane: dl.example.com
+#### block_add_example.com-2466193532/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+| example.com
+#### block_add_example.com-2466193532/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### block_add_example.com-2466193532/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### block_add_example.com-2466193532/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+#### block_add_example.com-2466193532/out
+|   added: example.com
+|   moved out of escape lane: example.com
+#### block_clear-4161384817/block-domains.txt
+| # Synthetic parity fixture.
+#### block_clear-4161384817/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### block_clear-4161384817/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### block_clear-4161384817/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### block_clear-4161384817/out
+|   block list cleared (comments kept)
+#### corp_add_--domain_example.com-58542904/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_add_--domain_example.com-58542904/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+| domain:example.com
+#### corp_add_--domain_example.com-58542904/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_add_--domain_example.com-58542904/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### corp_add_--domain_example.com-58542904/out
+|   added: domain:example.com
+#### corp_add_--force_lan-3484819486/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_add_--force_lan-3484819486/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+| lan
+#### corp_add_--force_lan-3484819486/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_add_--force_lan-3484819486/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### corp_add_--force_lan-3484819486/out
+|   added: lan
+#### corp_add__.wild.example-2789399075/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_add__.wild.example-2789399075/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+| .wild.example
+#### corp_add__.wild.example-2789399075/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_add__.wild.example-2789399075/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### corp_add__.wild.example-2789399075/out
+|   added: .wild.example
+#### corp_add__.wild.example_.wild.example-3222830335/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_add__.wild.example_.wild.example-3222830335/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+| .wild.example
+#### corp_add__.wild.example_.wild.example-3222830335/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_add__.wild.example_.wild.example-3222830335/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### corp_add__.wild.example_.wild.example-3222830335/out
+|   added: .wild.example
+|   already present: .wild.example
+#### corp_add_example.com-381852659/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_add_example.com-381852659/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+| example.com
+#### corp_add_example.com-381852659/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_add_example.com-381852659/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+#### corp_add_example.com-381852659/out
+|   added: example.com
+|   moved out of escape lane: example.com
+#### corp_add_geosite_google-2517878651/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_add_geosite_google-2517878651/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### corp_add_geosite_google-2517878651/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_add_geosite_google-2517878651/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### corp_add_geosite_google-2517878651/out
+|   skipped geosite:google — geosite: is only for the escape and block lanes
+#### corp_add_lan-4249254458/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_add_lan-4249254458/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### corp_add_lan-4249254458/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_add_lan-4249254458/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### corp_add_lan-4249254458/out
+|   skipped lan — a whole top-level domain; lane entries are suffixes. Use --force if you mean it.
+#### corp_rm__.corp.example-1867849207/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### corp_rm__.corp.example-1867849207/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### corp_rm__.corp.example-1867849207/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### corp_rm__.corp.example-1867849207/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### corp_rm__.corp.example-1867849207/out
+|   not found: .corp.example
+#### direct_add_--domain_exact.direct.example-3444493629/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_--domain_exact.direct.example-3444493629/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_--domain_exact.direct.example-3444493629/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+| domain:exact.direct.example
+#### direct_add_--domain_exact.direct.example-3444493629/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_--domain_exact.direct.example-3444493629/out
+|   added: domain:exact.direct.example
+#### direct_add_--domain_mirror.sub.example.net-979019456/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_--domain_mirror.sub.example.net-979019456/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_--domain_mirror.sub.example.net-979019456/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### direct_add_--domain_mirror.sub.example.net-979019456/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_--domain_mirror.sub.example.net-979019456/out
+|   already present: domain:mirror.sub.example.net
+#### direct_add_198.51.100.0_24_ok.example-3137778070/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_198.51.100.0_24_ok.example-3137778070/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_198.51.100.0_24_ok.example-3137778070/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+| ok.example
+#### direct_add_198.51.100.0_24_ok.example-3137778070/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_198.51.100.0_24_ok.example-3137778070/out
+|   skipped 198.51.100.0/24 — the direct lane takes names, not addresses
+|   added: ok.example
+#### direct_add_203.0.113.5_999.1.1.1.example-671018367/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_203.0.113.5_999.1.1.1.example-671018367/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_203.0.113.5_999.1.1.1.example-671018367/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+| 999.1.1.1.example
+#### direct_add_203.0.113.5_999.1.1.1.example-671018367/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_203.0.113.5_999.1.1.1.example-671018367/out
+|   skipped 203.0.113.5 — the direct lane takes names, not addresses
+|   added: 999.1.1.1.example
+#### direct_add_com-2109832451/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_com-2109832451/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_com-2109832451/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### direct_add_com-2109832451/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_com-2109832451/out
+|   skipped com — a whole top-level domain; lane entries are suffixes. Use --force if you mean it.
+#### direct_add_example.com-3908244083/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_example.com-3908244083/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_example.com-3908244083/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+| example.com
+#### direct_add_example.com-3908244083/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+#### direct_add_example.com-3908244083/out
+|   added: example.com
+|   moved out of escape lane: example.com
+#### direct_add_geosite_google-2304607834/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_geosite_google-2304607834/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_geosite_google-2304607834/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### direct_add_geosite_google-2304607834/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_geosite_google-2304607834/out
+|   skipped geosite:google — geosite: is only for the escape and block lanes
+#### direct_add_new.example-62805338/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_new.example-62805338/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_new.example-62805338/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+| new.example
+#### direct_add_new.example-62805338/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_new.example-62805338/out
+|   added: new.example
+#### direct_add_sub.example.net-486834695/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_add_sub.example.net-486834695/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_add_sub.example.net-486834695/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+| sub.example.net
+#### direct_add_sub.example.net-486834695/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_add_sub.example.net-486834695/out
+|   added: sub.example.net
+|   moved out of escape lane: sub.example.net
+#### direct_clear-1167579917/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_clear-1167579917/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_clear-1167579917/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+#### direct_clear-1167579917/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_clear-1167579917/out
+|   direct list cleared (comments kept)
+#### direct_dump-294588213/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_dump-294588213/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_dump-294588213/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### direct_dump-294588213/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_dump-294588213/out
+#### direct_import_tests_parity_fixtures_import-wildcards.txt-735925613/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_import_tests_parity_fixtures_import-wildcards.txt-735925613/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_import_tests_parity_fixtures_import-wildcards.txt-735925613/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+| .imp.example
+| .dot.imp.example
+| plain.imp.example
+#### direct_import_tests_parity_fixtures_import-wildcards.txt-735925613/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_import_tests_parity_fixtures_import-wildcards.txt-735925613/out
+|   direct += 3 new, 1 already present (from tests/parity/fixtures/import-wildcards.txt)
+#### direct_rm_--domain_mirror.sub.example.net-3475403623/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_rm_--domain_mirror.sub.example.net-3475403623/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_rm_--domain_mirror.sub.example.net-3475403623/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+#### direct_rm_--domain_mirror.sub.example.net-3475403623/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_rm_--domain_mirror.sub.example.net-3475403623/out
+|   removed: domain:mirror.sub.example.net
+#### direct_rm_absent.example-35603544/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_rm_absent.example-35603544/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_rm_absent.example-35603544/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### direct_rm_absent.example-35603544/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_rm_absent.example-35603544/out
+|   not found: absent.example
+#### direct_rm_direct.example-1905434593/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### direct_rm_direct.example-1905434593/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### direct_rm_direct.example-1905434593/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| dl.example.com
+| domain:mirror.sub.example.net
+#### direct_rm_direct.example-1905434593/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### direct_rm_direct.example-1905434593/out
+|   removed: direct.example
+#### escape_add_--domain-2382349462/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--domain-2382349462/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--domain-2382349462/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--domain-2382349462/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_add_--domain-2382349462/out
+#### escape_add_--domain-suffix_suffixy.example-2099238803/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--domain-suffix_suffixy.example-2099238803/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--domain-suffix_suffixy.example-2099238803/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--domain-suffix_suffixy.example-2099238803/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| suffixy.example
+#### escape_add_--domain-suffix_suffixy.example-2099238803/out
+|   added: suffixy.example
+#### escape_add_--domain_a.example_b.example-2738528841/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--domain_a.example_b.example-2738528841/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--domain_a.example_b.example-2738528841/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--domain_a.example_b.example-2738528841/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| domain:a.example
+| domain:b.example
+#### escape_add_--domain_a.example_b.example-2738528841/out
+|   added: domain:a.example
+|   added: domain:b.example
+#### escape_add_--domain_com-2704115782/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--domain_com-2704115782/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--domain_com-2704115782/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--domain_com-2704115782/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| domain:com
+#### escape_add_--domain_com-2704115782/out
+|   added: domain:com
+#### escape_add_--domain_exact.example-3899566595/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--domain_exact.example-3899566595/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--domain_exact.example-3899566595/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--domain_exact.example-3899566595/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| domain:exact.example
+#### escape_add_--domain_exact.example-3899566595/out
+|   added: domain:exact.example
+#### escape_add_--domain_example.com-4074775320/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--domain_example.com-4074775320/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--domain_example.com-4074775320/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--domain_example.com-4074775320/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| domain:example.com
+#### escape_add_--domain_example.com-4074775320/out
+|   added: domain:example.com
+#### escape_add_--force__.com-3098898865/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--force__.com-3098898865/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--force__.com-3098898865/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--force__.com-3098898865/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| .com
+#### escape_add_--force__.com-3098898865/out
+|   added: .com
+#### escape_add_--force_cdn_.example.com_ok.example-473320643/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--force_cdn_.example.com_ok.example-473320643/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--force_cdn_.example.com_ok.example-473320643/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--force_cdn_.example.com_ok.example-473320643/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| ok.example
+#### escape_add_--force_cdn_.example.com_ok.example-473320643/out
+|   skipped cdn*.example.com — '*' matches nothing in a routing lane; for the names under z.com, add .z.com (or *.z.com) without --domain
+|   added: ok.example
+#### escape_add_--force_com-3188299227/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_--force_com-3188299227/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_--force_com-3188299227/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_--force_com-3188299227/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| com
+#### escape_add_--force_com-3188299227/out
+|   added: com
+#### escape_add__.com-3102500689/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add__.com-3102500689/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add__.com-3102500689/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add__.com-3102500689/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_add__.com-3102500689/out
+|   skipped .com — a whole top-level domain; lane entries are suffixes. Use --force if you mean it.
+#### escape_add_a.example_b.example-1040937134/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_a.example_b.example-1040937134/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_a.example_b.example-1040937134/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_a.example_b.example-1040937134/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| a.example
+| b.example
+#### escape_add_a.example_b.example-1040937134/out
+|   added: a.example
+|   added: b.example
+#### escape_add_cdn_.example.com-2298398856/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_cdn_.example.com-2298398856/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_cdn_.example.com-2298398856/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_cdn_.example.com-2298398856/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_add_cdn_.example.com-2298398856/out
+|   skipped cdn*.example.com — '*' matches nothing in a routing lane; for the names under z.com, add .z.com (or *.z.com) without --domain
+#### escape_add_co.uk-2559566469/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_co.uk-2559566469/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_co.uk-2559566469/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_co.uk-2559566469/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_add_co.uk-2559566469/out
+|   skipped co.uk — a whole registry namespace; lane entries are suffixes. Use --force if you mean it.
+#### escape_add_com-938529129/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_com-938529129/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_com-938529129/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_com-938529129/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_add_com-938529129/out
+|   skipped com — a whole top-level domain; lane entries are suffixes. Use --force if you mean it.
+#### escape_add_com_z.example-48174607/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_com_z.example-48174607/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_com_z.example-48174607/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_com_z.example-48174607/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| z.example
+#### escape_add_com_z.example-48174607/out
+|   skipped com — a whole top-level domain; lane entries are suffixes. Use --force if you mean it.
+|   added: z.example
+#### escape_add_direct.example-1884190573/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_direct.example-1884190573/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_direct.example-1884190573/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_direct.example-1884190573/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| direct.example
+#### escape_add_direct.example-1884190573/out
+|   added: direct.example
+|   moved out of direct lane: direct.example
+#### escape_add_example.com-4209547438/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_example.com-4209547438/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_example.com-4209547438/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_example.com-4209547438/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_add_example.com-4209547438/out
+|   already present: example.com
+#### escape_add_geosite_google-3826427534/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_geosite_google-3826427534/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_geosite_google-3826427534/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_geosite_google-3826427534/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_add_geosite_google-3826427534/out
+|   already present: geosite:google
+#### escape_add_new.example-296083335/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_add_new.example-296083335/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_add_new.example-296083335/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_add_new.example-296083335/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| new.example
+#### escape_add_new.example-296083335/out
+|   added: new.example
+#### escape_clear-1309679316/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_clear-1309679316/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_clear-1309679316/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_clear-1309679316/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+#### escape_clear-1309679316/out
+|   escape list cleared (comments kept)
+#### escape_dump-311020502/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_dump-311020502/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_dump-311020502/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_dump-311020502/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_dump-311020502/out
+#### escape_import_tests_parity_fixtures_import-wildcards.txt-771355795/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_import_tests_parity_fixtures_import-wildcards.txt-771355795/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_import_tests_parity_fixtures_import-wildcards.txt-771355795/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_import_tests_parity_fixtures_import-wildcards.txt-771355795/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+| .imp.example
+| .dot.imp.example
+| plain.imp.example
+#### escape_import_tests_parity_fixtures_import-wildcards.txt-771355795/out
+|   escape += 3 new, 1 already present (from tests/parity/fixtures/import-wildcards.txt)
+#### escape_rm_--domain_absent.example-262096363/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_rm_--domain_absent.example-262096363/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_rm_--domain_absent.example-262096363/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_rm_--domain_absent.example-262096363/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_rm_--domain_absent.example-262096363/out
+|   not found: domain:absent.example
+#### escape_rm_--domain_example.com-2124856313/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_rm_--domain_example.com-2124856313/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_rm_--domain_example.com-2124856313/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_rm_--domain_example.com-2124856313/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_rm_--domain_example.com-2124856313/out
+|   not found: domain:example.com
+#### escape_rm_absent.example-1597722965/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_rm_absent.example-1597722965/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_rm_absent.example-1597722965/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_rm_absent.example-1597722965/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| example.com
+#### escape_rm_absent.example-1597722965/out
+|   not found: absent.example
+#### escape_rm_example.com-2476103078/block-domains.txt
+| # Synthetic parity fixture.
+| ads.example
+| tracker.example.net
+#### escape_rm_example.com-2476103078/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| corp.example
+| intranet.corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+#### escape_rm_example.com-2476103078/direct-domains.txt
+| # direct-domains.txt — the parity fixture's direct lane: names sent straight
+| # out ahead of the geosite sets. dl.example.com sits under escape's
+| # example.com (deeper wins), and the exact host under escape's sub.example.net.
+| direct.example
+| dl.example.com
+| domain:mirror.sub.example.net
+#### escape_rm_example.com-2476103078/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+#### escape_rm_example.com-2476103078/out
+|   removed: example.com

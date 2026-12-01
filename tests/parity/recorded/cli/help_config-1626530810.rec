@@ -1,0 +1,86 @@
+#### case
+| help config
+#### rc
+| 0
+#### out.n
+| rowt config — back up or move your whole setup to another machine.
+| 
+| Bundles only the SOURCE-OF-TRUTH files that 'rowt render' rebuilds from — the
+| server pool, subscriptions, the escape/corp/block lane rules, escape-dns.txt and
+| manual-sources.tsv (which import brought which server). It deliberately
+| leaves out the rendered host.json/vm.json, the machine-specific 'state' (this
+| box's clash secret, mode, bound interface), and runtime bin/cache/log/metrics —
+| those are regenerated on the target.
+| 
+|   rowt config list              show which source files would be packed  [default]
+|   rowt config export [--to rowt|shadowrocket] [file] [--routes-only]
+|                                  --to rowt (the default): write a .tgz (default
+|                                  rowt-config-<date>.tgz). --routes-only (or
+|                                  --no-servers) packs only the lane rules — no
+|                                  server pool or its settings, no credentials;
+|                                  safe to share
+|                                  --to shadowrocket: for Shadowrocket on the iPhone.
+|                                  The config (default rowt-shadowrocket.conf):
+|                                  escape -> PROXY, block -> REJECT, corp and
+|                                  hotspot -> DIRECT, everything else DIRECT, in
+|                                  rowt's order. Plus <file>-servers.txt (0600,
+|                                  credentials): your servers as share links, each
+|                                  checked by parsing it back, and your
+|                                  subscription URLs. --routes-only skips it;
+|                                  '-' prints the config (needs --routes-only)
+|   rowt config import <file> [-y] [--replace]  MERGE a bundle's lane lists into
+|                                  yours (default), then re-render. Union, deduped,
+|                                  single-lane; conflicts (an entry that is in a
+|                                  different lane here) are listed and confirmed;
+|                                  the server pool is left as-is (use 'server
+|                                  import' to merge servers).
+|                                  --replace overwrites matching files instead —
+|                                  a whole-bundle restore, the move-machines path.
+| 
+| Move it to the other box (over an encrypted channel — it holds server
+| credentials and subscription tokens), then:
+|   rowt config import rowt-config-*.tgz
+|   rowt up            # fetches sing-box for that arch, renders, starts
+| 
+| The bundle is chmod 600; delete it from both ends once you're done.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

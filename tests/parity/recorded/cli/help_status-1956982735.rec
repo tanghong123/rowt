@@ -1,0 +1,82 @@
+#### case
+| help status
+#### rc
+| 0
+#### out.n
+| rowt status — at-a-glance state and health.
+| 
+| Shows mode, server count + selected/active server, the host-router pid/port, the
+| system-proxy state, the routing buckets, sing-box config validity, and the
+| escape lane's health ('escape:') as rowt last observed it — the watchdog's and
+| the follower's records, not a fetch of its own: ok, degraded, holding, DOWN or
+| unknown, with the reason, since when, and each server's last test ('members:').
+| When nothing fresh was observed it makes one try of the watchdog's delay test
+| at once and says so ('probed now:').
+| For what's AROUND rowt — other VPN apps, who holds its ports, a PAC, what
+| answers where — see 'rowt doctor'.
+| 
+|   --probe   probe now regardless, and fetch through the proxy live ('via proxy:',
+|             and on failure 'uplink:' — whose fault a dead lane is)
+|   --json    the same facts as one JSON object with a stable schema (1), for
+|             agents and fleet checks: .escape.state is the word above. Needs
+|             rowt-rs; exits 0 whenever it could report. Keys: the rowt skill,
+|             references/status-json.md.
+| 
+| In auto: the server sing-box's urltest is on, how often it re-tests (and
+| whether that came from 'use auto --every'), the failover follower, and its
+| last switch. When servers are named by domain: 'escape dns' — each name as
+| rowt resolved it over DoH, what it refused (a private, fake-IP or sinkhole
+| answer) and which address sing-box was given. Its knobs are in
+| <RUN>/home/rowt/escape-dns.txt:
+|   off                       resolve server names the old way (dns-direct)
+|   doh <url> [<url>…]        the DoH sources (JSON API), every one asked and
+|                             compared; default https://223.5.5.5/resolve and
+|                             https://1.12.12.12/dns-query
+|   refuse <cidr> [<cidr>…]   ranges never to use on THIS box (a sinkhole seen
+|                             here); the built-in refusals are by category only
+|   allow <name> <cidr> […]   for <name>, use only answers inside these ranges
+| When the sources disagree, or agree on an answer that differs from the last
+| good one, the new addresses are fetched through the server itself (the
+| watchdog's delay test) and only one that answers is used; otherwise the last
+| good answer stays.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

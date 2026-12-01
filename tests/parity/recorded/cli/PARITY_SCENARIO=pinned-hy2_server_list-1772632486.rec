@@ -1,0 +1,20 @@
+#### case
+| PARITY_SCENARIO=pinned-hy2 server list
+#### rc
+| 0
+#### out.n
+| servers (selected: auto):
+|   plain              vless   203.0.113.30:443
+|   already            hysteria2 203.0.113.31:443
+#### trace.n
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 765877232 644  ./import-review.json
+| 1289690071 644  ./manual.json
+| 3229430824 644  ./servers.json
+| 2049578733 644  ./state

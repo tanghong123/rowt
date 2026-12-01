@@ -1,0 +1,75 @@
+#### case
+| metrics path
+#### rc
+| 0
+#### out.n
+| <RUN>/home/rowt/metrics/traffic.db
+| 
+| Four tables share one schema, each keeping traffic at a coarser resolution as it
+| ages (older buckets roll up into the next tier):
+|   sample_5s   5-second buckets   kept 1 hour
+|   sample_1m   1-minute buckets   kept 24 hours
+|   sample_1h   1-hour buckets     kept 90 days
+|   sample_1d   1-day buckets      kept 1 year
+| 
+|   column      type      attributes
+|   ----------  --------  ------------------------------------------------
+|   ts          INTEGER   NOT NULL · bucket-start epoch seconds · part of PK
+|   domain      TEXT      NOT NULL · part of PK
+|   lane        TEXT      NOT NULL · escape | corp | direct | - · part of PK
+|   bytes_up    INTEGER   NOT NULL DEFAULT 0 · upload (↑)
+|   bytes_dn    INTEGER   NOT NULL DEFAULT 0 · download (↓)
+|   port        TEXT      NOT NULL DEFAULT '-' · main | <named port> | - · part of PK
+|   (PRIMARY KEY (ts, domain, lane, port); tables are WITHOUT ROWID)
+| 
+| port is the rowt port the bytes came in on, as 'rowt port list' names it: main
+| (rowt's own listener) or a named port. '-' marks rows recorded before the store
+| kept ports, and the '(unattributed)' rows.
+| 
+| Also 'meta' (k TEXT PRIMARY KEY, v TEXT) — the collector heartbeat:
+| schema_version, pid, started, last_write. Rows with domain '(unattributed)' hold
+| sub-second traffic reconciled against the router's monotonic grand totals.
+| 
+| Traffic per port over the last hour:
+|   rowt metrics query "SELECT port, sum(bytes_up) up, sum(bytes_dn) dn FROM sample_5s GROUP BY port"
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

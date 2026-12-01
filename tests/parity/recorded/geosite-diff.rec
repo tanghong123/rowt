@@ -1,0 +1,1097 @@
+#### case0000/err
+#### case0000/out
+| example
+| many1
+| many2
+| many3
+| many4
+| many5
+#### case0000/rc
+| 0
+#### case0000/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.json
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.json
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.json
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.json
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.json
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.json
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.json
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.json
+| 47 ./geosite-many9.srs
+#### case0001/err
+#### case0001/out
+| example
+| many1
+| many2
+| many3
+| many4
+| many5
+#### case0001/rc
+| 0
+#### case0001/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.json
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.json
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.json
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.json
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.json
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.json
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.json
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.json
+| 47 ./geosite-many9.srs
+#### case0002/err
+#### case0002/out
+#### case0002/rc
+| 0
+#### case0002/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+#### case0003/err
+#### case0003/out
+| example
+#### case0003/rc
+| 0
+#### case0003/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0004/err
+#### case0004/out
+#### case0004/rc
+| 0
+#### case0004/tree
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.srs
+#### case0005/err
+#### case0005/out
+#### case0005/rc
+| 0
+#### case0005/tree
+| 0 ./geosite-example.srs
+#### case0006/err
+#### case0006/out
+#### case0006/rc
+| 0
+#### case0006/tree
+| 45 ./geosite-apple.srs
+| 61 ./geosite-google.json
+| 51 ./geosite-widgets.srs
+#### case0007/err
+#### case0007/out
+#### case0007/rc
+| 0
+#### case0007/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+#### case0008/err
+#### case0008/out
+#### case0008/rc
+| 0
+#### case0008/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0009/err
+#### case0009/out
+| have:example
+#### case0009/rc
+| 0
+#### case0009/tree
+| 75 ./geosite-example.json
+#### case0010/err
+#### case0010/out
+#### case0010/rc
+| 0
+#### case0010/tree
+| 75 ./geosite-example.json
+#### case0011/err
+#### case0011/out
+#### case0011/rc
+| 0
+#### case0011/tree
+| 13 ./geosite-empty.json
+#### case0012/err
+#### case0012/out
+| example
+#### case0012/rc
+| 0
+#### case0012/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0013/err
+#### case0013/out
+#### case0013/rc
+| 0
+#### case0013/tree
+| 13 ./geosite-empty.json
+#### case0014/err
+#### case0014/out
+| google
+#### case0014/rc
+| 0
+#### case0014/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 16 ./geosite-example.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0015/err
+#### case0015/out
+#### case0015/rc
+| 0
+#### case0015/tree
+| 61 ./geosite-google.json
+#### case0016/err
+#### case0016/out
+#### case0016/rc
+| 0
+#### case0016/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0017/err
+#### case0017/out
+| example
+#### case0017/rc
+| 0
+#### case0017/tree
+| 75 ./geosite-example.json
+#### case0018/err
+#### case0018/out
+#### case0018/rc
+| 0
+#### case0018/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+| 51 ./geosite-widgets.srs
+#### case0019/err
+#### case0019/out
+#### case0019/rc
+| 0
+#### case0019/tree
+| 9 ./geosite-example.json
+#### case0020/err
+#### case0020/out
+#### case0020/rc
+| 0
+#### case0020/tree
+| 9 ./geosite-example.json
+#### case0021/err
+#### case0021/out
+#### case0021/rc
+| 0
+#### case0021/tree
+#### case0022/err
+#### case0022/out
+#### case0022/rc
+| 0
+#### case0022/tree
+| 0 ./geosite-example.srs
+#### case0023/err
+#### case0023/out
+#### case0023/rc
+| 0
+#### case0023/tree
+| 0 ./geosite-example.srs
+#### case0024/err
+#### case0024/out
+#### case0024/rc
+| 0
+#### case0024/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 16 ./geosite-example.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0025/err
+#### case0025/out
+#### case0025/rc
+| 0
+#### case0025/tree
+#### case0026/err
+#### case0026/out
+#### case0026/rc
+| 0
+#### case0026/tree
+| 13 ./geosite-empty.json
+#### case0027/err
+#### case0027/out
+#### case0027/rc
+| 0
+#### case0027/tree
+| 61 ./geosite-google.json
+#### case0028/err
+#### case0028/out
+#### case0028/rc
+| 0
+#### case0028/tree
+| 16 ./geosite-example.srs
+#### case0029/err
+#### case0029/out
+#### case0029/rc
+| 0
+#### case0029/tree
+| 9 ./geosite-example.json
+#### case0030/err
+#### case0030/out
+#### case0030/rc
+| 0
+#### case0030/tree
+#### case0031/err
+#### case0031/out
+#### case0031/rc
+| 0
+#### case0031/tree
+| 16 ./geosite-example.srs
+#### case0032/err
+#### case0032/out
+#### case0032/rc
+| 0
+#### case0032/tree
+| 61 ./geosite-google.json
+#### case0033/err
+#### case0033/out
+| example
+#### case0033/rc
+| 0
+#### case0033/tree
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+#### case0034/err
+#### case0034/out
+#### case0034/rc
+| 0
+#### case0034/tree
+| 61 ./geosite-google.json
+#### case0035/err
+#### case0035/out
+#### case0035/rc
+| 0
+#### case0035/tree
+| 75 ./geosite-example.srs
+#### case0036/err
+#### case0036/out
+#### case0036/rc
+| 0
+#### case0036/tree
+| 13 ./geosite-empty.json
+#### case0037/err
+#### case0037/out
+#### case0037/rc
+| 0
+#### case0037/tree
+| 0 ./geosite-example.srs
+#### case0038/err
+#### case0038/out
+| google
+#### case0038/rc
+| 0
+#### case0038/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0039/err
+#### case0039/out
+#### case0039/rc
+| 0
+#### case0039/tree
+| 13 ./geosite-empty.json
+#### case0040/err
+#### case0040/out
+#### case0040/rc
+| 0
+#### case0040/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 9 ./geosite-example.json
+#### case0041/err
+#### case0041/out
+#### case0041/rc
+| 0
+#### case0041/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0042/err
+#### case0042/out
+#### case0042/rc
+| 0
+#### case0042/tree
+| 75 ./geosite-example.json
+#### case0043/err
+#### case0043/out
+#### case0043/rc
+| 0
+#### case0043/tree
+| 9 ./geosite-example.json
+#### case0044/err
+#### case0044/out
+#### case0044/rc
+| 0
+#### case0044/tree
+#### case0045/err
+#### case0045/out
+#### case0045/rc
+| 0
+#### case0045/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+#### case0046/err
+#### case0046/out
+#### case0046/rc
+| 0
+#### case0046/tree
+| 9 ./geosite-example.json
+#### case0047/err
+#### case0047/out
+#### case0047/rc
+| 0
+#### case0047/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+#### case0048/err
+#### case0048/out
+| example
+#### case0048/rc
+| 0
+#### case0048/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+#### case0049/err
+#### case0049/out
+#### case0049/rc
+| 0
+#### case0049/tree
+| 61 ./geosite-google.json
+#### case0050/err
+#### case0050/out
+| google
+#### case0050/rc
+| 0
+#### case0050/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+| 47 ./geosite-many1.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.json
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.json
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.json
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.json
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.json
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.json
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.json
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.json
+| 47 ./geosite-many9.srs
+#### case0051/err
+#### case0051/out
+#### case0051/rc
+| 0
+#### case0051/tree
+| 9 ./geosite-example.json
+#### case0052/err
+#### case0052/out
+#### case0052/rc
+| 0
+#### case0052/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0053/err
+#### case0053/out
+#### case0053/rc
+| 0
+#### case0053/tree
+#### case0054/err
+#### case0054/out
+#### case0054/rc
+| 0
+#### case0054/tree
+| 16 ./geosite-example.srs
+#### case0055/err
+#### case0055/out
+#### case0055/rc
+| 0
+#### case0055/tree
+| 13 ./geosite-empty.json
+#### case0056/err
+#### case0056/out
+#### case0056/rc
+| 0
+#### case0056/tree
+#### case0057/err
+#### case0057/out
+| example
+| many1
+| many2
+| many3
+| many4
+| many5
+#### case0057/rc
+| 0
+#### case0057/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.json
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.json
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.json
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.json
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.json
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.json
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.json
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.json
+| 47 ./geosite-many9.srs
+#### case0058/err
+#### case0058/out
+#### case0058/rc
+| 0
+#### case0058/tree
+| 0 ./geosite-example.srs
+#### case0059/err
+#### case0059/out
+#### case0059/rc
+| 0
+#### case0059/tree
+| 16 ./geosite-example.srs
+#### case0060/err
+#### case0060/out
+| example
+| many1
+| many2
+| many3
+| many4
+| many5
+#### case0060/rc
+| 0
+#### case0060/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.json
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.json
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.json
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.json
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.json
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.json
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.json
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.json
+| 47 ./geosite-many9.srs
+#### case0061/err
+#### case0061/out
+#### case0061/rc
+| 0
+#### case0061/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0062/err
+#### case0062/out
+#### case0062/rc
+| 0
+#### case0062/tree
+| 75 ./geosite-example.json
+#### case0063/err
+#### case0063/out
+#### case0063/rc
+| 0
+#### case0063/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0064/err
+#### case0064/out
+#### case0064/rc
+| 0
+#### case0064/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 0 ./geosite-example.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0065/err
+#### case0065/out
+#### case0065/rc
+| 0
+#### case0065/tree
+| 61 ./geosite-google.json
+#### case0066/err
+#### case0066/out
+| widgets
+#### case0066/rc
+| 0
+#### case0066/tree
+| 61 ./geosite-google.json
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0067/err
+#### case0067/out
+#### case0067/rc
+| 0
+#### case0067/tree
+| 75 ./geosite-example.srs
+#### case0068/err
+#### case0068/out
+#### case0068/rc
+| 0
+#### case0068/tree
+| 13 ./geosite-empty.json
+#### case0069/err
+#### case0069/out
+#### case0069/rc
+| 0
+#### case0069/tree
+| 0 ./geosite-example.srs
+#### case0070/err
+#### case0070/out
+#### case0070/rc
+| 0
+#### case0070/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0071/err
+#### case0071/out
+#### case0071/rc
+| 0
+#### case0071/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.srs
+#### case0072/err
+#### case0072/out
+| example
+#### case0072/rc
+| 0
+#### case0072/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+#### case0073/err
+#### case0073/out
+| example
+| many1
+| many2
+| many3
+| many4
+| many5
+#### case0073/rc
+| 0
+#### case0073/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.json
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.json
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.json
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.json
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.json
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.json
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.json
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.json
+| 47 ./geosite-many9.srs
+#### case0074/err
+#### case0074/out
+#### case0074/rc
+| 0
+#### case0074/tree
+| 75 ./geosite-example.json
+#### case0075/err
+#### case0075/out
+#### case0075/rc
+| 0
+#### case0075/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0076/err
+#### case0076/out
+#### case0076/rc
+| 0
+#### case0076/tree
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 61 ./geosite-google.srs
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0077/err
+#### case0077/out
+#### case0077/rc
+| 0
+#### case0077/tree
+#### case0078/err
+#### case0078/out
+| widgets
+#### case0078/rc
+| 0
+#### case0078/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 61 ./geosite-google.json
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0079/err
+#### case0079/out
+#### case0079/rc
+| 0
+#### case0079/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0080/err
+#### case0080/out
+#### case0080/rc
+| 0
+#### case0080/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0081/err
+#### case0081/out
+| example
+#### case0081/rc
+| 0
+#### case0081/tree
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+#### case0082/err
+#### case0082/out
+#### case0082/rc
+| 0
+#### case0082/tree
+| 75 ./geosite-example.srs
+#### case0083/err
+#### case0083/out
+#### case0083/rc
+| 0
+#### case0083/tree
+| 75 ./geosite-example.json
+#### case0084/err
+#### case0084/out
+| example
+#### case0084/rc
+| 0
+#### case0084/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+#### case0085/err
+#### case0085/out
+| example
+#### case0085/rc
+| 0
+#### case0085/tree
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+#### case0086/err
+#### case0086/out
+| google
+#### case0086/rc
+| 0
+#### case0086/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+#### case0087/err
+#### case0087/out
+#### case0087/rc
+| 0
+#### case0087/tree
+| 61 ./geosite-google.json
+#### case0088/err
+#### case0088/out
+#### case0088/rc
+| 0
+#### case0088/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+#### case0089/err
+#### case0089/out
+#### case0089/rc
+| 0
+#### case0089/tree
+| 0 ./geosite-example.srs
+#### case0090/err
+#### case0090/out
+| widgets
+#### case0090/rc
+| 0
+#### case0090/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.json
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.json
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.json
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.json
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.json
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.json
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.json
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.json
+| 47 ./geosite-many9.srs
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0091/err
+#### case0091/out
+#### case0091/rc
+| 0
+#### case0091/tree
+| 16 ./geosite-example.srs
+#### case0092/err
+#### case0092/out
+#### case0092/rc
+| 0
+#### case0092/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0093/err
+#### case0093/out
+#### case0093/rc
+| 0
+#### case0093/tree
+| 9 ./geosite-example.json
+#### case0094/err
+#### case0094/out
+#### case0094/rc
+| 0
+#### case0094/tree
+| 75 ./geosite-example.json
+#### case0095/err
+#### case0095/out
+#### case0095/rc
+| 0
+#### case0095/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### case0096/err
+#### case0096/out
+| example
+#### case0096/rc
+| 0
+#### case0096/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0097/err
+#### case0097/out
+#### case0097/rc
+| 0
+#### case0097/tree
+#### case0098/err
+#### case0098/out
+#### case0098/rc
+| 0
+#### case0098/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0099/err
+#### case0099/out
+#### case0099/rc
+| 0
+#### case0099/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.srs
+#### case0100/err
+#### case0100/out
+#### case0100/rc
+| 0
+#### case0100/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0101/err
+#### case0101/out
+#### case0101/rc
+| 0
+#### case0101/tree
+| 9 ./geosite-example.json
+#### case0102/err
+#### case0102/out
+#### case0102/rc
+| 0
+#### case0102/tree
+| 61 ./geosite-google.json
+#### case0103/err
+#### case0103/out
+#### case0103/rc
+| 0
+#### case0103/tree
+| 9 ./geosite-example.json
+#### case0104/err
+#### case0104/out
+#### case0104/rc
+| 0
+#### case0104/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.srs
+#### case0105/err
+#### case0105/out
+#### case0105/rc
+| 0
+#### case0105/tree
+| 13 ./geosite-empty.json
+#### case0106/err
+#### case0106/out
+#### case0106/rc
+| 0
+#### case0106/tree
+| 45 ./geosite-apple.json
+| 51 ./geosite-widgets.srs
+#### case0107/err
+#### case0107/out
+#### case0107/rc
+| 0
+#### case0107/tree
+| 0 ./geosite-example.srs
+#### case0108/err
+#### case0108/out
+| example
+#### case0108/rc
+| 0
+#### case0108/tree
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+#### case0109/err
+#### case0109/out
+#### case0109/rc
+| 0
+#### case0109/tree
+| 13 ./geosite-empty.json
+#### case0110/err
+#### case0110/out
+#### case0110/rc
+| 0
+#### case0110/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+#### case0111/err
+#### case0111/out
+#### case0111/rc
+| 0
+#### case0111/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+#### case0112/err
+#### case0112/out
+#### case0112/rc
+| 0
+#### case0112/tree
+| 45 ./geosite-apple.json
+| 45 ./geosite-apple.srs
+| 75 ./geosite-example.json
+| 75 ./geosite-example.srs
+| 61 ./geosite-google.json
+| 61 ./geosite-google.srs
+#### case0113/err
+#### case0113/out
+#### case0113/rc
+| 0
+#### case0113/tree
+| 16 ./geosite-example.srs
+#### case0114/err
+#### case0114/out
+| widgets
+#### case0114/rc
+| 0
+#### case0114/tree
+| 51 ./geosite-widgets.json
+| 51 ./geosite-widgets.srs
+#### case0115/err
+#### case0115/out
+#### case0115/rc
+| 0
+#### case0115/tree
+| 16 ./geosite-example.srs
+#### case0116/err
+#### case0116/out
+#### case0116/rc
+| 0
+#### case0116/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+#### case0117/err
+#### case0117/out
+| example
+#### case0117/rc
+| 0
+#### case0117/tree
+| 45 ./geosite-apple.json
+| 75 ./geosite-example.json
+| 61 ./geosite-google.json
+#### case0118/err
+#### case0118/out
+#### case0118/rc
+| 0
+#### case0118/tree
+| 0 ./geosite-example.srs
+#### case0119/err
+#### case0119/out
+#### case0119/rc
+| 0
+#### case0119/tree
+| 75 ./geosite-example.json
+| 47 ./geosite-many1.srs
+| 47 ./geosite-many2.srs
+| 47 ./geosite-many3.srs
+| 47 ./geosite-many4.srs
+| 47 ./geosite-many5.srs
+| 47 ./geosite-many6.srs
+| 47 ./geosite-many7.srs
+| 47 ./geosite-many8.srs
+| 47 ./geosite-many9.srs
+#### corpus/count
+| 120
+#### corpus/fingerprint
+| 4242991357

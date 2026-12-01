@@ -1,0 +1,63 @@
+#### case
+| PARITY_SCENARIO=hotspot-lane hotspot add PORTAL.example intranet.corp.example
+#### rc
+| 0
+#### out.n
+|   already present: PORTAL.example
+|   already present: intranet.corp.example
+|   moved out of corp lane: intranet.corp.example
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN hotspot add PORTAL.example intranet.corp.example
+| by=perl(no-tty) v<VER>  LANE corp+hotspot -> hotspot (1): intranet.corp.example
+| by=perl(no-tty) v<VER>  END   hotspot add PORTAL.example intranet.corp.example rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 1223362288 600  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 832365501 644  ./hotspot-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/corp-domains.txt
+| # Synthetic parity fixture — documentation ranges (RFC 5737) only.
+| # A corp lane where an earlier `corp sync` mirrored the venue's DHCP-advertised
+| # domain into the auto-managed block; the same domain now sits in the hotspot
+| # lane, so the next sync must drop it here ("your rule wins").
+| corp.example
+| 198.51.100.0/24
+| 10.99.0.0/16
+| 
+| # --- rowt corp sync: DHCP search domains (auto-managed, do not edit below) ---
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

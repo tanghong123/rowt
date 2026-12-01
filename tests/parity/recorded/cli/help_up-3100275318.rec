@@ -1,0 +1,68 @@
+#### case
+| help up
+#### rc
+| 0
+#### out.n
+| rowt up [host|vm|local] [--force] — set up and start everything.
+| 
+| Ensures sing-box is installed, renders the configs, starts the router, and
+| points the macOS system proxy at 127.0.0.1:7890. With no argument it first
+| checks whether the escape lane is needed here at all (see 'local' below), then
+| runs 'probe' to auto-pick between host and vm. Pass a mode to skip both:
+|   rowt up host   force host mode (VLESS bound to the physical NIC)
+|   rowt up vm     force vm mode (a bridged Lima VM runs the tunnel)
+|   rowt up local  no tunnel at all — for when you are already outside the
+|                   censored network (travelling, say) and the escape lane's
+|                   destinations are reachable on the physical NIC. The escape
+|                   lane's rules are still emitted but point at 'direct', so they
+|                   keep beating broader block entries; block and corp are
+|                   untouched; no server is needed or contacted; and the direct
+|                   lane resolves through 1.1.1.1 instead of 223.5.5.5.
+|                   With no argument, rowt picks this itself when the canaries in
+|                   ROWT_GFW_CANARIES answer over the physical NIC. Any failure
+|                   keeps the tunnel — the safe direction.
+| Idempotent — a no-op if already up in the requested mode, EXCEPT in vm mode it
+| re-detects the VM's (DHCP) bridged IP and re-wires if it changed.
+|   --force / -f    skip the no-op shortcut and do a full rebuild (re-detect,
+|                   re-render, restart, re-apply proxy) even if nothing looks changed.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

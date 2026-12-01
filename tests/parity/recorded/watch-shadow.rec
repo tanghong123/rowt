@@ -1,0 +1,727 @@
+#### PARITY_SCENARIO=captive-dhcp-dns_watch_tick-932123327/effects
+| sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi off
+| networksetup -setsocksfirewallproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi off
+| networksetup -setwebproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setsecurewebproxystate Wi-Fi off
+| networksetup -setsecurewebproxystate Wi-Fi off
+| open http://captive.apple.com/hotspot-detect.html
+#### PARITY_SCENARIO=captive-dhcp-dns_watch_tick-932123327/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 3449321602 600  ./state
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=captive-dhcp-dns_watch_tick-932123327/watch.log
+| captive portal detected — dropping system proxy on 'Wi-Fi' so the login page can load (auto-restores after login)
+| captive portal: opening its login page in the browser — http://captive.apple.com/hotspot-detect.html
+#### PARITY_SCENARIO=captive-episode_ROWT_CAPTIVE_URL=http___127.-797592754/effects
+#### PARITY_SCENARIO=captive-episode_ROWT_CAPTIVE_URL=http___127.-797592754/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 3472969294 600  ./state
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=captive-episode_ROWT_CAPTIVE_URL=http___127.-797592754/watch.log
+| captive portal cleared but the router is down — leaving the proxy off for recovery to handle
+#### PARITY_SCENARIO=captive-no-dns_watch_tick-3827813788/effects
+| sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi off
+| networksetup -setsocksfirewallproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi off
+| networksetup -setwebproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setsecurewebproxystate Wi-Fi off
+| networksetup -setsecurewebproxystate Wi-Fi off
+| open https://portal.example/login\?token=abc
+#### PARITY_SCENARIO=captive-no-dns_watch_tick-3827813788/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 3449321602 600  ./state
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=captive-no-dns_watch_tick-3827813788/watch.log
+| captive portal detected — dropping system proxy on 'Wi-Fi' so the login page can load (auto-restores after login)
+| captive portal: opening its login page in the browser — https://portal.example/login
+| captive portal host: portal.example — 'rowt hotspot add portal.example' makes its page load with the proxy on
+#### PARITY_SCENARIO=proxy-on_ROWT_CAPTIVE_URL=http___127.0.0.1_8-2633295958/effects
+| sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi off
+| networksetup -setsocksfirewallproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi off
+| networksetup -setwebproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setsecurewebproxystate Wi-Fi off
+| networksetup -setsecurewebproxystate Wi-Fi off
+| open http://127.0.0.1:8099/portal
+#### PARITY_SCENARIO=proxy-on_ROWT_CAPTIVE_URL=http___127.0.0.1_8-2633295958/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 3449321602 600  ./state
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=proxy-on_ROWT_CAPTIVE_URL=http___127.0.0.1_8-2633295958/watch.log
+| captive portal detected — dropping system proxy on 'Wi-Fi' so the login page can load (auto-restores after login)
+| captive portal: opening its login page in the browser — http://127.0.0.1:8099/portal
+| captive portal host: portal.fakelounge.example — 'rowt hotspot add portal.fakelounge.example' makes its page load with the proxy on
+#### PARITY_SCENARIO=proxy-on_ROWT_CAPTIVE_URL=http___127.0.0.1_8-3413003630/effects
+| sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi off
+| networksetup -setsocksfirewallproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi off
+| networksetup -setwebproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setsecurewebproxystate Wi-Fi off
+| networksetup -setsecurewebproxystate Wi-Fi off
+| open http://127.0.0.1:8099/aruba
+#### PARITY_SCENARIO=proxy-on_ROWT_CAPTIVE_URL=http___127.0.0.1_8-3413003630/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 3449321602 600  ./state
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=proxy-on_ROWT_CAPTIVE_URL=http___127.0.0.1_8-3413003630/watch.log
+| captive portal detected — dropping system proxy on 'Wi-Fi' so the login page can load (auto-restores after login)
+| captive portal: opening its login page in the browser — http://127.0.0.1:8099/aruba
+| captive portal host: portal.fakearuba.example — 'rowt hotspot add portal.fakearuba.example' makes its page load with the proxy on
+#### PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_URL=http___127.-1958039288/effects
+#### PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_URL=http___127.-1958039288/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 1385595903 600  ./state
+| 4219530715 644  ./watch.health
+| 1304464319 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4241250573 644  ./watch.netchange
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_URL=http___127.-1958039288/watch.log
+| moved network [OldNet 198.51.100.9/198.51.100.1 -> ParityNet 192.0.2.15/192.0.2.1] but iface=en0 + proxy 'Wi-Fi' unchanged — no reload needed, skip
+| escape tunnel probe failed (1/3)
+#### PARITY_SCENARIO=watch-no-exit_ROWT_CAPTIVE_URL=http___127.0.-249046500/effects
+#### PARITY_SCENARIO=watch-no-exit_ROWT_CAPTIVE_URL=http___127.0.-249046500/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 1534679684 600  ./state
+| 4164007125 644  ./watch.health
+| 1304464319 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-no-exit_ROWT_CAPTIVE_URL=http___127.0.-249046500/watch.log
+| nothing answers over en0, not even its gateway (3 consecutive probe failures, captive=unknown) — the network is down or walled, not the tunnel; a reload cannot fix this, holding off recovery
+#### PARITY_SCENARIO=watch-offline-probe_ROWT_IFACE=en0_ROWT_CAPT-1261121157/effects
+#### PARITY_SCENARIO=watch-offline-probe_ROWT_IFACE=en0_ROWT_CAPT-1261121157/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2334388463 600  ./state
+| 2109192244 644  ./watch.last
+| 1084704552 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-offline-probe_ROWT_IFACE=en0_ROWT_CAPT-1261121157/watch.log
+#### PARITY_SCENARIO=watch-pin-dead-failover_ROWT_CAPTIVE_URL=htt-356049219/effects
+#### PARITY_SCENARIO=watch-pin-dead-failover_ROWT_CAPTIVE_URL=htt-356049219/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 1306995601 600  ./state
+| 4164007125 644  ./watch.health
+| 2570340463 644  ./watch.hold
+| 915037007 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-pin-dead-failover_ROWT_CAPTIVE_URL=htt-356049219/watch.log
+| pinned server alpha is dead: 203.0.113.10:443 does not accept a TCP connection over en0 (3 consecutive probe failures) — a reload would render the same config and restart the router onto the same dead server, so the watchdog holds instead of reloading; with --failover the follower moves off alpha as soon as another server answers, and back when alpha does; 'rowt status' says whether it is running
+#### PARITY_SCENARIO=watch-pin-dead-name_ROWT_CAPTIVE_URL=http___-2978355894/effects
+#### PARITY_SCENARIO=watch-pin-dead-name_ROWT_CAPTIVE_URL=http___-2978355894/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 249737708 644  ./escape-dns.tsv
+| 2751241926 644  ./escape-domains.txt
+| 621910890 644  ./escape-hosts
+| 1464529638 644  ./host.json
+| 897791490 600  ./manual.json
+| 897791490 644  ./servers.json
+| 101092113 600  ./state
+| 4164007125 644  ./watch.health
+| 2570340463 644  ./watch.hold
+| 3738101472 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-pin-dead-name_ROWT_CAPTIVE_URL=http___-2978355894/watch.log
+| pinned server alpha is dead: 203.0.113.10:443 does not accept a TCP connection over en0 (3 consecutive probe failures) — a reload would render the same config and restart the router onto the same dead server, so the watchdog holds instead of reloading; 'rowt use auto' fails over by itself, or pin another server with 'rowt use <other>'
+#### PARITY_SCENARIO=watch-pin-dead_ROWT_CAPTIVE_URL=http___127.0-4236782481/effects
+#### PARITY_SCENARIO=watch-pin-dead_ROWT_CAPTIVE_URL=http___127.0-4236782481/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 101092113 600  ./state
+| 4164007125 644  ./watch.health
+| 2570340463 644  ./watch.hold
+| 3738101472 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-pin-dead_ROWT_CAPTIVE_URL=http___127.0-4236782481/watch.log
+| pinned server alpha is dead: 203.0.113.10:443 does not accept a TCP connection over en0 (3 consecutive probe failures) — a reload would render the same config and restart the router onto the same dead server, so the watchdog holds instead of reloading; 'rowt use auto' fails over by itself, or pin another server with 'rowt use <other>'
+#### PARITY_SCENARIO=watch-pin-held_ROWT_CAPTIVE_URL=http___127.0-812902184/effects
+#### PARITY_SCENARIO=watch-pin-held_ROWT_CAPTIVE_URL=http___127.0-812902184/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 101092113 600  ./state
+| 4164007125 644  ./watch.health
+| 2570340463 644  ./watch.hold
+| 3738101472 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-pin-held_ROWT_CAPTIVE_URL=http___127.0-812902184/watch.log
+| pinned server alpha still dead (203.0.113.10:443 does not accept a TCP connection over en0, 3 consecutive probe failures) — holding, not reloading; 'rowt use auto' fails over by itself
+#### PARITY_SCENARIO=watch-proxy-repoint_ROWT_CAPTIVE_URL=http___-1742037338/effects
+| pkill -f <REPO>/bin/rowt-collector
+| pkill -f <RUN>/home/rowt/bin/sing-box\ run\ -c\ <RUN>/home/rowt/host.json
+| pkill -f <REPO>/bin/rowt-collector
+| pkill -f <RUN>/home/rowt/bin/sing-box\ run\ -c\ <RUN>/home/rowt/host.json
+#### PARITY_SCENARIO=watch-proxy-repoint_ROWT_CAPTIVE_URL=http___-1742037338/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2204810424 600  ./host.json
+| 1319370678 644  ./host.json.by
+| 2007924529 600  ./manual.json
+| 268381409 600  ./rule-sets/block-1/block-1.json
+| 268381409 600  ./rule-sets/block-2-dot/block-2-dot.json
+| 2314624029 600  ./rule-sets/block-2/block-2.json
+| 268381409 600  ./rule-sets/block-3-dot/block-3-dot.json
+| 673504050 600  ./rule-sets/block-3/block-3.json
+| 268381409 600  ./rule-sets/block-4-dot/block-4-dot.json
+| 268381409 600  ./rule-sets/block-4/block-4.json
+| 268381409 600  ./rule-sets/block-5-dot/block-5-dot.json
+| 268381409 600  ./rule-sets/block-5/block-5.json
+| 268381409 600  ./rule-sets/block-6-dot/block-6-dot.json
+| 268381409 600  ./rule-sets/block-6/block-6.json
+| 268381409 600  ./rule-sets/block-7-dot/block-7-dot.json
+| 268381409 600  ./rule-sets/block-7/block-7.json
+| 268381409 600  ./rule-sets/block-8-dot/block-8-dot.json
+| 268381409 600  ./rule-sets/block-8/block-8.json
+| 268381409 600  ./rule-sets/block-exact/block-exact.json
+| 268381409 600  ./rule-sets/corp-1/corp-1.json
+| 268381409 600  ./rule-sets/corp-2-dot/corp-2-dot.json
+| 3159975187 600  ./rule-sets/corp-2/corp-2.json
+| 268381409 600  ./rule-sets/corp-3-dot/corp-3-dot.json
+| 1019826277 600  ./rule-sets/corp-3/corp-3.json
+| 268381409 600  ./rule-sets/corp-4-dot/corp-4-dot.json
+| 268381409 600  ./rule-sets/corp-4/corp-4.json
+| 268381409 600  ./rule-sets/corp-5-dot/corp-5-dot.json
+| 268381409 600  ./rule-sets/corp-5/corp-5.json
+| 268381409 600  ./rule-sets/corp-6-dot/corp-6-dot.json
+| 268381409 600  ./rule-sets/corp-6/corp-6.json
+| 268381409 600  ./rule-sets/corp-7-dot/corp-7-dot.json
+| 268381409 600  ./rule-sets/corp-7/corp-7.json
+| 268381409 600  ./rule-sets/corp-8-dot/corp-8-dot.json
+| 268381409 600  ./rule-sets/corp-8/corp-8.json
+| 3864675547 600  ./rule-sets/corp-cidr/corp-cidr.json
+| 268381409 600  ./rule-sets/corp-exact/corp-exact.json
+| 268381409 600  ./rule-sets/direct-1/direct-1.json
+| 268381409 600  ./rule-sets/direct-2-dot/direct-2-dot.json
+| 3645962080 600  ./rule-sets/direct-2/direct-2.json
+| 268381409 600  ./rule-sets/direct-3-dot/direct-3-dot.json
+| 3391374055 600  ./rule-sets/direct-3/direct-3.json
+| 268381409 600  ./rule-sets/direct-4-dot/direct-4-dot.json
+| 268381409 600  ./rule-sets/direct-4/direct-4.json
+| 268381409 600  ./rule-sets/direct-5-dot/direct-5-dot.json
+| 268381409 600  ./rule-sets/direct-5/direct-5.json
+| 268381409 600  ./rule-sets/direct-6-dot/direct-6-dot.json
+| 268381409 600  ./rule-sets/direct-6/direct-6.json
+| 268381409 600  ./rule-sets/direct-7-dot/direct-7-dot.json
+| 268381409 600  ./rule-sets/direct-7/direct-7.json
+| 268381409 600  ./rule-sets/direct-8-dot/direct-8-dot.json
+| 268381409 600  ./rule-sets/direct-8/direct-8.json
+| 2277855258 600  ./rule-sets/direct-exact/direct-exact.json
+| 268381409 600  ./rule-sets/escape-1/escape-1.json
+| 268381409 600  ./rule-sets/escape-2-dot/escape-2-dot.json
+| 2221129234 600  ./rule-sets/escape-2/escape-2.json
+| 268381409 600  ./rule-sets/escape-3-dot/escape-3-dot.json
+| 3409237750 600  ./rule-sets/escape-3/escape-3.json
+| 268381409 600  ./rule-sets/escape-4-dot/escape-4-dot.json
+| 268381409 600  ./rule-sets/escape-4/escape-4.json
+| 268381409 600  ./rule-sets/escape-5-dot/escape-5-dot.json
+| 268381409 600  ./rule-sets/escape-5/escape-5.json
+| 268381409 600  ./rule-sets/escape-6-dot/escape-6-dot.json
+| 268381409 600  ./rule-sets/escape-6/escape-6.json
+| 268381409 600  ./rule-sets/escape-7-dot/escape-7-dot.json
+| 268381409 600  ./rule-sets/escape-7/escape-7.json
+| 268381409 600  ./rule-sets/escape-8-dot/escape-8-dot.json
+| 268381409 600  ./rule-sets/escape-8/escape-8.json
+| 268381409 600  ./rule-sets/escape-exact/escape-exact.json
+| 2007924529 644  ./servers.json
+| 3355945971 600  ./state
+| 1566657128 600  ./vm.json
+| 1126604618 644  ./watch.net
+| 4241250573 644  ./watch.netchange
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-proxy-repoint_ROWT_CAPTIVE_URL=http___-1742037338/watch.log
+| system proxy on 'Wi-Fi' no longer points at rowt (iface 'en0' unchanged, [ParityNet 192.0.2.15/192.0.2.1]) — reloading
+| ==> reloading for the current network…
+| ==> rendering configs (mode=host, port=7890, servers=2)
+| error: geosite:google not cached — run 'rowt fetch host' (skipping it in this render)
+|   host: <RUN>/home/rowt/host.json
+|   vm:   <RUN>/home/rowt/vm.json
+| ==> starting rule-router on 127.0.0.1:7890
+| error: router did not come up healthy within 5s (exited or API wedged) — see <RUN>/home/rowt/log/host.log
+| ==> retrying once (plain log, after a short settle)…
+| error: router failed to come up healthy — see <RUN>/home/rowt/log/host.log
+|   proxy already off for 'Wi-Fi' — no change (no sudo)
+| error: reload: router did not come up healthy — proxy left OFF (no limbo). See 'rowt router log'.
+|   proxy already off for 'Wi-Fi' — no change (no sudo)
+| reload FAILED
+#### PARITY_SCENARIO=watch-upgrade-busy_ROWT_CAPTIVE_URL=http___1-1411491192/effects
+#### PARITY_SCENARIO=watch-upgrade-busy_ROWT_CAPTIVE_URL=http___1-1411491192/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 644  ./host.json
+| 2747162388 644  ./host.running
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 316458799 600  ./state
+| 1941250930 644  ./vm.json
+| 2791606606 644  ./watch.cpu
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-upgrade-busy_ROWT_CAPTIVE_URL=http___1-1411491192/watch.log
+| rowt <VER> renders a different config than the one the router runs (rendered by an older rowt) — the watchdog reloads once at a quiet moment (just after the Mac wakes from sleep, or once traffic has stayed low for 10 minutes); 'rowt reload' applies it now
+#### ROWT_CAPTIVE_RETRY=0_0_ROWT_CAPTIVE_URL=http___127.0.0.1_9_x-595796713/effects
+#### ROWT_CAPTIVE_RETRY=0_0_ROWT_CAPTIVE_URL=http___127.0.0.1_9_x-595796713/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 154122249 600  ./state
+| 4294967295 644  ./watch.tick
+#### ROWT_CAPTIVE_RETRY=0_0_ROWT_CAPTIVE_URL=http___127.0.0.1_9_x-595796713/watch.log
+#### ROWT_CAPTIVE_URL=http___127.0.0.1_8099_redirect_watch_tick-2153350761/effects
+| open http://portal.fake/login
+#### ROWT_CAPTIVE_URL=http___127.0.0.1_8099_redirect_watch_tick-2153350761/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 3449321602 600  ./state
+| 4294967295 644  ./watch.tick
+#### ROWT_CAPTIVE_URL=http___127.0.0.1_8099_redirect_watch_tick-2153350761/watch.log
+| captive portal detected — proxy already off; waiting for login
+| captive portal: opening its login page in the browser — http://portal.fake/login
+| captive portal host: portal.fake — 'rowt hotspot add portal.fake' makes its page load with the proxy on
+#### ROWT_CAPTIVE_URL=http___127.0.0.1_9_x_watch_tick-124697492/effects
+#### ROWT_CAPTIVE_URL=http___127.0.0.1_9_x_watch_tick-124697492/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 154122249 600  ./state
+| 4294967295 644  ./watch.tick
+#### ROWT_CAPTIVE_URL=http___127.0.0.1_9_x_watch_tick-124697492/watch.log
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-heal-held_ROW-1325523850/effects
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-heal-held_ROW-1325523850/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 644  ./host.json
+| 1319370678 644  ./host.json.by
+| 2747162388 644  ./host.running
+| 1319370678 644  ./host.running.by
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 316458799 600  ./state
+| 1941250930 644  ./vm.json
+| 2791606606 644  ./watch.cpu
+| 4192802898 644  ./watch.cpustreak
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 70376845 644  ./watch.restart
+| 4294967295 644  ./watch.tick
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-heal-held_ROW-1325523850/watch.log
+| router spinning (0% cpu, 0 B/s) but the last recovery was -<N>s ago (< 600s cooldown) — healing once that has passed
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-idle_ROWT_CAP-3627030131/effects
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-idle_ROWT_CAP-3627030131/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 644  ./host.json
+| 1319370678 644  ./host.json.by
+| 2747162388 644  ./host.running
+| 1319370678 644  ./host.running.by
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 316458799 600  ./state
+| 1941250930 644  ./vm.json
+| 2791606606 644  ./watch.cpu
+| 4219530715 644  ./watch.cpustreak
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-idle_ROWT_CAP-3627030131/watch.log
+| router busy but idle: 0% cpu, 0 B/s (1/2)
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-latched_ROWT_-828066806/effects
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-latched_ROWT_-828066806/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 644  ./host.json
+| 1319370678 644  ./host.json.by
+| 2747162388 644  ./host.running
+| 1319370678 644  ./host.running.by
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 316458799 600  ./state
+| 1941250930 644  ./vm.json
+| 2791606606 644  ./watch.cpu
+| 70376845 644  ./watch.cpuheal
+| 4192802898 644  ./watch.cpustreak
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-latched_ROWT_-828066806/watch.log
+| router spinning (0% cpu, 0 B/s) but already healed once -<N>m ago — leaving it (degraded beats flapping)
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_PARITY_SCENARIO=watch-up-15798927/effects
+| pkill -f <REPO>/bin/rowt-collector
+| pkill -f <RUN>/home/rowt/bin/sing-box\ run\ -c\ <RUN>/home/rowt/host.json
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_PARITY_SCENARIO=watch-up-15798927/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 600  ./host.json
+| 1319370678 644  ./host.json.by
+| 2747162388 644  ./host.running
+| 1319370678 644  ./host.running.by
+| 2007924529 600  ./manual.json
+| 268381409 600  ./rule-sets/block-1/block-1.json
+| 268381409 600  ./rule-sets/block-2-dot/block-2-dot.json
+| 2314624029 600  ./rule-sets/block-2/block-2.json
+| 268381409 600  ./rule-sets/block-3-dot/block-3-dot.json
+| 673504050 600  ./rule-sets/block-3/block-3.json
+| 268381409 600  ./rule-sets/block-4-dot/block-4-dot.json
+| 268381409 600  ./rule-sets/block-4/block-4.json
+| 268381409 600  ./rule-sets/block-5-dot/block-5-dot.json
+| 268381409 600  ./rule-sets/block-5/block-5.json
+| 268381409 600  ./rule-sets/block-6-dot/block-6-dot.json
+| 268381409 600  ./rule-sets/block-6/block-6.json
+| 268381409 600  ./rule-sets/block-7-dot/block-7-dot.json
+| 268381409 600  ./rule-sets/block-7/block-7.json
+| 268381409 600  ./rule-sets/block-8-dot/block-8-dot.json
+| 268381409 600  ./rule-sets/block-8/block-8.json
+| 268381409 600  ./rule-sets/block-exact/block-exact.json
+| 268381409 600  ./rule-sets/corp-1/corp-1.json
+| 268381409 600  ./rule-sets/corp-2-dot/corp-2-dot.json
+| 3159975187 600  ./rule-sets/corp-2/corp-2.json
+| 268381409 600  ./rule-sets/corp-3-dot/corp-3-dot.json
+| 1019826277 600  ./rule-sets/corp-3/corp-3.json
+| 268381409 600  ./rule-sets/corp-4-dot/corp-4-dot.json
+| 268381409 600  ./rule-sets/corp-4/corp-4.json
+| 268381409 600  ./rule-sets/corp-5-dot/corp-5-dot.json
+| 268381409 600  ./rule-sets/corp-5/corp-5.json
+| 268381409 600  ./rule-sets/corp-6-dot/corp-6-dot.json
+| 268381409 600  ./rule-sets/corp-6/corp-6.json
+| 268381409 600  ./rule-sets/corp-7-dot/corp-7-dot.json
+| 268381409 600  ./rule-sets/corp-7/corp-7.json
+| 268381409 600  ./rule-sets/corp-8-dot/corp-8-dot.json
+| 268381409 600  ./rule-sets/corp-8/corp-8.json
+| 3864675547 600  ./rule-sets/corp-cidr/corp-cidr.json
+| 268381409 600  ./rule-sets/corp-exact/corp-exact.json
+| 268381409 600  ./rule-sets/direct-1/direct-1.json
+| 268381409 600  ./rule-sets/direct-2-dot/direct-2-dot.json
+| 3645962080 600  ./rule-sets/direct-2/direct-2.json
+| 268381409 600  ./rule-sets/direct-3-dot/direct-3-dot.json
+| 3391374055 600  ./rule-sets/direct-3/direct-3.json
+| 268381409 600  ./rule-sets/direct-4-dot/direct-4-dot.json
+| 268381409 600  ./rule-sets/direct-4/direct-4.json
+| 268381409 600  ./rule-sets/direct-5-dot/direct-5-dot.json
+| 268381409 600  ./rule-sets/direct-5/direct-5.json
+| 268381409 600  ./rule-sets/direct-6-dot/direct-6-dot.json
+| 268381409 600  ./rule-sets/direct-6/direct-6.json
+| 268381409 600  ./rule-sets/direct-7-dot/direct-7-dot.json
+| 268381409 600  ./rule-sets/direct-7/direct-7.json
+| 268381409 600  ./rule-sets/direct-8-dot/direct-8-dot.json
+| 268381409 600  ./rule-sets/direct-8/direct-8.json
+| 2277855258 600  ./rule-sets/direct-exact/direct-exact.json
+| 268381409 600  ./rule-sets/escape-1/escape-1.json
+| 268381409 600  ./rule-sets/escape-2-dot/escape-2-dot.json
+| 2221129234 600  ./rule-sets/escape-2/escape-2.json
+| 268381409 600  ./rule-sets/escape-3-dot/escape-3-dot.json
+| 3409237750 600  ./rule-sets/escape-3/escape-3.json
+| 268381409 600  ./rule-sets/escape-4-dot/escape-4-dot.json
+| 268381409 600  ./rule-sets/escape-4/escape-4.json
+| 268381409 600  ./rule-sets/escape-5-dot/escape-5-dot.json
+| 268381409 600  ./rule-sets/escape-5/escape-5.json
+| 268381409 600  ./rule-sets/escape-6-dot/escape-6-dot.json
+| 268381409 600  ./rule-sets/escape-6/escape-6.json
+| 268381409 600  ./rule-sets/escape-7-dot/escape-7-dot.json
+| 268381409 600  ./rule-sets/escape-7/escape-7.json
+| 268381409 600  ./rule-sets/escape-8-dot/escape-8-dot.json
+| 268381409 600  ./rule-sets/escape-8/escape-8.json
+| 268381409 600  ./rule-sets/escape-exact/escape-exact.json
+| 2007924529 644  ./servers.json
+| 516010297 600  ./state
+| 1941250930 600  ./vm.json
+| 3127650075 644  ./watch.cpu
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_PARITY_SCENARIO=watch-up-15798927/watch.log
+| rowt <VER> renders a different config than the one the router runs (rendered by rowt 3.10.1) — reloading once, traffic has stayed low for 10 minutes
+| ==> reloading for the current network…
+| ==> rendering configs (mode=host, port=7890, servers=2)
+| error: geosite:google not cached — run 'rowt fetch host' (skipping it in this render)
+|   host: <RUN>/home/rowt/host.json
+|   vm:   <RUN>/home/rowt/vm.json
+| ==> starting rule-router on 127.0.0.1:7890
+|   ✓ running (pid <PID>)
+|   ✓ 'Wi-Fi' already proxied to 127.0.0.1:7890 with local bypass — no change (no sudo)
+| ==> reloaded (mode=host).
+| reload ok
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_PARITY_SCENARIO=watch-up-649181242/effects
+| pkill -f <REPO>/bin/rowt-collector
+| pkill -f <RUN>/home/rowt/bin/sing-box\ run\ -c\ <RUN>/home/rowt/host.json
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_PARITY_SCENARIO=watch-up-649181242/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 600  ./host.json
+| 1319370678 644  ./host.json.by
+| 2747162388 644  ./host.running
+| 1319370678 644  ./host.running.by
+| 2007924529 600  ./manual.json
+| 268381409 600  ./rule-sets/block-1/block-1.json
+| 268381409 600  ./rule-sets/block-2-dot/block-2-dot.json
+| 2314624029 600  ./rule-sets/block-2/block-2.json
+| 268381409 600  ./rule-sets/block-3-dot/block-3-dot.json
+| 673504050 600  ./rule-sets/block-3/block-3.json
+| 268381409 600  ./rule-sets/block-4-dot/block-4-dot.json
+| 268381409 600  ./rule-sets/block-4/block-4.json
+| 268381409 600  ./rule-sets/block-5-dot/block-5-dot.json
+| 268381409 600  ./rule-sets/block-5/block-5.json
+| 268381409 600  ./rule-sets/block-6-dot/block-6-dot.json
+| 268381409 600  ./rule-sets/block-6/block-6.json
+| 268381409 600  ./rule-sets/block-7-dot/block-7-dot.json
+| 268381409 600  ./rule-sets/block-7/block-7.json
+| 268381409 600  ./rule-sets/block-8-dot/block-8-dot.json
+| 268381409 600  ./rule-sets/block-8/block-8.json
+| 268381409 600  ./rule-sets/block-exact/block-exact.json
+| 268381409 600  ./rule-sets/corp-1/corp-1.json
+| 268381409 600  ./rule-sets/corp-2-dot/corp-2-dot.json
+| 3159975187 600  ./rule-sets/corp-2/corp-2.json
+| 268381409 600  ./rule-sets/corp-3-dot/corp-3-dot.json
+| 1019826277 600  ./rule-sets/corp-3/corp-3.json
+| 268381409 600  ./rule-sets/corp-4-dot/corp-4-dot.json
+| 268381409 600  ./rule-sets/corp-4/corp-4.json
+| 268381409 600  ./rule-sets/corp-5-dot/corp-5-dot.json
+| 268381409 600  ./rule-sets/corp-5/corp-5.json
+| 268381409 600  ./rule-sets/corp-6-dot/corp-6-dot.json
+| 268381409 600  ./rule-sets/corp-6/corp-6.json
+| 268381409 600  ./rule-sets/corp-7-dot/corp-7-dot.json
+| 268381409 600  ./rule-sets/corp-7/corp-7.json
+| 268381409 600  ./rule-sets/corp-8-dot/corp-8-dot.json
+| 268381409 600  ./rule-sets/corp-8/corp-8.json
+| 3864675547 600  ./rule-sets/corp-cidr/corp-cidr.json
+| 268381409 600  ./rule-sets/corp-exact/corp-exact.json
+| 268381409 600  ./rule-sets/direct-1/direct-1.json
+| 268381409 600  ./rule-sets/direct-2-dot/direct-2-dot.json
+| 3645962080 600  ./rule-sets/direct-2/direct-2.json
+| 268381409 600  ./rule-sets/direct-3-dot/direct-3-dot.json
+| 3391374055 600  ./rule-sets/direct-3/direct-3.json
+| 268381409 600  ./rule-sets/direct-4-dot/direct-4-dot.json
+| 268381409 600  ./rule-sets/direct-4/direct-4.json
+| 268381409 600  ./rule-sets/direct-5-dot/direct-5-dot.json
+| 268381409 600  ./rule-sets/direct-5/direct-5.json
+| 268381409 600  ./rule-sets/direct-6-dot/direct-6-dot.json
+| 268381409 600  ./rule-sets/direct-6/direct-6.json
+| 268381409 600  ./rule-sets/direct-7-dot/direct-7-dot.json
+| 268381409 600  ./rule-sets/direct-7/direct-7.json
+| 268381409 600  ./rule-sets/direct-8-dot/direct-8-dot.json
+| 268381409 600  ./rule-sets/direct-8/direct-8.json
+| 2277855258 600  ./rule-sets/direct-exact/direct-exact.json
+| 268381409 600  ./rule-sets/escape-1/escape-1.json
+| 268381409 600  ./rule-sets/escape-2-dot/escape-2-dot.json
+| 2221129234 600  ./rule-sets/escape-2/escape-2.json
+| 268381409 600  ./rule-sets/escape-3-dot/escape-3-dot.json
+| 3409237750 600  ./rule-sets/escape-3/escape-3.json
+| 268381409 600  ./rule-sets/escape-4-dot/escape-4-dot.json
+| 268381409 600  ./rule-sets/escape-4/escape-4.json
+| 268381409 600  ./rule-sets/escape-5-dot/escape-5-dot.json
+| 268381409 600  ./rule-sets/escape-5/escape-5.json
+| 268381409 600  ./rule-sets/escape-6-dot/escape-6-dot.json
+| 268381409 600  ./rule-sets/escape-6/escape-6.json
+| 268381409 600  ./rule-sets/escape-7-dot/escape-7-dot.json
+| 268381409 600  ./rule-sets/escape-7/escape-7.json
+| 268381409 600  ./rule-sets/escape-8-dot/escape-8-dot.json
+| 268381409 600  ./rule-sets/escape-8/escape-8.json
+| 268381409 600  ./rule-sets/escape-exact/escape-exact.json
+| 2007924529 644  ./servers.json
+| 516010297 600  ./state
+| 1941250930 600  ./vm.json
+| 2791606606 644  ./watch.cpu
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_PARITY_SCENARIO=watch-up-649181242/watch.log
+| rowt <VER> renders a different config than the one the router runs (rendered by an older rowt) — reloading once, just after the Mac woke from sleep
+| ==> reloading for the current network…
+| ==> rendering configs (mode=host, port=7890, servers=2)
+| error: geosite:google not cached — run 'rowt fetch host' (skipping it in this render)
+|   host: <RUN>/home/rowt/host.json
+|   vm:   <RUN>/home/rowt/vm.json
+| ==> starting rule-router on 127.0.0.1:7890
+|   ✓ running (pid <PID>)
+|   ✓ 'Wi-Fi' already proxied to 127.0.0.1:7890 with local bypass — no change (no sudo)
+| ==> reloaded (mode=host).
+| reload ok
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_ROWT_CPU_SPIN_PCT=0_PARI-2502922411/effects
+| pkill -f <REPO>/bin/rowt-collector
+| pkill -f <RUN>/home/rowt/bin/sing-box\ run\ -c\ <RUN>/home/rowt/host.json
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_ROWT_CPU_SPIN_PCT=0_PARI-2502922411/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 600  ./host.json
+| 1319370678 644  ./host.json.by
+| 2747162388 644  ./host.running
+| 1319370678 644  ./host.running.by
+| 2007924529 600  ./manual.json
+| 268381409 600  ./rule-sets/block-1/block-1.json
+| 268381409 600  ./rule-sets/block-2-dot/block-2-dot.json
+| 2314624029 600  ./rule-sets/block-2/block-2.json
+| 268381409 600  ./rule-sets/block-3-dot/block-3-dot.json
+| 673504050 600  ./rule-sets/block-3/block-3.json
+| 268381409 600  ./rule-sets/block-4-dot/block-4-dot.json
+| 268381409 600  ./rule-sets/block-4/block-4.json
+| 268381409 600  ./rule-sets/block-5-dot/block-5-dot.json
+| 268381409 600  ./rule-sets/block-5/block-5.json
+| 268381409 600  ./rule-sets/block-6-dot/block-6-dot.json
+| 268381409 600  ./rule-sets/block-6/block-6.json
+| 268381409 600  ./rule-sets/block-7-dot/block-7-dot.json
+| 268381409 600  ./rule-sets/block-7/block-7.json
+| 268381409 600  ./rule-sets/block-8-dot/block-8-dot.json
+| 268381409 600  ./rule-sets/block-8/block-8.json
+| 268381409 600  ./rule-sets/block-exact/block-exact.json
+| 268381409 600  ./rule-sets/corp-1/corp-1.json
+| 268381409 600  ./rule-sets/corp-2-dot/corp-2-dot.json
+| 3159975187 600  ./rule-sets/corp-2/corp-2.json
+| 268381409 600  ./rule-sets/corp-3-dot/corp-3-dot.json
+| 1019826277 600  ./rule-sets/corp-3/corp-3.json
+| 268381409 600  ./rule-sets/corp-4-dot/corp-4-dot.json
+| 268381409 600  ./rule-sets/corp-4/corp-4.json
+| 268381409 600  ./rule-sets/corp-5-dot/corp-5-dot.json
+| 268381409 600  ./rule-sets/corp-5/corp-5.json
+| 268381409 600  ./rule-sets/corp-6-dot/corp-6-dot.json
+| 268381409 600  ./rule-sets/corp-6/corp-6.json
+| 268381409 600  ./rule-sets/corp-7-dot/corp-7-dot.json
+| 268381409 600  ./rule-sets/corp-7/corp-7.json
+| 268381409 600  ./rule-sets/corp-8-dot/corp-8-dot.json
+| 268381409 600  ./rule-sets/corp-8/corp-8.json
+| 3864675547 600  ./rule-sets/corp-cidr/corp-cidr.json
+| 268381409 600  ./rule-sets/corp-exact/corp-exact.json
+| 268381409 600  ./rule-sets/direct-1/direct-1.json
+| 268381409 600  ./rule-sets/direct-2-dot/direct-2-dot.json
+| 3645962080 600  ./rule-sets/direct-2/direct-2.json
+| 268381409 600  ./rule-sets/direct-3-dot/direct-3-dot.json
+| 3391374055 600  ./rule-sets/direct-3/direct-3.json
+| 268381409 600  ./rule-sets/direct-4-dot/direct-4-dot.json
+| 268381409 600  ./rule-sets/direct-4/direct-4.json
+| 268381409 600  ./rule-sets/direct-5-dot/direct-5-dot.json
+| 268381409 600  ./rule-sets/direct-5/direct-5.json
+| 268381409 600  ./rule-sets/direct-6-dot/direct-6-dot.json
+| 268381409 600  ./rule-sets/direct-6/direct-6.json
+| 268381409 600  ./rule-sets/direct-7-dot/direct-7-dot.json
+| 268381409 600  ./rule-sets/direct-7/direct-7.json
+| 268381409 600  ./rule-sets/direct-8-dot/direct-8-dot.json
+| 268381409 600  ./rule-sets/direct-8/direct-8.json
+| 2277855258 600  ./rule-sets/direct-exact/direct-exact.json
+| 268381409 600  ./rule-sets/escape-1/escape-1.json
+| 268381409 600  ./rule-sets/escape-2-dot/escape-2-dot.json
+| 2221129234 600  ./rule-sets/escape-2/escape-2.json
+| 268381409 600  ./rule-sets/escape-3-dot/escape-3-dot.json
+| 3409237750 600  ./rule-sets/escape-3/escape-3.json
+| 268381409 600  ./rule-sets/escape-4-dot/escape-4-dot.json
+| 268381409 600  ./rule-sets/escape-4/escape-4.json
+| 268381409 600  ./rule-sets/escape-5-dot/escape-5-dot.json
+| 268381409 600  ./rule-sets/escape-5/escape-5.json
+| 268381409 600  ./rule-sets/escape-6-dot/escape-6-dot.json
+| 268381409 600  ./rule-sets/escape-6/escape-6.json
+| 268381409 600  ./rule-sets/escape-7-dot/escape-7-dot.json
+| 268381409 600  ./rule-sets/escape-7/escape-7.json
+| 268381409 600  ./rule-sets/escape-8-dot/escape-8-dot.json
+| 268381409 600  ./rule-sets/escape-8/escape-8.json
+| 268381409 600  ./rule-sets/escape-exact/escape-exact.json
+| 2007924529 644  ./servers.json
+| 516010297 600  ./state
+| 1941250930 600  ./vm.json
+| 2791606606 644  ./watch.cpu
+| 4241250573 644  ./watch.cpuheal
+| 4192802898 644  ./watch.cpustreak
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4241250573 644  ./watch.restart
+| 4294967295 644  ./watch.tick
+#### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_ROWT_CPU_SPIN_PCT=0_PARI-2502922411/watch.log
+| router spinning: 0% cpu with 0 B/s over <10min+> (sing-box 1.13.14) — evidence in <RUN>/home/rowt/log/spin-<STAMP>.txt
+| router spinning (0% cpu, no traffic) — recovering (cmd_reload)
+| ==> reloading for the current network…
+| ==> rendering configs (mode=host, port=7890, servers=2)
+| error: geosite:google not cached — run 'rowt fetch host' (skipping it in this render)
+|   host: <RUN>/home/rowt/host.json
+|   vm:   <RUN>/home/rowt/vm.json
+| ==> starting rule-router on 127.0.0.1:7890
+|   ✓ running (pid <PID>)
+|   ✓ 'Wi-Fi' already proxied to 127.0.0.1:7890 with local bypass — no change (no sudo)
+| ==> reloaded (mode=host).
+| recovery ok — escape tunnel answering

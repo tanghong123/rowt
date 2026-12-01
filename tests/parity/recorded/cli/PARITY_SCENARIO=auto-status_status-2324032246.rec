@@ -1,0 +1,77 @@
+#### case
+| PARITY_SCENARIO=auto-status status
+#### rc
+| 0
+#### out.n
+| mode:         host
+| servers:      2  (selected: auto, subs: 0)
+| active:       auto → beta (sing-box urltest's pick)
+| auto:         re-tests every server every 3m (use auto --every); failover follower NOT running (a router started before it existed gets one at its next reload) — 'rowt reload' starts it
+| last switch:  <TS> alpha -> beta
+| router:       running (pid <PID>) on 127.0.0.1:7890
+| engine:       sing-box 1.13.14 (pinned)
+| system proxy: No (Wi-Fi)
+| buckets:      escape=4 corp=4 block=2 +geosite:google direct=3 final=direct
+| corp lane:    no corp tunnel seen, so corp traffic follows the OS routing table (not a VPN health check) · VPN health: not judged by rowt (no corp-route verdict) — ask your VPN client
+| escape:       DOWN — auto's pick did not answer a probe made now (<TS> UTC); last ok never
+|               probed now: nothing has been observed yet (the watchdog probes every 120 s once installed)
+| watchdog:     loaded
+#### trace.n
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/auto
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getautoproxyurl Wi-Fi
+| ifconfig -l
+| ifconfig utun0
+| netstat -rn -f inet
+| ifconfig utun1
+| netstat -rn -f inet
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/auto
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/auto/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies
+| launchctl print gui/<UID>/club.annaslife.rowt.watch
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2766487462 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

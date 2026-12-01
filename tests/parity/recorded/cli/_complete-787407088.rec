@@ -1,0 +1,84 @@
+#### case
+| _complete
+#### rc
+| 0
+#### out.n
+| onboard	guided getting-started checklist (what to run next)
+| doctor	what's AROUND rowt: port owners, other VPN apps, a PAC, reachability, the admin rule (read-only)
+| up	set up & start (no arg = auto-detect the mode)
+| down	tear down: proxy off + stop sing-box + vm down
+| uninstall	reverse setup for a clean re-onboard (--purge wipes config)
+| skill	link the rowt agent skill so an agent can drive setup
+| restart	bounce the tunnel in place (no re-render / proxy change)
+| reload	re-apply after a network switch (re-render + restart + proxy)
+| watch	auto-reload on net change; captive-portal handling; clears a stale proxy at login
+| status	state, config validity, the escape lane's health as last observed (--probe: fetch live; --json: one object, schema 1, for agents)
+| explain	explain a destination's lane (escape / corp / direct)
+| speed	sustained throughput per lane, proxied vs bypassed (catches a lane that is reachable but too slow to use)
+| connections	live view: active connections + which lane each is on
+| monitor	read-only TUI: live connections, errors/blocked, server health
+| run	auto-pick a proxy env that reaches the net, then run the command
+| report	full diagnostic report to a file (masked; shareable)
+| audit	who changed what, when (CLI + watchdog mutations, lane moves entry by entry)
+| metrics	per-domain traffic history (bytes in/out over time)
+| config	back up / move the whole setup to another machine; 'export --to shadowrocket' for an iPhone
+| server	manage the server pool
+| sub	manage subscriptions
+| use	pin a server (--failover: leave it when dead, back when it answers), or let rowt pick by median latency (best), or sing-box's urltest (auto, re-tested every D)
+| ping	parallel latency test through the tunnel, median of 3 samples each (fastest first)
+| probe	detect which mode works (host vs vm) with corp VPN up
+| escape	edit the escape lane (VPN tunnel)
+| corp	edit the corp lane; 'sync' mirrors an overlay VPN's routes (corp/Tailscale) into it
+| block	block lane (ad/telemetry sinkhole); 'errors' = what got blocked
+| hotspot	captive-portal hosts the OS reaches WITHOUT the proxy, so a venue's login page loads while rowt is up
+| direct	names sent straight out ahead of the geosite sets (npm ships here); 'errors' = what failed direct (escape candidates)
+| port	named extra ports: main's rules, each with its own catch-all, for the clients on it (a VM, a container, one app)
+| proxy	macOS system proxy + CLI env exports
+| render	regenerate the sing-box configs from current state
+| fetch	pre-download artifacts so 'up' works offline
+| router	the local rule-router process
+| vm	the bridged Lima VM
+| shell-init	shell integration to eval in your rc (local/remote proxy + share helpers + completion)
+| completion	print a tab-completion script (auto-loaded by shell-init)
+| version	print the version
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

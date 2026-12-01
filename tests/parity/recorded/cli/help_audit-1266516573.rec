@@ -1,0 +1,63 @@
+#### case
+| help audit
+#### rc
+| 0
+#### out.n
+| rowt audit — the mutation trail.
+| 
+| Every state-changing operation — whether you ran it or the 'watch' agent did —
+| appends a line to <RUN>/home/rowt/log/audit.log:
+|   <timestamp>  pid=.. ppid=.. by=<parent>(<tty>) v<ver>  BEGIN|END|ABORT <op> ...
+| The 'by=' field is the point: 'by=zsh(s001)' is a hands-on command, 'by=launchd'
+| is the watchdog — so "did I stop it, or did the watchdog?" is answerable. BEGIN
+| is written before the work, so even a command that hangs leaves a trace.
+| 
+|   rowt audit            last 40 lines                                 [default]
+|   rowt audit -n <N>     last N lines
+|   rowt audit all        the whole log
+|   rowt audit path       print the log path
+|   rowt audit clear      truncate it
+| 
+| Read-only commands are not recorded. Bounded to the last 5000 lines
+| (ROWT_AUDIT_MAX; 0 = unlimited).
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

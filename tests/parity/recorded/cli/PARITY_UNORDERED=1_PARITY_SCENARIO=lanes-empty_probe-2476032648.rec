@@ -1,0 +1,27 @@
+#### case
+| PARITY_UNORDERED=1 PARITY_SCENARIO=lanes-empty probe
+#### rc
+| 1
+#### out.n
+|   alpha              DNS-FAIL (203.0.113.10)  default:-   en0:-
+|   beta               DNS-FAIL (203.0.113.11)  default:-   en0:-
+| 
+|   ✗ no server reachable via the default route — check connectivity/servers
+|   (or skip probing: rowt up host / rowt up vm)
+#### trace.n
+| dig +short +time=2 +tries=1 A 203.0.113.10
+| dig +short +time=2 +tries=1 A 203.0.113.11
+| dscacheutil -q host -a name 203.0.113.10
+| dscacheutil -q host -a name 203.0.113.11
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| route -n get default
+#### audit.n
+#### fsstate.n
+| 641795522 644  ./block-domains.txt
+| 422051555 644  ./corp-domains.txt
+| 197942954 644  ./direct-domains.txt
+| 3414156808 644  ./escape-domains.txt
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+| 4294967295 644  ./subs.txt

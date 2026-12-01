@@ -1,0 +1,50 @@
+#### case
+| PARITY_SCENARIO=explain-geosite explain tracker.pixel.example
+#### rc
+| 0
+#### out.n
+| tracker.pixel.example  ->  BLOCK   (refused — ad/telemetry sinkhole (no DNS, no dial))
+|   matched: geosite:category-ads-all rule-set (block lane) — no hand-list entry names it
+|   note:    the router checks geosite:apple first, and sing-box could not read it: that set may take this name instead
+|   live:    (skipped — blocked by design)
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 1005517825 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 1828113767 644  ./direct-domains.txt
+| 1084614818 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

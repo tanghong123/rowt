@@ -1,0 +1,57 @@
+#### case
+| help fetch
+#### rc
+| 0
+#### out.n
+| rowt fetch [host|vm|both] — pre-download artifacts while a working VPN is on.
+| 
+| Run this with Shadowrocket (or any GitHub-reachable network) up; afterwards
+| 'rowt up' works even with only the corp VPN connected. Default is 'both'.
+|   host   the macOS sing-box binary -> ~/.config/rowt/bin/
+|   vm     the ubuntu cloud image + the linux sing-box tarball -> ~/.config/rowt/cache/
+|          'up vm' then installs sing-box INTO the guest from that cache and boots
+|          from the local image, so the VM never reaches GitHub over its bare LAN.
+| Overrides: SINGBOX_TARBALL / SINGBOX_URL (host binary),
+|            GUEST_SINGBOX_TARBALL / GUEST_SINGBOX_URL (guest binary),
+|            UBUNTU_IMG_URL (vm image); or 'brew install sing-box' for the host.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

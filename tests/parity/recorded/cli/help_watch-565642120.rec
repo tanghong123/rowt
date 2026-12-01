@@ -1,0 +1,69 @@
+#### case
+| help watch
+#### rc
+| 0
+#### out.n
+| rowt watch <install|uninstall|status> — auto-run 'reload' on network changes.
+| 
+| Installs a per-user LaunchAgent that watches the system resolver (which macOS
+| rewrites on every network/route transition) and runs a guarded 'reload' — but
+| ONLY while the router is up, so it never touches anything when rowt is stopped.
+| It debounces a burst of changes into one reload and skips entirely when neither
+| the physical interface nor the active-service proxy actually moved (so a Wi-Fi
+| flap won't needlessly bounce the tunnel). A scoped passwordless-sudo rule
+| (/etc/sudoers.d/rowt) lets it re-point the system proxy on a Wi-Fi<->Ethernet switch
+| without a password prompt — it grants NOPASSWD for the networksetup proxy
+| toggles only, and 'uninstall' removes it.
+| 
+| It also runs once at LOGIN (and on every network change): if rowt isn't running
+| but the system proxy is still set to 127.0.0.1:7890, it clears it. rowt doesn't
+| auto-start, so this keeps its system-proxy effect from outliving a reboot and
+| un-strands the network (no proxy pointing at a dead port).
+| 
+|   install     write + load the LaunchAgent and the scoped sudoers rule (admin once)
+|   uninstall   unload + remove both
+|   refresh     re-render the plist + reload the agent, no sudo (run after an upgrade;
+|               done automatically by 'brew upgrade'). No-op if not installed.
+|   status      is the agent loaded? sudoers present? recent reload log  [default]
+| Log: <RUN>/home/rowt/log/watch.log   ·   agent: ~/Library/LaunchAgents/club.annaslife.rowt.watch.plist
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

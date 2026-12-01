@@ -1,0 +1,62 @@
+#### case
+| PARITY_SCENARIO=overlay-dns corp suggest
+#### rc
+| 0
+#### out.n
+| Internal DNS domains this network advertises:
+|   corp.example  ← DHCP search domain — rowt corp-routes this AUTOMATICALLY
+|   ts.example  ← overlay zone — only the OS resolver answers it; corp sync bypasses the proxy for it rather than routing it
+|   tail9999.ts.example  ← overlay zone — only the OS resolver answers it; corp sync bypasses the proxy for it rather than routing it
+|   ovl.corp.example  ← overlay zone — only the OS resolver answers it; corp sync bypasses the proxy for it rather than routing it
+|   mixed.corp.example
+| Corp/private DNS servers seen: 100.100.100.100
+| 
+| The DHCP search domain(s) above are added for you. The rest are only candidates
+| (scoped resolvers) — add the ones that are truly your intranet:
+|   rowt corp add mixed.corp.example
+| Drop any that aren't yours (e.g. a shared resolver's own domain).
+#### trace.n
+| scutil --dns
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN corp suggest
+| by=perl(no-tty) v<VER>  END   corp suggest rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2885815325 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 3790588766 644  ./hotspot-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

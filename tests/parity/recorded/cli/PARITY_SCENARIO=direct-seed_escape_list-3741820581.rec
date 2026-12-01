@@ -1,0 +1,75 @@
+#### case
+| PARITY_SCENARIO=direct-seed escape list
+#### rc
+| 0
+#### out.n
+| escape list:
+|   example.com
+|   sub.example.net
+|      spaced.example.org
+|   geosite:google
+|   example.com
+|   NPMjs.org
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  LANE seeded: none -> direct (2): npm.community npmjs.com
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 773918329 644  ./direct-domains.txt
+| 741642045 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/direct-domains.txt
+| # direct-domains.txt — names sent straight out the physical network, even
+| # where a broader rule would take them elsewhere.
+| #
+| # This is the "direct" lane. A name no rule matches goes direct already; this
+| # list is for the names a geosite set or the ad set would otherwise catch. Its
+| # entries rank with the other hand lists (the longest match wins across
+| # escape, corp, block and direct), and the hand lists come before the geosite
+| # sets, so an entry here takes that name off `geosite:github` while the rest
+| # of the set still applies.
+| #
+| #   rowt direct add <domain>     rowt direct rm <domain>     rowt direct list
+| #
+| # Matching is domain_suffix (HasSuffix), same as the other lists — so
+| # `npmjs.org` also covers `registry.npmjs.org`; `--domain` (a `domain:<host>`
+| # line) matches that one host. No geosite: entries and no addresses here. One
+| # entry per line; # = comment.
+| 
+| # --- npm: geosite:github lists these, but the registry needs no tunnel ---
+| npmjs.com
+| npm.community
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

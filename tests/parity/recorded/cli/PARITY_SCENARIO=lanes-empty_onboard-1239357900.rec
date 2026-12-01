@@ -1,0 +1,73 @@
+#### case
+| PARITY_SCENARIO=lanes-empty onboard
+#### rc
+| 0
+#### out.n
+| rowt onboarding — a macOS split-router: chosen sites via a personal tunnel
+| (escape), corp intranet via the corp VPN (corp), everything else direct.
+| 
+| Setup checklist — each line shows the command; do the first [ ], then re-run 'rowt onboard':
+| 
+|   [ ] install rowt
+|         brew install tanghong123/tap/rowt   (or from the repo: ./install.sh)
+|   [✓] sing-box 1.13.14 ready (pinned)
+|         rowt fetch host   (re-fetch)
+|   [✓] 2 server(s) configured
+|         rowt server list   ·   add more: rowt server import --from <src> / rowt server add '<url>'
+|   [ ] start the router (keep your current VPN on; quit first only a client that holds rowt's port, e.g. Clash)
+|         rowt up host
+|         then quit the old VPN app and connect the corp VPN ('rowt reload' if no watcher)
+|   [✓] escape server selected (auto)
+|         rowt ping   (rank by latency)   ·   rowt use <tag>|best|auto
+|   [ ] install the auto-reload + recovery watcher
+|         rowt watch install
+|   [ ] add shell helpers + tab-completion
+|         rowt shell-init --install   (appends to ~/.zshrc; or add by hand: eval "$(rowt shell-init)")
+|   [ ] link the rowt agent skill (let an agent drive setup)
+|         rowt skill install
+|   [✓] corp auto-setup active (this network advertises corp.example)
+|         rowt corp suggest   ·   add extras: rowt corp add corp.example.com 10.0.0.0/8
+| 
+| → do the first unchecked [ ] above, then re-run 'rowt onboard'.
+| 
+| Choose what goes where (edit anytime; a lane 'add' reaches a running router live):
+|     rowt escape add google.com            tunnel a site
+|     rowt escape add geosite:google        …or a whole maintained service (all Google domains, all ccTLDs)
+|     rowt corp   add corp.example 10.0.0.0/8   into the corp VPN (domains AND CIDRs)
+|     rowt corp   suggest                   list this network's internal domains (on corp LAN / VPN up)
+|     rowt corp   sync                      mirror the corp VPN's DHCP domains + routed CIDRs into the corp lane
+|     rowt block  add ads.example           sinkhole (ad/telemetry); a big ad set is on by default
+|     rowt direct add npmjs.org             straight out even where a geosite set would take it (npm ships here)
+|     rowt hotspot add unitedwifi.com       a venue's captive portal: the OS reaches it WITHOUT the proxy, so its login page loads
+|     unlisted traffic → direct (physical NIC); private/overlay IPs → OS routing (unbound).  'rowt explain <domain|ip>' shows a destination's lane.
+| 
+| Everyday:
+|     rowt doctor            is anything AROUND rowt in the way? (other VPN apps, port 7890, a PAC, reachability)
+|     rowt status            is it working (state + reachability)?
+|     rowt speed <url>       is a lane FAST enough to use? (reachability can't see a stalled lane)
+|     rowt reload            re-apply after switching Wi-Fi / wired / corp VPN on-off
+|     rowt monitor           live TUI (--theme dark|light|auto)   ·   rowt proxy on | off    macOS system proxy
+|     rowt metrics           per-domain traffic history; the collector runs with the router   ·   rowt metrics top
+|     rowt config export     move the setup to another Mac — 'config import' merges it in (holds secrets — encrypt)
+|     rowt config export --to shadowrocket   the same lanes (and servers) for Shadowrocket on an iPhone
+|     rowt down              stop everything
+| 
+| If a command misbehaves since 3.9.0, when rowt-rs (the Rust CLI) became what runs:
+|     ROWT_IMPL=bash rowt <command>        the same command in the shell version
+|     ROWT_IMPL=bash rowt watch refresh    the watchdog too (remembered; ROWT_IMPL=rust moves it back)
+| 
+| More: rowt <command> --help   (per-command detail, version-current)
+|       <REPO>/README.md   (full user guide)
+|       <REPO>/DESIGN.md   (how the routing works)
+| Config lives in: <RUN>/home/rowt
+#### trace.n
+| scutil --dns
+#### audit.n
+#### fsstate.n
+| 641795522 644  ./block-domains.txt
+| 422051555 644  ./corp-domains.txt
+| 197942954 644  ./direct-domains.txt
+| 3414156808 644  ./escape-domains.txt
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+| 4294967295 644  ./subs.txt

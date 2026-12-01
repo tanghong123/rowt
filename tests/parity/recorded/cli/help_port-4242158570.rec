@@ -1,0 +1,84 @@
+#### case
+| help port
+#### rc
+| 0
+#### out.n
+| rowt port add <N> <name> [--final escape|direct|corp] | rm <name> | list — named extra ports.
+| 
+| One rowt can serve clients that want different default postures: the Mac's own
+| apps on main (127.0.0.1:7890, the system proxy port), a VM, a container or a
+| single app on a port of its own. Every port runs the SAME rules — block, corp
+| and escape names, geosite sets, corp and private IP ranges, first match wins —
+| and differs only in where traffic NO rule matched goes:
+|   --final escape   through the tunnel, the destination NAME handed to the far
+|                    end: nothing is looked up on this Mac (direct in local mode,
+|                    where there is no tunnel)
+|   --final direct   out the physical NIC, after the same local lookup main does
+|   --final corp     into the corp VPN
+| Without --final the port gets main's catch-all as it is now (direct),
+| stored on the row: a later ROWT_FINAL does not move it, and a later 'port add'
+| of the same name must name the same catch-all or it is refused.
+| 
+|   port add 7892 guest --final escape   a port for VMs: the tunnel unless a rule says otherwise
+|   port rm guest                        remove it
+|   port list                            every port, main first, and whether the router serves it
+| Adding the same row again writes nothing and exits 0 (it still brings the
+| router onto the port if that is missing), and removing a name that is not
+| there exits 0 too, so a setup script can run both on every apply; the same
+| name with another port or catch-all is refused. 'port list' prints the stored
+| catch-all word — an escape port reads "escape (direct in local mode)" there —
+| so a script can grep for "unmatched -> escape". A port something else holds,
+| even an owner lsof cannot show, is refused before anything is written: sing-box
+| itself is asked to bind it for a moment.
+| 
+| A name is 1-32 of a-z, 0-9 and '-'; 'main' and the lane names are taken. The
+| port must be free and not one of rowt's own (7890/7891/9090/9091). Named
+| ports listen on 127.0.0.1 only; a VM reaches one through its host-side forward.
+| The table is ports.tsv next to state — per machine, like the mode and the
+| selected server; not carried by 'config export' — and 'render', the watchdog's
+| re-renders and 'router up' all keep it. add/rm re-render and, when the router
+| is running, reload it in place (SIGHUP: same process, no proxy change, the port
+| is up when the command returns; open connections on every port are reset). Run
+| as yourself, like 'use' — no sudo. 'status' lists named ports; 'explain' names
+| one only where it would answer differently from main.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

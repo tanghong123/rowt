@@ -1,0 +1,186 @@
+#### case
+| PARITY_UNORDERED=1 PARITY_SCENARIO=ping-samples ping
+#### rc
+| 0
+#### out.n
+|   gamma                120 ms
+|   alpha                200 ms
+| * beta                 300 ms
+|   delta                no answer in 8s
+|   epsilon              unreachable
+|   zeta                 unreachable
+|   * = active. 'no answer in 8s' = all 3 tries ran out of time: down, or a slow link (ROWT_PING_TIMEOUT=20 rowt ping waits longer).
+|   'unreachable' = at least one try failed outright (the server refused, or can't reach the test URL).
+#### trace.n
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/alpha/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/alpha/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/alpha/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/beta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/beta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/beta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/delta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/delta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/delta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/epsilon/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/epsilon/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/epsilon/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/gamma/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/gamma/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/gamma/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/zeta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/zeta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/zeta/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 678179415 600  ./latency.tsv
+| 2419334425 600  ./manual.json
+| 2419334425 644  ./servers.json
+| 2049578733 644  ./state
+#### files/latency.tsv
+| # rowt latency table: tag, median ms (empty = no answer), samples answered, UTC time
+| alpha	200	3	<TS>
+| beta	300	2	<TS>
+| delta		0	<TS>
+| epsilon		0	<TS>
+| gamma	120	1	<TS>
+| zeta		0	<TS>
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "gamma",
+|     "server": "203.0.113.12",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000003",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "delta",
+|     "server": "203.0.113.13",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000004",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "epsilon",
+|     "server": "203.0.113.14",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000005",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "zeta",
+|     "server": "203.0.113.15",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000006",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   }
+| ]

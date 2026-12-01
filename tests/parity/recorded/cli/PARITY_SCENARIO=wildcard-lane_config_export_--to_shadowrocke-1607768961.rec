@@ -1,0 +1,88 @@
+#### case
+| PARITY_SCENARIO=wildcard-lane config export --to shadowrocket --routes-only -
+#### rc
+| 0
+#### out.n
+| # Shadowrocket config written by rowt <VER> ('rowt config export --to shadowrocket'), <TS>.
+| # Routing rules only: PROXY is whichever server is selected in Shadowrocket (no server is in this file).
+| #   escape -> PROXY   block -> REJECT   corp, direct, hotspot -> DIRECT   everything else -> FINAL,DIRECT
+| # The order follows rowt's precedence (the first matching rule wins). Regenerate rather than edit.
+| 
+| [General]
+| bypass-system = true
+| skip-proxy = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, *.local, captive.apple.com, connectivitycheck.gstatic.com, detectportal.firefox.com, www.msftconnecttest.com, *.lounge.example, *.portal.example, *.venue.example, portal.example
+| tun-excluded-routes = 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 255.255.255.255/32
+| dns-server = system
+| ipv6 = true
+| 
+| [Rule]
+| # hotspot lane: reached without the proxy
+| DOMAIN-WILDCARD,*.venue.example,DIRECT
+| DOMAIN-WILDCARD,*.lounge.example,DIRECT
+| DOMAIN-SUFFIX,portal.example,DIRECT
+| # exact hosts (--domain)
+| DOMAIN,*.exact.example,REJECT
+| DOMAIN,mirror.sub.example.net,DIRECT
+| # hand-listed suffixes, most specific first
+| DOMAIN-WILDCARD,*.ads.wild.example,REJECT
+| DOMAIN-SUFFIX,in.over.example,DIRECT
+| DOMAIN-SUFFIX,dl.example.com,DIRECT
+| DOMAIN-WILDCARD,*.over.example,PROXY
+| DOMAIN-WILDCARD,*.wild.example,PROXY
+| DOMAIN-WILDCARD,*.corp.example,DIRECT
+| DOMAIN-WILDCARD,*.dot.example,PROXY
+| DOMAIN-SUFFIX,direct.example,DIRECT
+| DOMAIN-SUFFIX,example.com,PROXY
+| # corp and private ranges
+| IP-CIDR,198.51.100.0/24,DIRECT,no-resolve
+| IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+| IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+| IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+| IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+| IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+| FINAL,DIRECT
+| 
+| [Host]
+| localhost = 127.0.0.1
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 366710902 644  ./block-domains.txt
+| 3383336375 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 1018797228 644  ./escape-domains.txt
+| 2850012365 644  ./hotspot-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

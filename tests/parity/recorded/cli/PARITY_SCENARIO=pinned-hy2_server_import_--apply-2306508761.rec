@@ -1,0 +1,201 @@
+#### case
+| PARITY_SCENARIO=pinned-hy2 server import --apply
+#### rc
+| 0
+#### out.n
+|   plain                vless   203.0.113.30:443
+|   already              hysteria2 203.0.113.31:443
+|   handpin              hysteria2 203.0.113.32:443
+|   hy2-pinned           hysteria2 203.0.113.9:443
+|   epsilon              vless   203.0.113.40:443
+|   stored (secret) at: <RUN>/home/rowt/servers.json
+#### trace.n
+| openssl s_client -help
+| openssl s_client -quic -alpn h3 -servername hy2.example -showcerts -connect 203.0.113.9:443
+| openssl s_client -quic -alpn h3 -servername hy2.example -showcerts -connect 203.0.113.9:443
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN server import --apply
+| by=perl(no-tty) v<VER>  END   server import --apply rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 918271665 644  ./escape-domains.txt
+| 765877232 644  ./import-review.json
+| 470793663 600  ./manual-sources.tsv
+| 3052367389 600  ./manual.json
+| 3052367389 600  ./servers.json
+| 2049578733 644  ./state
+| 4294967295 600  ./subs.txt
+#### files/escape-domains.txt
+| # Synthetic parity fixture — never real destinations.
+| # Shapes here exist to exercise the parser, not to route anything:
+| # a bare suffix, a deeper suffix, leading/trailing space, a geosite meta line,
+| # a duplicate, and a blank line.
+| example.com
+| sub.example.net
+|    spaced.example.org
+| geosite:google
+| 
+| # --- imported ---
+#### files/manual-sources.tsv
+| # rowt: which import brought each manual server in, for 'server import --replace' (source, tag, type:server:port)
+| clash-verge	epsilon	vless:203.0.113.40:443
+| shadowrocket	hy2-pinned	hysteria2:203.0.113.9:443
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "plain",
+|     "server": "203.0.113.30",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000030",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "plain.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "already",
+|     "server": "203.0.113.31",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "already.example",
+|       "insecure": true,
+|       "alpn": [
+|         "h3"
+|       ],
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "handpin",
+|     "server": "203.0.113.32",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "handpin.example",
+|       "insecure": true
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "hy2-pinned",
+|     "server": "203.0.113.9",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "hy2.example",
+|       "insecure": true,
+|       "alpn": [
+|         "h3"
+|       ],
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "epsilon",
+|     "server": "203.0.113.40",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000005",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "epsilon.example"
+|     }
+|   }
+| ]
+#### files/servers.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "plain",
+|     "server": "203.0.113.30",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000030",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "plain.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "already",
+|     "server": "203.0.113.31",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "already.example",
+|       "insecure": true,
+|       "alpn": [
+|         "h3"
+|       ],
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "handpin",
+|     "server": "203.0.113.32",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "handpin.example",
+|       "insecure": true
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "hy2-pinned",
+|     "server": "203.0.113.9",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "hy2.example",
+|       "insecure": true,
+|       "alpn": [
+|         "h3"
+|       ],
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "epsilon",
+|     "server": "203.0.113.40",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000005",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "epsilon.example"
+|     }
+|   }
+| ]
+#### files/subs.txt

@@ -1,0 +1,1226 @@
+#### PARITY_SCENARIO=boundary-lane-2220887780/verdicts.tsv
+| z.example	ESCAPE	longest-match escape-domains suffix 'z.example'
+| sub.z.example	ESCAPE	longest-match escape-domains suffix 'z.example'
+| deep.sub.z.example	ESCAPE	longest-match escape-domains suffix 'z.example'
+| xz.example	ESCAPE	longest-match escape-domains suffix 'example'
+| z.example.example	ESCAPE	longest-match escape-domains suffix 'example'
+| z.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| d.example	ESCAPE	longest-match escape-domains suffix 'example'
+| sub.d.example	ESCAPE	longest-match escape-domains suffix '.d.example'
+| deep.sub.d.example	ESCAPE	longest-match escape-domains suffix '.d.example'
+| xd.example	ESCAPE	longest-match escape-domains suffix 'example'
+| d.example.example	ESCAPE	longest-match escape-domains suffix 'example'
+| example	ESCAPE	longest-match escape-domains suffix 'example'
+| sub.example	ESCAPE	longest-match escape-domains suffix 'example'
+| deep.sub.example	ESCAPE	longest-match escape-domains suffix 'example'
+| xexample	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	ESCAPE	longest-match escape-domains suffix 'example'
+| exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| examplex.example	ESCAPE	longest-match escape-domains suffix 'example'
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	ESCAPE	longest-match escape-domains suffix 'example'
+| corp.example.example	ESCAPE	longest-match escape-domains suffix 'example'
+| corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	ESCAPE	longest-match escape-domains suffix 'example'
+| intranet.corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.example	ESCAPE	longest-match escape-domains suffix 'example'
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| 10.98.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	ESCAPE	longest-match escape-domains suffix 'example'
+| ads.example.example	ESCAPE	longest-match escape-domains suffix 'example'
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net.example	ESCAPE	longest-match escape-domains suffix 'example'
+| tracker.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example	ESCAPE	longest-match escape-domains suffix 'example'
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	ESCAPE	longest-match escape-domains suffix 'example'
+| direct.example.example	ESCAPE	longest-match escape-domains suffix 'example'
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com.example	ESCAPE	longest-match escape-domains suffix 'example'
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	ESCAPE	longest-match escape-domains suffix 'example'
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	ESCAPE	longest-match escape-domains suffix 'example'
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	ESCAPE	longest-match escape-domains suffix 'example'
+#### PARITY_SCENARIO=corp-sync-shadowed-2141312379/verdicts.tsv
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| shadow.example	ESCAPE	longest-match escape-domains suffix 'shadow.example'
+| sub.shadow.example	ESCAPE	longest-match escape-domains suffix 'shadow.example'
+| deep.sub.shadow.example	ESCAPE	longest-match escape-domains suffix 'shadow.example'
+| xshadow.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| shadow.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| shadow.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| hq.shadow.example	CORP	longest-match corp-domains suffix 'hq.shadow.example'
+| sub.hq.shadow.example	CORP	longest-match corp-domains suffix 'hq.shadow.example'
+| deep.sub.hq.shadow.example	CORP	longest-match corp-domains suffix 'hq.shadow.example'
+| xhq.shadow.example	ESCAPE	longest-match escape-domains suffix 'shadow.example'
+| hq.shadow.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| hq.shadow.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| hq.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| synced.corp.example	CORP	longest-match corp-domains suffix 'synced.corp.example'
+| sub.synced.corp.example	CORP	longest-match corp-domains suffix 'synced.corp.example'
+| deep.sub.synced.corp.example	CORP	longest-match corp-domains suffix 'synced.corp.example'
+| xsynced.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| synced.corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| synced.corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| synced.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dot.synced.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.dot.synced.example	CORP	longest-match corp-domains suffix '.dot.synced.example'
+| deep.sub.dot.synced.example	CORP	longest-match corp-domains suffix '.dot.synced.example'
+| xdot.synced.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dot.synced.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.112.255	DIRECT	no corp CIDR matched; final route = direct
+| 203.0.113.0	CORP	corp CIDR '203.0.113.0/24'
+| 203.0.113.1	CORP	corp CIDR '203.0.113.0/24'
+| 203.0.113.254	CORP	corp CIDR '203.0.113.0/24'
+| 203.0.113.255	CORP	corp CIDR '203.0.113.0/24'
+| 203.0.114.0	DIRECT	no corp CIDR matched; final route = direct
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	CORP	corp CIDR '203.0.113.0/24'
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### PARITY_SCENARIO=render-geosites-3898234249/verdicts.tsv
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| 10.98.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### PARITY_SCENARIO=render-local-2497546357/verdicts.tsv
+| example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| sub.example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| deep.sub.example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net	DIRECT	longest-match escape-domains suffix 'sub.example.net' — local mode: the escape lane routes direct
+| sub.sub.example.net	DIRECT	longest-match escape-domains suffix 'sub.example.net' — local mode: the escape lane routes direct
+| deep.sub.sub.example.net	DIRECT	longest-match escape-domains suffix 'sub.example.net' — local mode: the escape lane routes direct
+| xsub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org	DIRECT	longest-match escape-domains suffix 'spaced.example.org' — local mode: the escape lane routes direct
+| sub.spaced.example.org	DIRECT	longest-match escape-domains suffix 'spaced.example.org' — local mode: the escape lane routes direct
+| deep.sub.spaced.example.org	DIRECT	longest-match escape-domains suffix 'spaced.example.org' — local mode: the escape lane routes direct
+| xspaced.example.org	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.or	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| 10.98.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	DIRECT	longest-match escape-domains suffix 'sub.example.net' — local mode: the escape lane routes direct
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### PARITY_SCENARIO=render-local-precedence-3579339887/verdicts.tsv
+| api.foo.com	DIRECT	longest-match escape-domains suffix 'api.foo.com' — local mode: the escape lane routes direct
+| sub.api.foo.com	DIRECT	longest-match escape-domains suffix 'api.foo.com' — local mode: the escape lane routes direct
+| deep.sub.api.foo.com	DIRECT	longest-match escape-domains suffix 'api.foo.com' — local mode: the escape lane routes direct
+| xapi.foo.com	BLOCK	longest-match block-domains suffix 'foo.com'
+| api.foo.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| api.foo.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| api.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| sub.example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| deep.sub.example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| 10.98.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| foo.com	BLOCK	longest-match block-domains suffix 'foo.com'
+| sub.foo.com	BLOCK	longest-match block-domains suffix 'foo.com'
+| deep.sub.foo.com	BLOCK	longest-match block-domains suffix 'foo.com'
+| xfoo.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| foo.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| foo.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| foo.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	DIRECT	longest-match escape-domains suffix 'example.com' — local mode: the escape lane routes direct
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### PARITY_SCENARIO=render-no-corp-3498713873/verdicts.tsv
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| deep.sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| xsub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| deep.sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| xspaced.example.org	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.or	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### PARITY_SCENARIO=render-unicode-679160573/verdicts.tsv
+| 例え.example	ESCAPE	longest-match escape-domains suffix '例え.example'
+| sub.例え.example	ESCAPE	longest-match escape-domains suffix '例え.example'
+| deep.sub.例え.example	ESCAPE	longest-match escape-domains suffix '例え.example'
+| x例え.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 例え.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 例え.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| aaa.com	ESCAPE	longest-match escape-domains suffix 'aaa.com'
+| sub.aaa.com	ESCAPE	longest-match escape-domains suffix 'aaa.com'
+| deep.sub.aaa.com	ESCAPE	longest-match escape-domains suffix 'aaa.com'
+| xaaa.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| aaa.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| aaa.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| aaa.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| api.foo.com	ESCAPE	longest-match escape-domains suffix 'api.foo.com'
+| sub.api.foo.com	ESCAPE	longest-match escape-domains suffix 'api.foo.com'
+| deep.sub.api.foo.com	ESCAPE	longest-match escape-domains suffix 'api.foo.com'
+| xapi.foo.com	CORP	longest-match corp-domains suffix 'foo.com'
+| api.foo.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| api.foo.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| api.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| xn--r8jz45g.example	ESCAPE	longest-match escape-domains suffix 'xn--r8jz45g.example'
+| sub.xn--r8jz45g.example	ESCAPE	longest-match escape-domains suffix 'xn--r8jz45g.example'
+| deep.sub.xn--r8jz45g.example	ESCAPE	longest-match escape-domains suffix 'xn--r8jz45g.example'
+| xxn--r8jz45g.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| xn--r8jz45g.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| xn--r8jz45g.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| bbb.com	CORP	longest-match corp-domains suffix 'bbb.com'
+| sub.bbb.com	CORP	longest-match corp-domains suffix 'bbb.com'
+| deep.sub.bbb.com	CORP	longest-match corp-domains suffix 'bbb.com'
+| xbbb.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| bbb.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| bbb.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| bbb.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| foo.com	CORP	longest-match corp-domains suffix 'foo.com'
+| sub.foo.com	CORP	longest-match corp-domains suffix 'foo.com'
+| deep.sub.foo.com	CORP	longest-match corp-domains suffix 'foo.com'
+| xfoo.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| foo.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| foo.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| foo.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| ccc.com	BLOCK	longest-match block-domains suffix 'ccc.com'
+| sub.ccc.com	BLOCK	longest-match block-domains suffix 'ccc.com'
+| deep.sub.ccc.com	BLOCK	longest-match block-domains suffix 'ccc.com'
+| xccc.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ccc.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ccc.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ccc.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### PARITY_SCENARIO=wildcard-lane-3222149958/verdicts.tsv
+| wild.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.wild.example	ESCAPE	longest-match escape-domains suffix '.wild.example'
+| deep.sub.wild.example	ESCAPE	longest-match escape-domains suffix '.wild.example'
+| xwild.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| wild.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dot.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.dot.example	ESCAPE	longest-match escape-domains suffix '.dot.example'
+| deep.sub.dot.example	ESCAPE	longest-match escape-domains suffix '.dot.example'
+| xdot.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dot.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| over.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.over.example	ESCAPE	longest-match escape-domains suffix '.over.example'
+| deep.sub.over.example	ESCAPE	longest-match escape-domains suffix '.over.example'
+| xover.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| over.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.corp.example	CORP	longest-match corp-domains suffix '.corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix '.corp.example'
+| xcorp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| in.over.example	CORP	longest-match corp-domains suffix 'in.over.example'
+| sub.in.over.example	CORP	longest-match corp-domains suffix 'in.over.example'
+| deep.sub.in.over.example	CORP	longest-match corp-domains suffix 'in.over.example'
+| xin.over.example	ESCAPE	longest-match escape-domains suffix '.over.example'
+| in.over.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| in.over.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| in.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| ads.wild.example	ESCAPE	longest-match escape-domains suffix '.wild.example'
+| sub.ads.wild.example	BLOCK	longest-match block-domains suffix '.ads.wild.example'
+| deep.sub.ads.wild.example	BLOCK	longest-match block-domains suffix '.ads.wild.example'
+| xads.wild.example	ESCAPE	longest-match escape-domains suffix '.wild.example'
+| ads.wild.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| *.exact.example	BLOCK	exact block-domains match '*.exact.example'
+| sub.*.exact.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### ROWT_FINAL=block-3574346464/verdicts.tsv
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	BLOCK	no block/corp/escape/direct rule; final route = block
+| example.com.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| example.co	BLOCK	no block/corp/escape/direct rule; final route = block
+| example.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| deep.sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| xsub.example.net	BLOCK	no block/corp/escape/direct rule; final route = block
+| sub.example.net.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| sub.example.ne	BLOCK	no block/corp/escape/direct rule; final route = block
+| sub.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| deep.sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| xspaced.example.org	BLOCK	no block/corp/escape/direct rule; final route = block
+| spaced.example.org.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| spaced.example.or	BLOCK	no block/corp/escape/direct rule; final route = block
+| spaced.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| corp.example.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| corp.exampl	BLOCK	no block/corp/escape/direct rule; final route = block
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| intranet.corp.exampl	BLOCK	no block/corp/escape/direct rule; final route = block
+| intranet.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| 198.51.99.255	BLOCK	no corp CIDR matched; final route = block
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	BLOCK	no corp CIDR matched; final route = block
+| 10.98.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| ads.example.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| ads.exampl	BLOCK	no block/corp/escape/direct rule; final route = block
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	BLOCK	no block/corp/escape/direct rule; final route = block
+| tracker.example.net.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| tracker.example.ne	BLOCK	no block/corp/escape/direct rule; final route = block
+| tracker.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| direct.example.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| direct.exampl	BLOCK	no block/corp/escape/direct rule; final route = block
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| dl.example.co	BLOCK	no block/corp/escape/direct rule; final route = block
+| dl.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| 9.255.255.255	BLOCK	no corp CIDR matched; final route = block
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	BLOCK	no corp CIDR matched; final route = block
+| 172.15.255.255	BLOCK	no corp CIDR matched; final route = block
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	BLOCK	no corp CIDR matched; final route = block
+| 192.167.255.255	BLOCK	no corp CIDR matched; final route = block
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	BLOCK	no corp CIDR matched; final route = block
+| 100.63.255.255	BLOCK	no corp CIDR matched; final route = block
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	BLOCK	no corp CIDR matched; final route = block
+| 169.253.255.255	BLOCK	no corp CIDR matched; final route = block
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	BLOCK	no corp CIDR matched; final route = block
+| unlisted.example	BLOCK	no block/corp/escape/direct rule; final route = block
+| 203.0.113.7	BLOCK	no corp CIDR matched; final route = block
+| xn--80ak6aa92e.example	BLOCK	no block/corp/escape/direct rule; final route = block
+#### ROWT_FINAL=escape-526324928/verdicts.tsv
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| example.com.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| example.co	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| example.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| deep.sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| xsub.example.net	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| sub.example.net.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| sub.example.ne	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| sub.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| deep.sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| xspaced.example.org	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| spaced.example.org.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| spaced.example.or	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| spaced.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| corp.example.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| corp.exampl	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| intranet.corp.exampl	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| intranet.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| 198.51.99.255	ESCAPE	no corp CIDR matched; final route = escape
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	ESCAPE	no corp CIDR matched; final route = escape
+| 10.98.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| ads.example.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| ads.exampl	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| tracker.example.net.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| tracker.example.ne	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| tracker.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| direct.example.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| direct.exampl	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| dl.example.co	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| dl.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| 9.255.255.255	ESCAPE	no corp CIDR matched; final route = escape
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	ESCAPE	no corp CIDR matched; final route = escape
+| 172.15.255.255	ESCAPE	no corp CIDR matched; final route = escape
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	ESCAPE	no corp CIDR matched; final route = escape
+| 192.167.255.255	ESCAPE	no corp CIDR matched; final route = escape
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	ESCAPE	no corp CIDR matched; final route = escape
+| 100.63.255.255	ESCAPE	no corp CIDR matched; final route = escape
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	ESCAPE	no corp CIDR matched; final route = escape
+| 169.253.255.255	ESCAPE	no corp CIDR matched; final route = escape
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	ESCAPE	no corp CIDR matched; final route = escape
+| unlisted.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+| 203.0.113.7	ESCAPE	no corp CIDR matched; final route = escape
+| xn--80ak6aa92e.example	ESCAPE	no block/corp/escape/direct rule; final route = escape
+#### ROWT_PRIVATE_DEFAULT=direct-3737673289/verdicts.tsv
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| deep.sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| xsub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| deep.sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| xspaced.example.org	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.or	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| 10.98.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	DIRECT	no corp CIDR matched; final route = direct
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.1	DIRECT	no corp CIDR matched; final route = direct
+| 10.255.255.254	DIRECT	no corp CIDR matched; final route = direct
+| 10.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.1	DIRECT	no corp CIDR matched; final route = direct
+| 172.31.255.254	DIRECT	no corp CIDR matched; final route = direct
+| 172.31.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.1	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.255.254	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.1	DIRECT	no corp CIDR matched; final route = direct
+| 100.127.255.254	DIRECT	no corp CIDR matched; final route = direct
+| 100.127.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.1	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.255.254	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+#### defaults-3234254660/verdicts.tsv
+| example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| deep.sub.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| xexample.com	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| deep.sub.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| xsub.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| sub.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| deep.sub.spaced.example.org	ESCAPE	longest-match escape-domains suffix 'spaced.example.org'
+| xspaced.example.org	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.org.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example.or	DIRECT	no block/corp/escape/direct rule; final route = direct
+| spaced.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| deep.sub.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| xcorp.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| deep.sub.intranet.corp.example	CORP	longest-match corp-domains suffix 'intranet.corp.example'
+| xintranet.corp.example	CORP	longest-match corp-domains suffix 'corp.example'
+| intranet.corp.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.corp.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| intranet.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 198.51.99.255	DIRECT	no corp CIDR matched; final route = direct
+| 198.51.100.0	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.1	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.254	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.100.255	CORP	corp CIDR '198.51.100.0/24'
+| 198.51.101.0	DIRECT	no corp CIDR matched; final route = direct
+| 10.98.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.99.0.0	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.0.1	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.254	CORP	corp CIDR '10.99.0.0/16'
+| 10.99.255.255	CORP	corp CIDR '10.99.0.0/16'
+| 10.100.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| deep.sub.ads.example	BLOCK	longest-match block-domains suffix 'ads.example'
+| xads.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| ads.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| deep.sub.tracker.example.net	BLOCK	longest-match block-domains suffix 'tracker.example.net'
+| xtracker.example.net	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.net.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example.ne	DIRECT	no block/corp/escape/direct rule; final route = direct
+| tracker.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| deep.sub.direct.example	DIRECT	longest-match direct-domains suffix 'direct.example'
+| xdirect.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.example.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| direct.exampl	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| deep.sub.dl.example.com	DIRECT	longest-match direct-domains suffix 'dl.example.com'
+| xdl.example.com	ESCAPE	longest-match escape-domains suffix 'example.com'
+| dl.example.com.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example.co	DIRECT	no block/corp/escape/direct rule; final route = direct
+| dl.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| mirror.sub.example.net	DIRECT	exact direct-domains match 'mirror.sub.example.net'
+| sub.mirror.sub.example.net	ESCAPE	longest-match escape-domains suffix 'sub.example.net'
+| 9.255.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 10.0.0.0	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.0.0.1	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.254	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 10.255.255.255	CORP	private/overlay range '10.0.0.0/8' — defaults to unbound (OS routing)
+| 11.0.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 172.15.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 172.16.0.0	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.16.0.1	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.254	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.31.255.255	CORP	private/overlay range '172.16.0.0/12' — defaults to unbound (OS routing)
+| 172.32.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 192.167.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 192.168.0.0	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.0.1	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.254	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.168.255.255	CORP	private/overlay range '192.168.0.0/16' — defaults to unbound (OS routing)
+| 192.169.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 100.63.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 100.64.0.0	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.64.0.1	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.254	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.127.255.255	CORP	private/overlay range '100.64.0.0/10' — defaults to unbound (OS routing)
+| 100.128.0.0	DIRECT	no corp CIDR matched; final route = direct
+| 169.253.255.255	DIRECT	no corp CIDR matched; final route = direct
+| 169.254.0.0	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.0.1	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.254	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.254.255.255	CORP	private/overlay range '169.254.0.0/16' — defaults to unbound (OS routing)
+| 169.255.0.0	DIRECT	no corp CIDR matched; final route = direct
+| unlisted.example	DIRECT	no block/corp/escape/direct rule; final route = direct
+| 203.0.113.7	DIRECT	no corp CIDR matched; final route = direct
+| xn--80ak6aa92e.example	DIRECT	no block/corp/escape/direct rule; final route = direct

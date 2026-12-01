@@ -1,0 +1,64 @@
+#### case
+| PARITY_SCENARIO=watch-proxy-repoint ROWT_PARITY_SUDO=no-tty proxy on
+#### rc
+| 1
+#### out.n
+#### trace.n
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| sudo networksetup -setsocksfirewallproxy Wi-Fi 127.0.0.1 7890
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN proxy on
+| by=perl(no-tty) v<VER>  ABORT proxy on: setting the system proxy needs an admin password, and this shell has no terminal to ask for one — run 'rowt proxy on' in your own terminal, or install the passwordless rule once, also there: 'rowt watch install'
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 1183120805 600  ./state
+| 4128028589 644  ./watch.net
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]
+#### files/state
+| mode=host
+| selected=auto
+| intent=up
+| boot=1700000000
+| clash_secret=PARITYFIXTURESECRET00000
+| proxy_intent=on

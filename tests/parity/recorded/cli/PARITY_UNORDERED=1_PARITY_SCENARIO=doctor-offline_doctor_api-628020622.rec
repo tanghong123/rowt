@@ -1,0 +1,81 @@
+#### case
+| PARITY_UNORDERED=1 PARITY_SCENARIO=doctor-offline doctor api.example.com
+#### rc
+| 0
+#### out.n
+| rowt doctor (read-only) — <TS>
+| system   macOS <OS> <ARCH> · brew <RUN>/shims/brew · shell <SHELL>
+| rowt     <VER> at <REPO>/bin/rowt
+| ports    7890: free · 9090: free
+| apps     proxy clients: none · VPN clients: none · overlay: none
+| corp     no corp tunnel seen, so corp traffic follows the OS routing table (not a VPN health check) · VPN health: not judged by rowt (no corp-route verdict) — ask your VPN client
+| network  physical none · default route via none
+| proxy    system off · PAC off · this shell's proxy env: none
+| reach    over the NIC (rowt's direct lane): google - · github - · baidu - · api.example.com -
+|          default route, no proxy: api.example.com fail(0)
+| sudo     passwordless proxy writes: no
+| import   clients with servers to import: none · yq absent
+| 
+| FLAGS
+|   NO_PHYSICAL_NETWORK    no Wi-Fi or Ethernet interface is up
+|   NO_SUDO_RULE           setting the system proxy will ask for an admin password
+|   NO_IMPORT_SOURCE       no Shadowrocket / Clash Verge / V2Box / FlClash config found
+#### trace.n
+| brew --repository
+| curl -sS -o /dev/null -m 5 -w %\{http_code\} --noproxy \* https://api.example.com/
+| ifconfig
+| ifconfig
+| ifconfig -l
+| ifconfig utun0
+| ifconfig utun1
+| ipconfig getifaddr en0
+| netstat -rn -f inet
+| netstat -rn -f inet
+| networksetup -listallhardwareports
+| networksetup -listallhardwareports
+| route -n get default
+| route -n get default
+| scutil --nc list
+| scutil --proxy
+| sudo -n -l
+| sysctl -n sysctl.proc_translated
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

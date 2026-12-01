@@ -1,0 +1,51 @@
+#### case
+| PARITY_SCENARIO=pool-seeded server rm alpha nosuchtag
+#### rc
+| 0
+#### out.n
+|   removed manual server: alpha (203.0.113.10:443)
+|   gamma                anytls  203.0.113.12:8443
+|   stored (secret) at: <RUN>/home/rowt/servers.json
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN server rm alpha nosuchtag
+| by=perl(no-tty) v<VER>  END   server rm alpha nosuchtag rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1504231200 600  ./manual.json
+| 1504231200 600  ./servers.json
+| 2049578733 644  ./state
+| 460965686 644  ./subs.txt
+#### files/manual.json
+| [
+|   {
+|     "type": "anytls",
+|     "tag": "gamma",
+|     "server": "203.0.113.12",
+|     "server_port": 8443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "gamma.example",
+|       "insecure": false
+|     }
+|   }
+| ]
+#### files/servers.json
+| [
+|   {
+|     "type": "anytls",
+|     "tag": "gamma",
+|     "server": "203.0.113.12",
+|     "server_port": 8443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "gamma.example",
+|       "insecure": false
+|     }
+|   }
+| ]

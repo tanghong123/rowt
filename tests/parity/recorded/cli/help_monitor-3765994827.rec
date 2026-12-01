@@ -1,0 +1,122 @@
+#### case
+| help monitor
+#### rc
+| 1
+#### out.n
+| 
+| rowt — split traffic three ways from one local proxy (127.0.0.1:7890) while a
+| corporate VPN keeps the default route:
+|   escape  domains in escape-domains.txt  -> your personal tunnel (e.g. google)
+|   corp    domains/CIDRs in corp-domains.txt -> into the corp VPN (e.g. intranet)
+|   direct  everything else, and domains in -> straight out the physical NIC, bypassing
+|           direct-domains.txt                corp AND escape (e.g. baidu / China, npm)
+| 
+| Usage:  rowt <command> [args]      (rowt help, or no args, shows this)
+| Detail: rowt <command> --help      (or: rowt help <command>)
+| Legend: ● everyday   ◐ occasional   ○ advanced / power-user
+| 
+|  lifecycle
+|   ● rowt onboard                                    guided getting-started checklist (what to run next)
+|   ◐ rowt doctor [api-host]                          what's AROUND rowt: port owners, other VPN apps, a PAC, reachability, the admin rule (read-only)
+|   ● rowt up [host|vm|local] [--force]               set up & start (no arg = auto-detect the mode)
+|   ● rowt down                                       tear down: proxy off + stop sing-box + vm down
+|   ◐ rowt uninstall [--purge]                        reverse setup for a clean re-onboard (--purge wipes config)
+|   ◐ rowt skill <install|uninstall|status|recipe> [--store] link the rowt agent skill so an agent can drive setup
+|   ◐ rowt restart                                    bounce the tunnel in place (no re-render / proxy change)
+|   ● rowt reload                                     re-apply after a network switch (re-render + restart + proxy)
+|   ◐ rowt watch <install|uninstall|status|refresh>   auto-reload on net change; captive-portal handling; clears a stale proxy at login
+|   ● rowt status [--json] [--probe]                  state, config validity, the escape lane's health as last observed (--probe: fetch live; --json: one object, schema 1, for agents)
+|   ◐ rowt explain <domain|ip>                        explain a destination's lane (escape / corp / direct)
+|   ◐ rowt speed [url …]                            sustained throughput per lane, proxied vs bypassed (catches a lane that is reachable but too slow to use)
+|   ◐ rowt connections [lane|-w]                      live view: active connections + which lane each is on
+|   ◐ rowt monitor [--theme dark|light|auto]          read-only TUI: live connections, errors/blocked, server health
+|   ◐ rowt run <command> [args...]                    auto-pick a proxy env that reaches the net, then run the command
+|   ○ rowt report                                     full diagnostic report to a file (masked; shareable)
+|   ◐ rowt audit [-n N|all|path|clear]                who changed what, when (CLI + watchdog mutations, lane moves entry by entry)
+|   ◐ rowt metrics [status|top|path|query]            per-domain traffic history (bytes in/out over time)
+|   ◐ rowt config [list|export|import]                back up / move the whole setup to another machine; 'export --to shadowrocket' for an iPhone
+| 
+|  servers & selection
+|   ◐ rowt server <list|add|rm|clear|import|dump>     manage the server pool
+|   ◐ rowt sub <list|add|rm|update|clear|import|dump> manage subscriptions
+|   ● rowt use <tag> [--failover]|best|auto [--every D] pin a server (--failover: leave it when dead, back when it answers), or let rowt pick by median latency (best), or sing-box's urltest (auto, re-tested every D)
+|   ● rowt ping [tag]                                 parallel latency test through the tunnel, median of 3 samples each (fastest first)
+|   ○ rowt probe                                      detect which mode works (host vs vm) with corp VPN up
+| 
+|  routing lanes
+|   ● rowt escape <list|add|rm|import|clear|dump|errors> edit the escape lane (VPN tunnel)
+|   ◐ rowt corp <list|add|rm|import|clear|dump|errors|sync|suggest> edit the corp lane; 'sync' mirrors an overlay VPN's routes (corp/Tailscale) into it
+|   ◐ rowt block <list|add|rm|import|clear|dump|errors> block lane (ad/telemetry sinkhole); 'errors' = what got blocked
+|   ◐ rowt hotspot <list|add|rm|import|clear|dump>    captive-portal hosts the OS reaches WITHOUT the proxy, so a venue's login page loads while rowt is up
+|   ◐ rowt direct <errors|list|add|rm|import|clear|dump|log> names sent straight out ahead of the geosite sets (npm ships here); 'errors' = what failed direct (escape candidates)
+|   ◐ rowt port <add|rm|list>                         named extra ports: main's rules, each with its own catch-all, for the clients on it (a VM, a container, one app)
+| 
+|  proxy
+|   ◐ rowt proxy <status|check|on|off|env>            macOS system proxy + CLI env exports
+| 
+|  internals
+|   ○ rowt render                                     regenerate the sing-box configs from current state
+|   ◐ rowt fetch [host|vm]                            pre-download artifacts so 'up' works offline
+|   ○ rowt router <up|down|restart|status|log>        the local rule-router process
+|   ○ rowt vm <up|down|restart|status|log|delete>     the bridged Lima VM
+|   ○ rowt shell-init                                 shell integration to eval in your rc (local/remote proxy + share helpers + completion)
+|   ○ rowt completion <zsh|bash>                      print a tab-completion script (auto-loaded by shell-init)
+|   ○ rowt version                                    print the version
+| 
+| Notes:
+|   • 'server import' and 'sub import' both import from Shadowrocket (servers + subs).
+|   • Unlisted traffic goes to 'direct' (override with ROWT_FINAL=corp|direct).
+|   • 'use <tag>' (manual) never probes servers, so flaky/dead ones can't spin the CPU.
+|   • Modes: host = the tunnel bound to the physical NIC; vm = a bridged Lima VM runs it.
+|   • Shell helpers (from shell-init): rowt-proxy-on / rowt-proxy-off point this
+|     shell's CLI proxy env at local rowt; rowt-remote-on <remote-host> / -off point
+|     it at a reachable tailnet-shared rowt (short names expand through Tailscale);
+|     rowt-remote-system-on <remote-host> / -off apply the remote proxy to macOS;
+|     rowt-share-on / -off / -status manage that share.
+|   • Since 3.9.0 rowt answers through its Rust CLI, rowt-rs. ROWT_IMPL=bash in front of
+|     a command runs the shell version instead; 'ROWT_IMPL=bash rowt watch refresh' puts
+|     the watchdog on it too, and 'ROWT_IMPL=rust rowt watch refresh' moves it back.
+| 
+| Edit which domains escape:  <RUN>/home/rowt/escape-domains.txt
+| Env: ROWT_PORT (7890)  ROWT_CLASH_PORT (9090)  ROWT_IFACE (auto)  ROWT_DNS_DIRECT (223.5.5.5)  SINGBOX_VERSION (1.13.14)
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

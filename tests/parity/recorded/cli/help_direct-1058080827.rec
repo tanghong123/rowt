@@ -1,0 +1,79 @@
+#### case
+| help direct
+#### rc
+| 0
+#### out.n
+| rowt direct [list | add | rm | import | clear | dump | errors | log] — the direct lane.
+| 
+| 'direct' is where unlisted traffic goes, and it is also a hand lane: names sent
+| straight out even where a broader rule would take them elsewhere, above all a
+| geosite set on the escape lane. rowt's default escape list carries geosite:github,
+| which lists npm's domains; the shipped direct list (npmjs.org, npmjs.com,
+| npm.community) takes those back out, while github.com stays on escape.
+| 
+|   (no verb)            the same as 'errors'                          [default]
+|   list                 list the lane
+|   add <entry> [more]   add domain(s); each is pulled out of the other lanes
+|   rm <entry> [more]    remove entries
+|   --domain, --domain-suffix, --force   as on the other lanes ('rowt help escape')
+|   import <file>        batch-add one entry per line from a file (# comments ok)
+|   clear                remove every entry (keeps the file's comment header)
+|   dump [file]          print the lane (or write it to a file) for backup/versioning
+|   errors [5m|10m|1h|…|all]  domains that FAILED going direct in the window (default 10m)
+|   log                       live-tail the direct-lane error log
+| 
+| Entries rank with the other hand lists: the longest match wins across all four, so
+| 'registry.npmjs.org' in escape beats 'npmjs.org' here, and every hand list comes
+| before the geosite sets and the ad set. geosite: entries and addresses are declined:
+| a set is not sent direct wholesale, and an address goes direct already unless a
+| corp CIDR claims it. Edits reach a running router like any lane edit.
+| 
+| The diagnostics: sing-box logs a line per failed/refused connection with the
+| outbound it used, and the router captures those per lane. So after a web app
+| misbehaves on the default DIRECT policy, 'errors' tells you exactly which domains it
+| couldn't reach directly — your escape (or corp) candidates — without switching the
+| default. Categories: timeout/reset/refused ⇒ likely blocked (add to escape); dns ⇒
+| often a transient resolver blip. Typical use: reproduce the app, then
+| 'rowt direct errors 10m' and 'rowt escape add <domain>' the real ones. (For what's
+| succeeding right now, see 'rowt connections'.)
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

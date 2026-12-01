@@ -1,0 +1,1710 @@
+#### case0000/host.log
+| [31mERROR open connection to a.example.com:abc using outbound/vless[a]b]: [0m
+| some prefix open connection to but nothing after
+| [31mERROR router:lookup a.b_c-d.example: why with	tab[0m
+|    
+| INFO[0001] router started
+| INFO[0001] router started
+| 中文 log line
+|    
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:65535 using outbound/[]: connection refused
+#### case0000/lane-block.log
+| 2026-01-02 23:59:59	trailing.example.	
+#### case0000/tree
+| 371 ./host.log
+| 39 ./lane-block.log
+#### case0001/host.log
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:abc using outbound/block[vps-jp]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to : using outbound/http_2[vps-jp]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to example.com:0 using outbound/vless[]: rejected by rule
+| [31m2026-08-11 09:00:00 ERROR open connection to host with space:44a3 using outbound/vless[block]: connection refused[0m
+| [31m2026-01-02 23:59:59 ERROR open connection to 中文.example:443  using outbound/direct[direct]: rejected by rule[0m
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:443 using outbound/direct[escape]: context canceled
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example:
+| 2026-01-02 23:59:59 ERROR open connection to example.com:abc using outbound/shadowsocks[]: context canceled
+| [31mERROR open connection to trailing.example.: using outbound/direct[vps-jp]: [0m
+| 2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example:80 using outbound/[vps-jp]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:65535 using outbound/[sel[x]: reason with	tab
+| some prefix open connection to but nothing after
+| ERROR open connection to 中文.example:abc using outbound/direct[escape]: rejected by rule
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup 中文.example: 
+#### case0001/lane-escape.log
+| 2026-01-02 23:59:59	192.0.2.1	context canceled
+#### case0001/tree
+| 1373 ./host.log
+| 48 ./lane-escape.log
+#### case0002/host.log
+#### case0002/tree
+| 0 ./host.log
+#### case0003/host.log
+| ERROR open connection to host with space:0 using outbound/block[escape]: context canceled
+| INFO[0001] router started
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| ERROR open connection to example.com:443 using outbound/vless[corp]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:80 using outbound/block[sel[x]: reason with	tab
+| [31mERROR open connection to trailing.example.:abc using outbound/vless[auto]: dial tcp: lookup failed[0m
+| ERROR open connection to trailing.example.:44a3 using outbound/http_2[vps-jp]: 
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:443 using outbound/http_2[auto]: rejected by rule
+| [31m2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:80 using outbound/http_2[auto]: reason with	tab[0m
+| open connection to example.com using outbound/direct[escape]: no port
+| open connection to example.com using outbound/direct[escape]: no port
+| [31mERROR open connection to 中文.example:443 using outbound/shadowsocks[escape]: connection refused[0m
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup has space.example: why with	tab[0m
+| 2026-01-02 23:59:59 ERROR open connection to example.com:443 using outbound/shadowsocks[a]b]: context canceled
+#### case0003/lane-corp.log
+| 	example.com	reason with	tab
+#### case0003/lane-escape.log
+| 	host with space	context canceled
+| 2026-01-02 23:59:59	a:b.example	reason with	tab
+| 2026-08-11 09:00:00	192.0.2.1	rejected by rule
+| 2026-08-11 09:00:00	192.0.2.1	reason with	tab
+| 	中文.example	connection refused
+#### case0003/tree
+| 1289 ./host.log
+| 30 ./lane-corp.log
+| 215 ./lane-escape.log
+#### case0004/host.log
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:0 using outbound/shadowsocks[a]b]: reason with	tab
+#### case0004/tree
+| 108 ./host.log
+#### case0005/host.log
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup bad name: x router: lookup a.b_c-d.example: 
+| 2026-08-11 09:00:00 ERROR open connection to host with space:443  using outbound/[escape]: rejected by rule
+| ERROR open connection to 192.0.2.1:80 using outbound/[vps-jp]: connection refused
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:0 using outbound/block[a]b]: connection refused
+| 
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup has space.example: context deadline exceeded
+#### case0005/lane-direct.log
+| 2026-01-02 23:59:59	a.b_c-d.example	lookup a.b_c-d.example: 
+#### case0005/tree
+| 544 ./host.log
+| 61 ./lane-direct.log
+#### case0006/host.log
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:443 using outbound/shadowsocks[vps-jp]: reason with	tab
+| ERROR open connection to 中文.example:80 using outbound/[sel[x]: 
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup : 
+|    
+| ERROR router: lookup x:
+| ERROR open connection to a.example.com:abc using outbound/vless[corp]: 
+#### case0006/lane-escape.log
+| 2026-01-02 23:59:59	a.example.com	reason with	tab
+#### case0006/tree
+| 365 ./host.log
+| 50 ./lane-escape.log
+#### case0007/host.log
+| ERROR open connection to 中文.example: using outbound/vless[block]: dial tcp: lookup failed
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0007/lane-direct.log
+| 2026-01-02 23:59:59	x	lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0007/tree
+| 263 ./host.log
+| 76 ./lane-direct.log
+#### case0008/host.log
+| [31m2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443 using outbound/http_2[]: connection refused[0m
+| ERROR open connection to example.com: using outbound/http_2[corp]: dial tcp: lookup failed
+| [31m2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:443 using outbound/shadowsocks[corp]: dial tcp: lookup failed[0m
+| 2026-08-11 09:00:00 ERROR open connection to example.com: using outbound/shadowsocks[direct]: rejected by rule
+|    
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| ERROR open connection to a.example.com:44a3 using outbound/shadowsocks[]: rejected by rule
+| open connection to example.com using outbound/direct[escape]: no port
+| ERROR open connection to a:b.example:443  using outbound/http_2[sel[x]: 
+| INFO[0001] router started
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : context deadline exceeded
+| [31m2026-01-02 23:59:59 ERROR open connection to 中文.example:443 using outbound/[block]: connection refused[0m
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:0 using outbound/direct[vps-jp]: rejected by rule
+#### case0008/lane-corp.log
+| 2026-01-02 23:59:59	192.0.2.1	dial tcp: lookup failed
+#### case0008/lane-escape.log
+| 2026-01-02 23:59:59	trailing.example.	rejected by rule
+#### case0008/tree
+| 1090 ./host.log
+| 54 ./lane-corp.log
+| 55 ./lane-escape.log
+#### case0009/host.log
+| 中文 log line
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:44a3 using outbound/shadowsocks[escape]: 
+| 2026-01-02 23:59:59 ERROR open connection to host with space:44a3 using outbound/http_2[escape]: 
+| ERROR open connection to example.com:80 using outbound/vless[direct]: context canceled
+| INFO[0001] router started
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.:443 using outbound/[vps-jp]: rejected by rule[0m
+| 
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443 using outbound/block[a]b]: rejected by rule
+#### case0009/lane-block.log
+| 2026-01-02 23:59:59	trailing.example.	context canceled
+| 	example.com	
+#### case0009/lane-direct.log
+| 	example.com	context canceled
+#### case0009/tree
+| 558 ./host.log
+| 69 ./lane-block.log
+| 30 ./lane-direct.log
+#### case0010/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to a:b.example:80 using outbound/[direct]: context canceled[0m
+| [31mERROR open connection to host with space: using outbound/shadowsocks[sel[x]: rejected by rule[0m
+| ERROR open connection to a:b.example: using outbound/vless[sel[x]: reason with	tab
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup : why with	tab[0m
+| 2026-01-02 23:59:59 ERROR open connection to host with space:443 using outbound/vless[sel[x]: connection refused
+| ERROR router:lookup has space.example: context deadline exceeded
+| some prefix open connection to but nothing after
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example: 
+| [31m2026-01-02 23:59:59 ERROR open connection to a.example.com:80 using outbound/http_2[auto]: dial tcp: lookup failed[0m
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443  using outbound/block[escape]: connection refused
+| 2026-01-02 23:59:59 ERROR open connection to :abc using outbound/vless[escape]: 
+#### case0010/lane-block.log
+| 	host with space	connection refused
+#### case0010/lane-direct.log
+| 2026-08-11 09:00:00	corp-host.example	lookup corp-host.example: 
+#### case0010/lane-escape.log
+| 2026-01-02 23:59:59	host with space	connection refused
+| 2026-01-02 23:59:59	a.example.com	dial tcp: lookup failed
+#### case0010/tree
+| 1063 ./host.log
+| 36 ./lane-block.log
+| 65 ./lane-direct.log
+| 113 ./lane-escape.log
+#### case0011/host.log noeol
+| some prefix open connection to but nothing after
+#### case0011/tree
+| 48 ./host.log
+#### case0012/host.log
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup a.b_c-d.example:why with	tab
+| 2026-01-02 23:59:59 ERROR open connection to example.com:0 using outbound/[a]b]: 
+| INFO[0001] router started
+| INFO[0001] router started
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example:context deadline exceeded
+| open connection to example.com using outbound/direct[escape]: no port
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup : [0m
+| 
+#### case0012/tree
+| 473 ./host.log
+#### case0013/host.log
+| [31mERROR router: lookup bad name: x router: lookup has space.example: why with	tab[0m
+#### case0013/tree
+| 89 ./host.log
+#### case0014/host.log
+| ERROR open connection to trailing.example.:44a3 using outbound/http_2[corp]: context canceled
+|    
+| ERROR router: lookup corp-host.example: 
+| [31mERROR open connection to 中文.example:65535 using outbound/[vps-jp]: dial tcp: lookup failed[0m
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup : why with	tab
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example: using outbound/http_2[auto]: context canceled
+| [31m2026-01-02 23:59:59 ERROR open connection to a.example.com:44a3 using outbound/[block]: [0m
+#### case0014/lane-direct.log
+| 	corp-host.example	lookup corp-host.example: 
+#### case0014/tree
+| 592 ./host.log
+| 47 ./lane-direct.log
+#### case0015/host.log
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| some prefix open connection to but nothing after
+#### case0015/tree
+| 100 ./host.log
+#### case0016/host.log
+| 中文 log line
+| [31mERROR open connection to [2001:db8::1]:443  using outbound/block[direct]: context canceled[0m
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:443  using outbound/http_2[]: 
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:443  using outbound/vless[sel[x]: 
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup 中文.example: 
+| ERROR open connection to a.example.com:443  using outbound/[direct]: rejected by rule
+| [31m2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:443  using outbound/direct[a]b]: dial tcp: lookup failed[0m
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:44a3 using outbound/block[a]b]: 
+|    
+| some prefix open connection to but nothing after
+| some prefix open connection to but nothing after
+#### case0016/lane-block.log
+| 2026-08-11 09:00:00	192.0.2.1	rejected by rule
+| 2026-01-02 23:59:59	a.example.com	dial tcp: lookup failed
+#### case0016/tree
+| 787 ./host.log
+| 105 ./lane-block.log
+#### case0017/host.log noeol
+| ERROR open connection to [2001:db8::1]:abc using outbound/shadowsocks[corp]: 
+| 2026-08-11 09:00:00 ERROR open connection to [2001:db8::1]:44a3 using outbound/http_2[]: dial tcp: lookup failed
+| [31m2026-08-11 09:00:00 ERROR open connection to :80 using outbound/vless[vps-jp]: [0m
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:443 using outbound/shadowsocks[vps-jp]: 
+| 2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example:443  using outbound/vless[corp]: connection refused
+| [31m2026-01-02 23:59:59 ERROR open connection to trailing.example.: using outbound/[block]: rejected by rule[0m
+| 2026-01-02 23:59:59 ERROR open connection to example.com:65535 using outbound/http_2[escape]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : context deadline exceeded
+| ERROR open connection to 中文.example:abc using outbound/[]: reason with	tab
+| ERROR open connection to [2001:db8::1]:0 using outbound/direct[escape]: reason with	tab
+| [31mERROR router: lookup corp-host.example: [0m
+| [31m2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:44a3 using outbound/block[direct]: context canceled[0m
+#### case0017/lane-direct.log
+| 	corp-host.example	lookup corp-host.example: 
+#### case0017/lane-escape.log
+| 2026-01-02 23:59:59	中文.example	
+| 2026-01-02 23:59:59	example.com	dial tcp: lookup failed
+| 	[2001:db8::1]	reason with	tab
+#### case0017/tree
+| 1142 ./host.log
+| 46 ./lane-direct.log
+| 123 ./lane-escape.log
+#### case0018/host.log
+| [31m2026-01-02 23:59:59 ERROR open connection to a.example.com:65535 using outbound/http_2[auto]: connection refused[0m
+| [31mERROR router: lookup has space.example: context deadline exceeded[0m
+| [31m2026-08-11 09:00:00 ERROR open connection to 中文.example:44a3 using outbound/direct[]: connection refused[0m
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:443 using outbound/vless[corp]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to :443 using outbound/vless[]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to example.com:0 using outbound/direct[direct]: rejected by rule
+| ERROR open connection to host with space:65535 using outbound/block[]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443  using outbound/shadowsocks[]: context canceled
+| 2026-08-11 09:00:00 ERROR open connection to [2001:db8::1]:65535 using outbound/vless[auto]: 
+#### case0018/lane-block.log
+| 2026-01-02 23:59:59	中文.example	
+#### case0018/lane-corp.log
+| 2026-01-02 23:59:59	a:b.example	reason with	tab
+#### case0018/lane-direct.log
+| 2026-08-11 09:00:00	example.com	rejected by rule
+#### case0018/lane-escape.log
+| 2026-01-02 23:59:59	a.example.com	connection refused
+| 2026-08-11 09:00:00	[2001:db8::1]	
+#### case0018/tree
+| 918 ./host.log
+| 37 ./lane-block.log
+| 49 ./lane-corp.log
+| 50 ./lane-direct.log
+| 90 ./lane-escape.log
+#### case0019/host.log
+#### case0019/tree
+| 0 ./host.log
+#### case0020/host.log
+| ERROR open connection to [2001:db8::1]:44a3 using outbound/block[corp]: dial tcp: lookup failed
+| open connection to example.com using outbound/direct[escape]: no port
+| open connection to example.com:443 using outbound[escape]: no slash-type
+|    
+| open connection to example.com using outbound/direct[escape]: no port
+|    
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.: using outbound/vless[sel[x]: context canceled
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:44a3 using outbound/[]: reason with	tab
+| ERROR open connection to 中文.example:44a3 using outbound/direct[corp]: 
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup 中文.example:[0m
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:abc using outbound/direct[a]b]: 
+| INFO[0001] router started
+| open connection to example.com:443 using outbound[escape]: no slash-type
+#### case0020/tree
+| 944 ./host.log
+#### case0021/host.log
+| [31m2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:0 using outbound/http_2[direct]: connection refused[0m
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup :(exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0021/lane-direct.log
+| 2026-01-02 23:59:59	[2001:db8::1]	connection refused
+#### case0021/tree
+| 219 ./host.log
+| 54 ./lane-direct.log
+#### case0022/host.log noeol
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup a.b_c-d.example:context deadline exceeded
+#### case0022/tree
+| 93 ./host.log
+#### case0023/host.log
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup :(exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| ERROR open connection to a.example.com:443  using outbound/vless[sel[x]: connection refused
+| [31m2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:65535 using outbound/http_2[corp]: connection refused[0m
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup a.b_c-d.example: context deadline exceeded
+|    
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+#### case0023/lane-block.log
+| 2026-08-11 09:00:00	xn--fiq228c.example	context canceled
+| 2026-08-11 09:00:00	trailing.example.	rejected by rule
+#### case0023/lane-corp.log
+| 2026-01-02 23:59:59	[2001:db8::1]	connection refused
+#### case0023/lane-direct.log
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-08-11 09:00:00	a.b_c-d.example	lookup a.b_c-d.example: context deadline exceeded
+#### case0023/tree
+| 576 ./host.log
+| 112 ./lane-block.log
+| 53 ./lane-corp.log
+| 194 ./lane-direct.log
+#### case0024/host.log
+| 2026-01-02 23:59:59 ERROR open connection to :443 using outbound/direct[vps-jp]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:65535 using outbound/shadowsocks[a]b]: 
+| [31mERROR open connection to trailing.example.:0 using outbound/block[a]b]: reason with	tab[0m
+| [31m2026-08-11 09:00:00 ERROR open connection to a.example.com:0 using outbound/http_2[sel[x]: [0m
+#### case0024/lane-escape.log
+| 2026-08-11 09:00:00	a.example.com	
+#### case0024/tree
+| 400 ./host.log
+| 35 ./lane-escape.log
+#### case0025/host.log
+#### case0025/tree
+| 0 ./host.log
+#### case0026/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to example.com:65535 using outbound/vless[sel[x]: rejected by rule[0m
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup : why with	tab
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:0 using outbound/http_2[direct]: dial tcp: lookup failed
+|    
+| ERROR router: lookup x: 
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : context deadline exceeded
+| [31m2026-08-11 09:00:00 ERROR open connection to 中文.example:0 using outbound/vless[vps-jp]: context canceled[0m
+| ERROR open connection to a.example.com:443 using outbound/vless[]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:80 using outbound/[sel[x]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.: using outbound/block[]: reason with	tab
+| [31mERROR open connection to a.example.com:443 using outbound/[sel[x]: dial tcp: lookup failed[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+#### case0026/lane-direct.log
+| 2026-01-02 23:59:59	a:b.example	dial tcp: lookup failed
+| 	x	lookup x: 
+#### case0026/lane-escape.log
+| 2026-08-11 09:00:00	example.com	rejected by rule
+| 2026-08-11 09:00:00	中文.example	context canceled
+#### case0026/tree
+| 973 ./host.log
+| 70 ./lane-direct.log
+| 101 ./lane-escape.log
+#### case0027/host.log noeol
+| 
+| some prefix open connection to but nothing after
+#### case0027/tree
+| 49 ./host.log
+#### case0028/host.log
+| ERROR open connection to a:b.example:80 using outbound/http_2[corp]: context canceled
+| ERROR open connection to 中文.example:65535 using outbound/block[direct]: dial tcp: lookup failed
+| some prefix open connection to but nothing after
+|    
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:44a3 using outbound/direct[auto]: reason with	tab
+| 中文 log line
+| [31mERROR open connection to example.com:abc using outbound/direct[auto]: reason with	tab[0m
+| 
+| [31m2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example:80 using outbound/http_2[vps-jp]: dial tcp: lookup failed[0m
+#### case0028/lane-corp.log
+| 	a:b.example	context canceled
+#### case0028/lane-direct.log
+| 	中文.example	dial tcp: lookup failed
+#### case0028/lane-escape.log
+| 2026-08-11 09:00:00	xn--fiq228c.example	dial tcp: lookup failed
+#### case0028/tree
+| 598 ./host.log
+| 30 ./lane-corp.log
+| 40 ./lane-direct.log
+| 64 ./lane-escape.log
+#### case0029/host.log noeol
+| [31m2026-08-11 09:00:00 ERROR open connection to :44a3 using outbound/[]: [0m
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:44a3 using outbound/[sel[x]: reason with	tab
+| ERROR open connection to [2001:db8::1]:443 using outbound/http_2[corp]: reason with	tab
+| [31m2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example:abc using outbound/direct[corp]: context canceled[0m
+| [31m2026-01-02 23:59:59 ERROR open connection to a.example.com:443 using outbound/vless[auto]: rejected by rule[0m
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:80 using outbound/[block]: reason with	tab
+| [31mERROR open connection to trailing.example.:44a3 using outbound/vless[block]: context canceled[0m
+| 
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup colon:in.example: context deadline exceeded
+#### case0029/lane-corp.log
+| 	[2001:db8::1]	reason with	tab
+#### case0029/lane-escape.log
+| 2026-01-02 23:59:59	a.example.com	rejected by rule
+#### case0029/tree
+| 810 ./host.log
+| 31 ./lane-corp.log
+| 51 ./lane-escape.log
+#### case0030/host.log
+| 2026-08-11 09:00:00 ERROR open connection to host with space: using outbound/block[sel[x]: context canceled
+| [31m2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443 using outbound/direct[auto]: dial tcp: lookup failed[0m
+| 2026-01-02 23:59:59 ERROR open connection to host with space:443  using outbound/direct[]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example:80 using outbound/http_2[auto]: context canceled
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:443 using outbound/shadowsocks[escape]: 
+| [31m2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:65535 using outbound/http_2[corp]: reason with	tab[0m
+| ERROR router: lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0030/lane-corp.log
+| 2026-01-02 23:59:59	192.0.2.1	reason with	tab
+#### case0030/lane-direct.log
+| 	a.b_c-d.example	lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0030/lane-escape.log
+| 2026-01-02 23:59:59	[2001:db8::1]	dial tcp: lookup failed
+| 2026-08-11 09:00:00	xn--fiq228c.example	context canceled
+| 2026-08-11 09:00:00	a:b.example	
+#### case0030/tree
+| 757 ./host.log
+| 46 ./lane-corp.log
+| 85 ./lane-direct.log
+| 148 ./lane-escape.log
+#### case0031/host.log noeol
+| some prefix open connection to but nothing after
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example: using outbound/shadowsocks[block]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to example.com:65535 using outbound/shadowsocks[auto]: dial tcp: lookup failed
+|    
+|    
+| some prefix open connection to but nothing after
+| 2026-01-02 23:59:59 ERROR open connection to :443 using outbound/direct[sel[x]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup 中文.example:why with	tab
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:443  using outbound/vless[a]b]: reason with	tab
+| 2026-01-02 23:59:59 ERROR [123 16ms] router:lookup : why with	tab
+|    
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+#### case0031/lane-escape.log
+| 2026-08-11 09:00:00	example.com	dial tcp: lookup failed
+#### case0031/tree
+| 751 ./host.log
+| 56 ./lane-escape.log
+#### case0032/host.log
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup bad name: x router: lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31mERROR open connection to example.com:443  using outbound/vless[]: rejected by rule[0m
+| 2026-01-02 23:59:59 ERROR open connection to example.com:65535 using outbound/shadowsocks[escape]: rejected by rule
+| ERROR router: lookup colon:in.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:abc using outbound/shadowsocks[block]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:65535 using outbound/[corp]: connection refused
+| [31mERROR router: lookup has space.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:44a3 using outbound/direct[sel[x]: 
+#### case0032/lane-block.log
+| 2026-08-11 09:00:00	host with space	dial tcp: lookup failed
+| 2026-08-11 09:00:00	trailing.example.	connection refused
+#### case0032/lane-direct.log
+| 2026-01-02 23:59:59	x	lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0032/lane-escape.log
+| 2026-01-02 23:59:59	example.com	rejected by rule
+#### case0032/tree
+| 839 ./host.log
+| 119 ./lane-block.log
+| 77 ./lane-direct.log
+| 50 ./lane-escape.log
+#### case0033/host.log
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:abc using outbound/shadowsocks[]: 
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:0 using outbound/[sel[x]: connection refused
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:0 using outbound/direct[sel[x]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to host with space:44a3 using outbound/http_2[block]: dial tcp: lookup failed
+#### case0033/lane-escape.log
+| 2026-01-02 23:59:59	a:b.example	rejected by rule
+#### case0033/tree
+| 493 ./host.log
+| 49 ./lane-escape.log
+#### case0034/host.log
+| [31mERROR open connection to a.example.com: using outbound/direct[block]: connection refused[0m
+| ERROR open connection to example.com:65535 using outbound/direct[escape]: dial tcp: lookup failed
+| ERROR router: lookup bad name: x router: lookup 中文.example: context deadline exceeded
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:65535 using outbound/[escape]: 
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example: context deadline exceeded
+| ERROR router: lookup : (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:abc using outbound/http_2[block]: reason with	tab
+| 中文 log line
+| 
+| INFO[0001] router started
+| [31mERROR open connection to trailing.example.:443  using outbound/[escape]: context canceled[0m
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:443  using outbound/block[auto]: dial tcp: lookup failed
+#### case0034/lane-direct.log
+| 2026-08-11 09:00:00	corp-host.example	lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: context deadline exceeded
+#### case0034/lane-escape.log
+| 	example.com	dial tcp: lookup failed
+#### case0034/tree
+| 1090 ./host.log
+| 198 ./lane-direct.log
+| 37 ./lane-escape.log
+#### case0035/host.log
+| INFO[0001] router started
+| 2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example: using outbound/block[escape]: 
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1: using outbound/http_2[a]b]: dial tcp: lookup failed
+#### case0035/tree
+| 286 ./host.log
+#### case0036/host.log
+| ERROR open connection to host with space:0 using outbound/direct[sel[x]: connection refused
+| 2026-08-11 09:00:00 ERROR open connection to example.com:65535 using outbound/vless[escape]: reason with	tab
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup has space.example: context deadline exceeded
+| [31mERROR router: lookup has space.example: [0m
+| [31m2026-08-11 09:00:00 ERROR open connection to :80 using outbound/[block]: connection refused[0m
+|    
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup has space.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup x: 
+| [31mERROR router: lookup corp-host.example:context deadline exceeded[0m
+| 2026-08-11 09:00:00 ERROR open connection to :65535 using outbound/[escape]: dial tcp: lookup failed
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| some prefix open connection to but nothing after
+| ERROR open connection to [2001:db8::1]:abc using outbound/vless[]: reason with	tab
+#### case0036/lane-direct.log
+| 2026-08-11 09:00:00	x	lookup x: 
+#### case0036/lane-escape.log
+| 	host with space	connection refused
+| 2026-08-11 09:00:00	example.com	reason with	tab
+#### case0036/tree
+| 1112 ./host.log
+| 33 ./lane-direct.log
+| 84 ./lane-escape.log
+#### case0037/host.log noeol
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup has space.example: context deadline exceeded
+#### case0037/tree
+| 123 ./host.log
+#### case0038/host.log
+| 2026-08-11 09:00:00 ERROR open connection to host with space:44a3 using outbound/block[escape]: connection refused
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup x: context deadline exceeded[0m
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com: using outbound/shadowsocks[escape]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.: using outbound/vless[escape]: dial tcp: lookup failed
+#### case0038/lane-direct.log
+| 2026-01-02 23:59:59	x	lookup x: context deadline exceeded
+#### case0038/tree
+| 436 ./host.log
+| 58 ./lane-direct.log
+#### case0039/host.log
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup colon:in.example: why with	tab
+| [31m2026-08-11 09:00:00 ERROR open connection to host with space: using outbound/direct[auto]: context canceled[0m
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:44a3 using outbound/[sel[x]: connection refused
+| 中文 log line
+#### case0039/tree
+| 329 ./host.log
+#### case0040/host.log
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : context deadline exceeded
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup x:(exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| 2026-01-02 23:59:59 ERROR open connection to example.com:65535 using outbound/block[escape]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example: using outbound/vless[a]b]: context canceled
+| ERROR router: lookup bad name: x router: lookup a.b_c-d.example: 
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| ERROR open connection to a.example.com:44a3 using outbound/vless[sel[x]: rejected by rule
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:0 using outbound/vless[a]b]: rejected by rule
+| [31mERROR open connection to trailing.example.:44a3 using outbound/[escape]: reason with	tab[0m
+#### case0040/lane-direct.log
+| 	a.b_c-d.example	lookup a.b_c-d.example: 
+#### case0040/lane-escape.log
+| 2026-01-02 23:59:59	example.com	dial tcp: lookup failed
+#### case0040/tree
+| 912 ./host.log
+| 42 ./lane-direct.log
+| 56 ./lane-escape.log
+#### case0041/host.log
+| some prefix open connection to but nothing after
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:0 using outbound/vless[vps-jp]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:443  using outbound/direct[corp]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:443 using outbound/[corp]: rejected by rule
+| [31mERROR open connection to 192.0.2.1:443  using outbound/shadowsocks[a]b]: connection refused[0m
+| 2026-01-02 23:59:59 ERROR open connection to example.com:443 using outbound/[direct]: reason with	tab
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example:(exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| [31m2026-01-02 23:59:59 ERROR open connection to a:b.example:abc using outbound/direct[auto]: [0m
+#### case0041/lane-block.log
+| 2026-08-11 09:00:00	中文.example	reason with	tab
+#### case0041/lane-escape.log
+| 2026-01-02 23:59:59	[2001:db8::1]	dial tcp: lookup failed
+#### case0041/tree
+| 810 ./host.log
+| 51 ./lane-block.log
+| 58 ./lane-escape.log
+#### case0042/host.log
+| ERROR open connection to a.example.com:abc using outbound/vless[block]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| ERROR router: lookup : why with	tab
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup colon:in.example: context deadline exceeded[0m
+| 中文 log line
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| some prefix open connection to but nothing after
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:0 using outbound/[direct]: dial tcp: lookup failed
+#### case0042/lane-direct.log
+| 2026-08-11 09:00:00	x	lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0042/tree
+| 612 ./host.log
+| 76 ./lane-direct.log
+#### case0043/host.log
+| 2026-01-02 23:59:59 ERROR open connection to :80 using outbound/shadowsocks[sel[x]: reason with	tab
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-08-11 09:00:00 ERROR open connection to host with space:abc using outbound/direct[vps-jp]: 
+| 中文 log line
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| ERROR open connection to host with space:443  using outbound/[direct]: connection refused
+| [31m2026-01-02 23:59:59 ERROR open connection to :44a3 using outbound/http_2[corp]: [0m
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example: context deadline exceeded
+| INFO[0001] router started
+| ERROR router: lookup has space.example: why with	tab
+| [31mERROR open connection to a:b.example:443  using outbound/http_2[auto]: rejected by rule[0m
+#### case0043/lane-block.log
+| 2026-01-02 23:59:59	example.com	connection refused
+#### case0043/lane-direct.log
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: context deadline exceeded
+#### case0043/tree
+| 768 ./host.log
+| 51 ./lane-block.log
+| 90 ./lane-direct.log
+#### case0044/host.log
+|    
+| ERROR open connection to 192.0.2.1:443 using outbound/shadowsocks[direct]: 
+| [31m2026-08-11 09:00:00 ERROR open connection to host with space:443 using outbound/http_2[vps-jp]: dial tcp: lookup failed[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| ERROR open connection to trailing.example.:44a3 using outbound/[auto]: connection refused
+| [31mERROR router: lookup colon:in.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+#### case0044/lane-direct.log
+| 	192.0.2.1	
+#### case0044/lane-escape.log
+| 2026-08-11 09:00:00	host with space	dial tcp: lookup failed
+#### case0044/tree
+| 442 ./host.log
+| 12 ./lane-direct.log
+| 60 ./lane-escape.log
+#### case0045/host.log noeol
+| 2026-08-11 09:00:00 ERROR open connection to example.com:443 using outbound/http_2[corp]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:443  using outbound/[]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443 using outbound/http_2[corp]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:44a3 using outbound/direct[vps-jp]: dial tcp: lookup failed
+| ERROR open connection to 中文.example:80 using outbound/http_2[vps-jp]: 
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:abc using outbound/shadowsocks[]: 
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:abc using outbound/direct[vps-jp]: dial tcp: lookup failed
+| some prefix open connection to but nothing after
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| ERROR open connection to xn--fiq228c.example:abc using outbound/block[sel[x]: rejected by rule
+| ERROR open connection to [2001:db8::1]: using outbound/http_2[auto]: reason with	tab
+#### case0045/lane-corp.log
+| 2026-08-11 09:00:00	example.com	context canceled
+| 2026-01-02 23:59:59	[2001:db8::1]	rejected by rule
+#### case0045/lane-escape.log
+| 	中文.example	
+#### case0045/tree
+| 999 ./host.log
+| 100 ./lane-corp.log
+| 17 ./lane-escape.log
+#### case0046/host.log
+| INFO[0001] router started
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:44a3 using outbound/shadowsocks[vps-jp]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:443 using outbound/[]: connection refused
+| [31m2026-01-02 23:59:59 ERROR open connection to example.com:443  using outbound/vless[auto]: [0m
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443 using outbound/shadowsocks[vps-jp]: connection refused
+#### case0046/lane-escape.log
+| 2026-01-02 23:59:59	[2001:db8::1]	connection refused
+#### case0046/tree
+| 469 ./host.log
+| 53 ./lane-escape.log
+#### case0047/host.log
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:abc using outbound/http_2[auto]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:80 using outbound/shadowsocks[sel[x]: 
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:0 using outbound/vless[auto]: context canceled
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:443 using outbound/vless[corp]: 
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:0 using outbound/shadowsocks[]: rejected by rule
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 中文 log line
+|    
+| some prefix open connection to but nothing after
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.:abc using outbound/direct[vps-jp]: rejected by rule[0m
+#### case0047/lane-block.log
+| 2026-01-02 23:59:59	192.0.2.1	dial tcp: lookup failed
+#### case0047/lane-corp.log
+| 2026-01-02 23:59:59	a:b.example	
+#### case0047/lane-escape.log
+| 2026-08-11 09:00:00	a.example.com	
+| 2026-01-02 23:59:59	trailing.example.	context canceled
+#### case0047/tree
+| 853 ./host.log
+| 54 ./lane-block.log
+| 33 ./lane-corp.log
+| 90 ./lane-escape.log
+#### case0048/host.log
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup x: context deadline exceeded[0m
+#### case0048/lane-direct.log
+| 2026-08-11 09:00:00	x	lookup x: context deadline exceeded
+#### case0048/tree
+| 90 ./host.log
+| 58 ./lane-direct.log
+#### case0049/host.log
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR open connection to :443  using outbound/shadowsocks[sel[x]: 
+| 2026-01-02 23:59:59 ERROR open connection to : using outbound/vless[]: context canceled
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup colon:in.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup x: why with	tab[0m
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:44a3 using outbound/http_2[direct]: reason with	tab
+| [31mERROR open connection to a.example.com:443  using outbound/vless[auto]: dial tcp: lookup failed[0m
+| 
+#### case0049/lane-direct.log
+| 2026-08-11 09:00:00	x	lookup x: why with	tab
+#### case0049/tree
+| 706 ./host.log
+| 45 ./lane-direct.log
+#### case0050/host.log
+| 2026-08-11 09:00:00 ERROR open connection to host with space:44a3 using outbound/shadowsocks[]: reason with	tab
+#### case0050/tree
+| 112 ./host.log
+#### case0051/host.log
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| INFO[0001] router started
+| 中文 log line
+| 2026-08-11 09:00:00 ERROR open connection to :443 using outbound/http_2[auto]: dial tcp: lookup failed
+| ERROR open connection to :65535 using outbound/direct[vps-jp]: context canceled
+| open connection to example.com using outbound/direct[escape]: no port
+#### case0051/lane-block.log
+| 	a.example.com	dial tcp: lookup failed
+#### case0051/lane-direct.log
+| 2026-08-11 09:00:00	a.b_c-d.example	lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0051/tree
+| 417 ./host.log
+| 39 ./lane-block.log
+| 104 ./lane-direct.log
+#### case0052/host.log
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:abc using outbound/shadowsocks[escape]: reason with	tab
+| [31m2026-01-02 23:59:59 ERROR open connection to a:b.example:44a3 using outbound/direct[block]: dial tcp: lookup failed[0m
+| [31m2026-08-11 09:00:00 ERROR open connection to 中文.example:80 using outbound/shadowsocks[sel[x]: connection refused[0m
+| 2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example: using outbound/shadowsocks[sel[x]: dial tcp: lookup failed
+#### case0052/lane-block.log
+| 	example.com	reason with	tab
+#### case0052/lane-escape.log
+| 2026-08-11 09:00:00	中文.example	connection refused
+#### case0052/tree
+| 495 ./host.log
+| 29 ./lane-block.log
+| 54 ./lane-escape.log
+#### case0053/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to example.com:80 using outbound/direct[]: connection refused[0m
+| ERROR router: lookup a.b_c-d.example:
+| 中文 log line
+| ERROR open connection to a.example.com:65535 using outbound/vless[vps-jp]: rejected by rule
+| 
+| ERROR open connection to xn--fiq228c.example: using outbound/shadowsocks[]: dial tcp: lookup failed
+| ERROR open connection to trailing.example.: using outbound/http_2[sel[x]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:44a3 using outbound/block[escape]: connection refused
+| 2026-01-02 23:59:59 ERROR open connection to example.com:80 using outbound/[escape]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to example.com:443  using outbound/http_2[auto]: connection refused
+| ERROR open connection to xn--fiq228c.example:443  using outbound/shadowsocks[escape]: connection refused
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:44a3 using outbound/vless[block]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:443  using outbound/block[auto]: connection refused
+#### case0053/lane-escape.log
+| 	a.example.com	rejected by rule
+#### case0053/tree
+| 1104 ./host.log
+| 32 ./lane-escape.log
+#### case0054/host.log
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup colon:in.example: why with	tab
+|    
+| ERROR open connection to a:b.example:443  using outbound/shadowsocks[direct]: context canceled
+#### case0054/tree
+| 209 ./host.log
+#### case0055/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to [2001:db8::1]:443  using outbound/direct[vps-jp]: [0m
+| ERROR router:lookup corp-host.example: 
+| some prefix open connection to but nothing after
+| 
+| 中文 log line
+| some prefix open connection to but nothing after
+|    
+| 
+| ERROR open connection to a.example.com:65535 using outbound/vless[sel[x]: dial tcp: lookup failed
+| ERROR router: lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| INFO[0001] router started
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:0 using outbound/block[direct]: reason with	tab
+#### case0055/lane-direct.log
+| 	x	lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59	[2001:db8::1]	reason with	tab
+#### case0055/lane-escape.log
+| 	a.example.com	dial tcp: lookup failed
+#### case0055/tree
+| 615 ./host.log
+| 107 ./lane-direct.log
+| 39 ./lane-escape.log
+#### case0056/host.log
+| [31m2026-01-02 23:59:59 ERROR open connection to 中文.example:443 using outbound/http_2[auto]: dial tcp: lookup failed[0m
+|    
+| 2026-01-02 23:59:59 ERROR open connection to example.com:443  using outbound/vless[block]: connection refused
+| ERROR router: lookup has space.example: context deadline exceeded
+#### case0056/lane-escape.log
+| 2026-01-02 23:59:59	中文.example	dial tcp: lookup failed
+#### case0056/tree
+| 306 ./host.log
+| 59 ./lane-escape.log
+#### case0057/host.log
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup :context deadline exceeded[0m
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup x: context deadline exceeded
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup colon:in.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| ERROR router: lookup bad name: x router: lookup a.b_c-d.example: why with	tab
+#### case0057/lane-direct.log
+| 2026-01-02 23:59:59	x	lookup x: context deadline exceeded
+| 	a.b_c-d.example	lookup a.b_c-d.example: why with	tab
+#### case0057/tree
+| 461 ./host.log
+| 112 ./lane-direct.log
+#### case0058/host.log
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:65535 using outbound/block[auto]: context canceled
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 
+| ERROR open connection to 中文.example:443 using outbound/vless[corp]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to :80 using outbound/vless[escape]: rejected by rule
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup bad name: x router: lookup corp-host.example: context deadline exceeded[0m
+| 2026-08-11 09:00:00 ERROR open connection to example.com:443  using outbound/shadowsocks[a]b]: reason with	tab
+#### case0058/lane-corp.log
+| 	中文.example	reason with	tab
+#### case0058/lane-direct.log
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: context deadline exceeded
+#### case0058/lane-escape.log
+| 2026-01-02 23:59:59	trailing.example.	context canceled
+#### case0058/tree
+| 692 ./host.log
+| 32 ./lane-corp.log
+| 90 ./lane-direct.log
+| 55 ./lane-escape.log
+#### case0059/host.log noeol
+| ERROR open connection to [2001:db8::1]:80 using outbound/http_2[corp]: reason with	tab
+| [31m2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:44a3 using outbound/shadowsocks[sel[x]: dial tcp: lookup failed[0m
+| 2026-01-02 23:59:59 ERROR open connection to host with space:44a3 using outbound/block[sel[x]: reason with	tab
+| some prefix open connection to but nothing after
+| ERROR router: lookup x: why with	tab
+| ERROR open connection to trailing.example.:abc using outbound/direct[escape]: reason with	tab
+| 中文 log line
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:80 using outbound/vless[a]b]: 
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup bad name: x router: lookup has space.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31mERROR router: lookup has space.example: why with	tab[0m
+#### case0059/lane-corp.log
+| 	[2001:db8::1]	reason with	tab
+#### case0059/lane-direct.log
+| 	x	lookup x: why with	tab
+#### case0059/tree
+| 813 ./host.log
+| 31 ./lane-corp.log
+| 26 ./lane-direct.log
+#### case0060/host.log
+| 2026-01-02 23:59:59 ERROR open connection to host with space:443 using outbound/shadowsocks[vps-jp]: context canceled
+| ERROR open connection to example.com:65535 using outbound/http_2[a]b]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to example.com: using outbound/shadowsocks[a]b]: context canceled
+| ERROR open connection to [2001:db8::1]: using outbound/shadowsocks[direct]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to :abc using outbound/block[corp]: 
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.:443 using outbound/direct[auto]: connection refused[0m
+| [31mERROR open connection to a.example.com:443 using outbound/[a]b]: rejected by rule[0m
+#### case0060/lane-escape.log
+| 2026-01-02 23:59:59	host with space	context canceled
+| 2026-08-11 09:00:00	trailing.example.	connection refused
+#### case0060/tree
+| 708 ./host.log
+| 110 ./lane-escape.log
+#### case0061/host.log
+#### case0061/lane-block.log
+| 2026-01-02 23:59:59	a.example.com	rejected by rule
+#### case0061/tree
+| 0 ./host.log
+| 51 ./lane-block.log
+#### case0062/host.log
+| ERROR router: lookup bad name: x router: lookup a.b_c-d.example: why with	tab
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:44a3 using outbound/http_2[a]b]: reason with	tab
+| ERROR router:lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| ERROR router: lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:65535 using outbound/http_2[escape]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:65535 using outbound/[escape]: context canceled
+| ERROR router: lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| ERROR open connection to a:b.example:443  using outbound/block[corp]: connection refused
+| [31mERROR open connection to trailing.example.:80 using outbound/direct[]: reason with	tab[0m
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| [31m2026-01-02 23:59:59 ERROR open connection to host with space:443  using outbound/http_2[direct]: connection refused[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| ERROR open connection to host with space:443 using outbound/direct[sel[x]: 
+#### case0062/lane-direct.log
+| 	a.b_c-d.example	lookup a.b_c-d.example: why with	tab
+| 	corp-host.example	lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 	corp-host.example	lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0062/lane-escape.log
+| 2026-08-11 09:00:00	中文.example	reason with	tab
+| 	host with space	
+#### case0062/tree
+| 1166 ./host.log
+| 232 ./lane-direct.log
+| 69 ./lane-escape.log
+#### case0063/host.log
+| ERROR open connection to host with space:abc using outbound/[vps-jp]: reason with	tab
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup x: context deadline exceeded[0m
+| [31mERROR open connection to trailing.example.:443  using outbound/direct[vps-jp]: [0m
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : why with	tab[0m
+| 2026-08-11 09:00:00 ERROR open connection to example.com:44a3 using outbound/http_2[vps-jp]: connection refused
+| ERROR open connection to host with space:443  using outbound/[corp]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to :80 using outbound/block[vps-jp]: dial tcp: lookup failed
+| ERROR open connection to [2001:db8::1]:abc using outbound/vless[block]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:abc using outbound/vless[corp]: 
+| [31mERROR open connection to [2001:db8::1]:abc using outbound/block[auto]: rejected by rule[0m
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:443 using outbound/shadowsocks[]: dial tcp: lookup failed
+#### case0063/lane-direct.log
+| 2026-08-11 09:00:00	x	lookup x: context deadline exceeded
+#### case0063/tree
+| 1036 ./host.log
+| 58 ./lane-direct.log
+#### case0064/host.log
+| [31m2026-01-02 23:59:59 ERROR open connection to host with space:44a3 using outbound/vless[direct]: context canceled[0m
+| ERROR router: lookup : why with	tab
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup : (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| open connection to example.com:443 using outbound[escape]: no slash-type
+#### case0064/tree
+| 328 ./host.log
+#### case0065/host.log
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup a.b_c-d.example: why with	tab[0m
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:65535 using outbound/block[auto]: connection refused
+| some prefix open connection to but nothing after
+| some prefix open connection to but nothing after
+#### case0065/lane-direct.log
+| 2026-08-11 09:00:00	a.b_c-d.example	lookup a.b_c-d.example: why with	tab
+#### case0065/lane-escape.log
+| 2026-01-02 23:59:59	中文.example	connection refused
+#### case0065/tree
+| 302 ./host.log
+| 73 ./lane-direct.log
+| 54 ./lane-escape.log
+#### case0066/host.log
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:443 using outbound/shadowsocks[corp]: context canceled
+#### case0066/lane-corp.log
+| 2026-01-02 23:59:59	xn--fiq228c.example	context canceled
+#### case0066/tree
+| 171 ./host.log
+| 57 ./lane-corp.log
+#### case0067/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.:80 using outbound/direct[corp]: connection refused[0m
+| open connection to example.com using outbound/direct[escape]: no port
+| 
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:44a3 using outbound/direct[sel[x]: rejected by rule
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example: why with	tab
+#### case0067/lane-corp.log
+| 2026-08-11 09:00:00	trailing.example.	connection refused
+#### case0067/lane-direct.log
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: why with	tab
+#### case0067/tree
+| 463 ./host.log
+| 57 ./lane-corp.log
+| 77 ./lane-direct.log
+#### case0068/host.log noeol
+| 中文 log line
+| [31m2026-08-11 09:00:00 ERROR open connection to example.com:abc using outbound/http_2[direct]: dial tcp: lookup failed[0m
+| [31m2026-08-11 09:00:00 ERROR open connection to :443 using outbound/block[corp]: context canceled[0m
+| ERROR open connection to :80 using outbound/[]: dial tcp: lookup failed
+#### case0068/tree
+| 316 ./host.log
+#### case0069/host.log noeol
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:44a3 using outbound/block[block]: connection refused
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup 中文.example: context deadline exceeded
+| ERROR open connection to xn--fiq228c.example:44a3 using outbound/http_2[]: connection refused
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup 中文.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| INFO[0001] router started
+| [31m2026-08-11 09:00:00 ERROR open connection to example.com:abc using outbound/shadowsocks[corp]: [0m
+#### case0069/tree
+| 538 ./host.log
+#### case0070/host.log
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR open connection to host with space:44a3 using outbound/vless[auto]: reason with	tab
+| INFO[0001] router started
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:0 using outbound/direct[a]b]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:abc using outbound/vless[vps-jp]: 
+| [31m2026-08-11 09:00:00 ERROR open connection to :80 using outbound/http_2[block]: dial tcp: lookup failed[0m
+| INFO[0001] router started
+| 
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router:lookup colon:in.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| INFO[0001] router started
+| ERROR open connection to :44a3 using outbound/vless[block]: 
+| 中文 log line
+| 2026-08-11 09:00:00 ERROR open connection to :65535 using outbound/shadowsocks[escape]: rejected by rule
+#### case0070/tree
+| 923 ./host.log
+#### case0071/host.log
+| ERROR open connection to trailing.example.:443 using outbound/block[auto]: dial tcp: lookup failed
+|    
+| some prefix open connection to but nothing after
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:abc using outbound/block[]: dial tcp: lookup failed
+| INFO[0001] router started
+#### case0071/lane-escape.log
+| 	trailing.example.	dial tcp: lookup failed
+#### case0071/tree
+| 289 ./host.log
+| 43 ./lane-escape.log
+#### case0072/host.log
+| [31m2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:443 using outbound/block[sel[x]: connection refused[0m
+| INFO[0001] router started
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:abc using outbound/shadowsocks[auto]: reason with	tab
+| 
+| 2026-08-11 09:00:00 ERROR open connection to host with space:443  using outbound/http_2[vps-jp]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:0 using outbound/direct[auto]: 
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup has space.example: [0m
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:44a3 using outbound/block[block]: context canceled
+#### case0072/lane-escape.log
+| 2026-01-02 23:59:59	192.0.2.1	connection refused
+| 2026-01-02 23:59:59	中文.example	
+#### case0072/tree
+| 665 ./host.log
+| 85 ./lane-escape.log
+#### case0073/host.log
+| ERROR open connection to 192.0.2.1:44a3 using outbound/direct[]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:abc using outbound/shadowsocks[]: 
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:0 using outbound/shadowsocks[direct]: context canceled
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-08-11 09:00:00 ERROR open connection to example.com:443  using outbound/shadowsocks[direct]: 
+#### case0073/lane-direct.log
+| 2026-08-11 09:00:00	trailing.example.	context canceled
+#### case0073/tree
+| 447 ./host.log
+| 55 ./lane-direct.log
+#### case0074/host.log
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:443  using outbound/http_2[block]: context canceled
+| INFO[0001] router started
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup x: why with	tab
+| [31m2026-01-02 23:59:59 ERROR open connection to a:b.example:abc using outbound/http_2[block]: [0m
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup 中文.example:context deadline exceeded
+| 中文 log line
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example: context deadline exceeded
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example: using outbound/[corp]: 
+| ERROR open connection to 中文.example:0 using outbound/direct[auto]: connection refused
+| 2026-08-11 09:00:00 ERROR open connection to :443 using outbound/block[auto]: connection refused
+#### case0074/lane-direct.log
+| 2026-08-11 09:00:00	x	lookup x: why with	tab
+| 2026-08-11 09:00:00	corp-host.example	lookup corp-host.example: context deadline exceeded
+#### case0074/lane-escape.log
+| 	中文.example	connection refused
+#### case0074/tree
+| 850 ./host.log
+| 135 ./lane-direct.log
+| 35 ./lane-escape.log
+#### case0075/host.log
+| ERROR router: lookup a.b_c-d.example:context deadline exceeded
+#### case0075/tree
+| 64 ./host.log
+#### case0076/host.log
+| ERROR open connection to [2001:db8::1]:443 using outbound/http_2[auto]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:80 using outbound/http_2[corp]: dial tcp: lookup failed
+#### case0076/lane-corp.log
+| 2026-01-02 23:59:59	xn--fiq228c.example	dial tcp: lookup failed
+#### case0076/lane-escape.log
+| 	[2001:db8::1]	reason with	tab
+#### case0076/tree
+| 209 ./host.log
+| 64 ./lane-corp.log
+| 31 ./lane-escape.log
+#### case0077/host.log noeol
+| ERROR open connection to 192.0.2.1: using outbound/[direct]: reason with	tab
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup 中文.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0077/tree
+| 188 ./host.log
+#### case0078/host.log
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup colon:in.example: 
+| [31m2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:44a3 using outbound/shadowsocks[direct]: dial tcp: lookup failed[0m
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:80 using outbound/block[escape]: 
+| INFO[0001] router started
+#### case0078/lane-escape.log
+| 2026-01-02 23:59:59	192.0.2.1	
+#### case0078/tree
+| 412 ./host.log
+| 31 ./lane-escape.log
+#### case0079/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to a:b.example:443  using outbound/shadowsocks[auto]: rejected by rule[0m
+| some prefix open connection to but nothing after
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup bad name: x router: lookup 中文.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example:65535 using outbound/block[a]b]: reason with	tab
+| 
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:443  using outbound/direct[block]: context canceled
+| 
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| ERROR open connection to a:b.example:abc using outbound/http_2[corp]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:443  using outbound/shadowsocks[a]b]: rejected by rule
+|    
+#### case0079/lane-block.log
+| 2026-01-02 23:59:59	host with space	connection refused
+#### case0079/tree
+| 795 ./host.log
+| 56 ./lane-block.log
+#### case0080/host.log
+| ERROR open connection to xn--fiq228c.example:44a3 using outbound/block[]: reason with	tab
+| ERROR open connection to a:b.example:80 using outbound/[direct]: 
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:65535 using outbound/vless[sel[x]: dial tcp: lookup failed
+| ERROR router: lookup bad name: x router: lookup a.b_c-d.example: 
+| open connection to example.com using outbound/direct[escape]: no port
+#### case0080/lane-direct.log
+| 	a.b_c-d.example	lookup a.b_c-d.example: 
+#### case0080/lane-escape.log
+| 2026-01-02 23:59:59	a.example.com	dial tcp: lookup failed
+#### case0080/tree
+| 410 ./host.log
+| 42 ./lane-direct.log
+| 58 ./lane-escape.log
+#### case0081/host.log
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1: using outbound/http_2[sel[x]: connection refused
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:443  using outbound/[vps-jp]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup colon:in.example: context deadline exceeded
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup a.b_c-d.example: context deadline exceeded
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:80 using outbound/http_2[vps-jp]: 
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:abc using outbound/direct[vps-jp]: connection refused
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup has space.example: context deadline exceeded[0m
+| some prefix open connection to but nothing after
+| ERROR open connection to example.com:65535 using outbound/[direct]: rejected by rule
+| [31m2026-08-11 09:00:00 ERROR open connection to a.example.com: using outbound/http_2[sel[x]: dial tcp: lookup failed[0m
+| ERROR open connection to a:b.example:44a3 using outbound/block[vps-jp]: rejected by rule
+#### case0081/lane-direct.log
+| 2026-01-02 23:59:59	a.b_c-d.example	lookup a.b_c-d.example: context deadline exceeded
+#### case0081/lane-escape.log
+| 2026-01-02 23:59:59	trailing.example.	
+#### case0081/tree
+| 1077 ./host.log
+| 86 ./lane-direct.log
+| 39 ./lane-escape.log
+#### case0082/host.log noeol
+| [31mERROR open connection to :443  using outbound/vless[]: [0m
+| [31mERROR open connection to :65535 using outbound/[]: [0m
+| 2026-01-02 23:59:59 ERROR open connection to host with space:65535 using outbound/shadowsocks[a]b]: connection refused
+| [31m2026-08-11 09:00:00 ERROR open connection to [2001:db8::1]:443  using outbound/shadowsocks[corp]: dial tcp: lookup failed[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| ERROR open connection to [2001:db8::1]:80 using outbound/[corp]: rejected by rule
+| [31mERROR open connection to example.com:80 using outbound/[direct]: connection refused[0m
+| 2026-08-11 09:00:00 ERROR open connection to example.com:0 using outbound/[auto]: 
+| ERROR open connection to example.com:abc using outbound/shadowsocks[a]b]: rejected by rule
+| [31mERROR open connection to :80 using outbound/[]: reason with	tab[0m
+| [31m2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example: using outbound/direct[vps-jp]: reason with	tab[0m
+#### case0082/lane-block.log
+| 2026-08-11 09:00:00	xn--fiq228c.example	
+#### case0082/tree
+| 970 ./host.log
+| 41 ./lane-block.log
+#### case0083/host.log
+| ERROR open connection to xn--fiq228c.example:80 using outbound/direct[direct]: reason with	tab
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| ERROR open connection to host with space:80 using outbound/vless[a]b]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to host with space:44a3 using outbound/http_2[escape]: rejected by rule
+| 
+| ERROR open connection to host with space:443  using outbound/http_2[auto]: dial tcp: lookup failed
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.:44a3 using outbound/direct[corp]: [0m
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:80 using outbound/block[escape]: dial tcp: lookup failed
+| ERROR open connection to a.example.com: using outbound/[sel[x]: rejected by rule
+#### case0083/lane-block.log
+| 2026-08-11 09:00:00	example.com	dial tcp: lookup failed
+#### case0083/lane-direct.log
+| 	xn--fiq228c.example	reason with	tab
+#### case0083/lane-escape.log
+| 2026-01-02 23:59:59	trailing.example.	dial tcp: lookup failed
+#### case0083/tree
+| 877 ./host.log
+| 56 ./lane-block.log
+| 37 ./lane-direct.log
+| 62 ./lane-escape.log
+#### case0084/host.log
+| ERROR open connection to trailing.example.:443 using outbound/shadowsocks[direct]: 
+#### case0084/lane-direct.log
+| 	trailing.example.	
+#### case0084/tree
+| 84 ./host.log
+| 20 ./lane-direct.log
+#### case0085/host.log
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup a.b_c-d.example: [0m
+| [31mERROR open connection to :65535 using outbound/shadowsocks[vps-jp]: [0m
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:0 using outbound/[]: rejected by rule
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup has space.example:why with	tab
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup corp-host.example: context deadline exceeded
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| ERROR router: lookup colon:in.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31m2026-01-02 23:59:59 ERROR open connection to trailing.example.:65535 using outbound/[corp]: context canceled[0m
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup 中文.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+#### case0085/lane-block.log
+| 2026-01-02 23:59:59	trailing.example.	rejected by rule
+#### case0085/lane-direct.log
+| 2026-08-11 09:00:00	a.b_c-d.example	lookup a.b_c-d.example: 
+| 2026-08-11 09:00:00	corp-host.example	lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-08-11 09:00:00	corp-host.example	lookup corp-host.example: context deadline exceeded
+#### case0085/tree
+| 1181 ./host.log
+| 55 ./lane-block.log
+| 259 ./lane-direct.log
+#### case0086/host.log
+#### case0086/tree
+| 0 ./host.log
+#### case0087/host.log
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example: using outbound/direct[vps-jp]: connection refused
+| 2026-08-11 09:00:00 ERROR open connection to example.com:0 using outbound/direct[corp]: connection refused
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-01-02 23:59:59 ERROR [123 16ms] router:lookup has space.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0087/lane-corp.log
+| 2026-08-11 09:00:00	example.com	connection refused
+#### case0087/tree
+| 380 ./host.log
+| 51 ./lane-corp.log
+#### case0088/host.log
+| 2026-08-11 09:00:00 ERROR open connection to example.com:0 using outbound/vless[corp]: reason with	tab
+| ERROR open connection to 中文.example:65535 using outbound/block[vps-jp]: connection refused
+| [31m2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:0 using outbound/http_2[direct]: context canceled[0m
+| ERROR open connection to trailing.example.:443 using outbound/block[auto]: reason with	tab
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.: using outbound/shadowsocks[a]b]: reason with	tab[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:443  using outbound/direct[auto]: 
+| ERROR open connection to host with space:65535 using outbound/direct[escape]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to :65535 using outbound/block[direct]: connection refused
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup bad name: x router: lookup 中文.example: context deadline exceeded
+| some prefix open connection to but nothing after
+| ERROR open connection to 中文.example:65535 using outbound/[]: rejected by rule
+| [31mERROR router: lookup colon:in.example: [0m
+| ERROR open connection to xn--fiq228c.example:80 using outbound/http_2[auto]: connection refused
+#### case0088/lane-corp.log
+| 2026-08-11 09:00:00	example.com	reason with	tab
+#### case0088/lane-direct.log
+| 2026-08-11 09:00:00	192.0.2.1	context canceled
+#### case0088/lane-escape.log
+| 	中文.example	connection refused
+| 	trailing.example.	reason with	tab
+| 	host with space	rejected by rule
+| 	xn--fiq228c.example	connection refused
+#### case0088/tree
+| 1261 ./host.log
+| 48 ./lane-corp.log
+| 47 ./lane-direct.log
+| 144 ./lane-escape.log
+#### case0089/host.log
+| 
+| [31m2026-01-02 23:59:59 ERROR open connection to trailing.example.:44a3 using outbound/shadowsocks[]: reason with	tab[0m
+| [31m2026-01-02 23:59:59 ERROR open connection to a:b.example:65535 using outbound/shadowsocks[sel[x]: context canceled[0m
+| ERROR open connection to a:b.example:80 using outbound/vless[]: connection refused
+| ERROR router: lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31m2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:44a3 using outbound/[sel[x]: [0m
+| 
+| [31m2026-01-02 23:59:59 ERROR open connection to :80 using outbound/vless[direct]: reason with	tab[0m
+| ERROR open connection to xn--fiq228c.example:0 using outbound/http_2[escape]: 
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:44a3 using outbound/[sel[x]: reason with	tab
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+#### case0089/lane-direct.log
+| 	x	lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0089/lane-escape.log
+| 2026-01-02 23:59:59	a:b.example	context canceled
+| 	xn--fiq228c.example	
+#### case0089/tree
+| 836 ./host.log
+| 57 ./lane-direct.log
+| 71 ./lane-escape.log
+#### case0090/host.log
+| ERROR open connection to host with space:65535 using outbound/direct[]: rejected by rule
+| ERROR open connection to a:b.example:443  using outbound/http_2[direct]: connection refused
+| [31mERROR open connection to xn--fiq228c.example:65535 using outbound/vless[corp]: rejected by rule[0m
+| [31mERROR router: lookup bad name: x router: lookup x: why with	tab[0m
+#### case0090/lane-corp.log
+| 	xn--fiq228c.example	rejected by rule
+#### case0090/lane-direct.log
+| 	x	lookup x: why with	tab
+#### case0090/tree
+| 359 ./host.log
+| 38 ./lane-corp.log
+| 26 ./lane-direct.log
+#### case0091/host.log
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup has space.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:0 using outbound/block[a]b]: 
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| [31m2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:443  using outbound/[corp]: reason with	tab[0m
+| ERROR open connection to 中文.example:abc using outbound/direct[corp]: connection refused
+| ERROR open connection to [2001:db8::1]:44a3 using outbound/vless[]: rejected by rule
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| some prefix open connection to but nothing after
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example: 
+| 中文 log line
+| [31m2026-01-02 23:59:59 ERROR open connection to :abc using outbound/[a]b]: [0m
+| INFO[0001] router started
+#### case0091/lane-direct.log
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: 
+#### case0091/tree
+| 871 ./host.log
+| 65 ./lane-direct.log
+#### case0092/host.log
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:44a3 using outbound/shadowsocks[vps-jp]: connection refused
+| open connection to example.com:443 using outbound[escape]: no slash-type
+#### case0092/tree
+| 192 ./host.log
+#### case0093/host.log
+| 2026-08-11 09:00:00 ERROR open connection to [2001:db8::1]: using outbound/block[corp]: 
+| 中文 log line
+| ERROR open connection to trailing.example.: using outbound/direct[a]b]: 
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-08-11 09:00:00 ERROR open connection to :443 using outbound/http_2[]: connection refused
+| ERROR open connection to :65535 using outbound/vless[vps-jp]: connection refused
+| ERROR open connection to : using outbound/block[]: 
+| [31m2026-08-11 09:00:00 ERROR open connection to 中文.example:65535 using outbound/block[sel[x]: context canceled[0m
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:65535 using outbound/block[sel[x]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup colon:in.example: context deadline exceeded
+| 2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example:443  using outbound/vless[a]b]: rejected by rule
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-08-11 09:00:00 ERROR open connection to host with space:65535 using outbound/block[escape]: context canceled
+#### case0093/lane-escape.log
+| 2026-08-11 09:00:00	中文.example	context canceled
+| 2026-08-11 09:00:00	a.example.com	dial tcp: lookup failed
+| 2026-08-11 09:00:00	host with space	context canceled
+#### case0093/tree
+| 1108 ./host.log
+| 163 ./lane-escape.log
+#### case0094/host.log
+| [31m2026-08-11 09:00:00 ERROR [123 16ms] router: lookup : why with	tab[0m
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.:0 using outbound/block[escape]: reason with	tab[0m
+| ERROR open connection to a:b.example:44a3 using outbound/direct[]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:80 using outbound/direct[]: reason with	tab
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example: why with	tab
+| 2026-01-02 23:59:59 ERROR open connection to example.com:443 using outbound/direct[escape]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:abc using outbound/direct[direct]: rejected by rule
+| ERROR router: lookup bad name: x router: lookup has space.example: context deadline exceeded
+| [31mERROR open connection to xn--fiq228c.example:443 using outbound/direct[direct]: rejected by rule[0m
+| ERROR open connection to 192.0.2.1:80 using outbound/[]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR open connection to host with space:443 using outbound/http_2[escape]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to example.com:abc using outbound/http_2[a]b]: connection refused
+#### case0094/lane-direct.log
+| 2026-08-11 09:00:00	corp-host.example	lookup corp-host.example: why with	tab
+| 	xn--fiq228c.example	rejected by rule
+#### case0094/lane-escape.log
+| 2026-08-11 09:00:00	trailing.example.	reason with	tab
+| 2026-01-02 23:59:59	example.com	rejected by rule
+| 2026-01-02 23:59:59	host with space	dial tcp: lookup failed
+#### case0094/tree
+| 1198 ./host.log
+| 115 ./lane-direct.log
+| 163 ./lane-escape.log
+#### case0095/host.log
+| ERROR open connection to host with space:443  using outbound/http_2[vps-jp]: dial tcp: lookup failed
+| [31m2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:443  using outbound/block[direct]: connection refused[0m
+| ERROR router: lookup corp-host.example: 
+|    
+| INFO[0001] router started
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup colon:in.example: why with	tab
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:443  using outbound/direct[escape]: 
+| ERROR open connection to xn--fiq228c.example:65535 using outbound/vless[corp]: dial tcp: lookup failed
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:0 using outbound/[corp]: dial tcp: lookup failed
+| [31m2026-01-02 23:59:59 ERROR open connection to :65535 using outbound/block[sel[x]: [0m
+| 
+| ERROR open connection to 192.0.2.1:443 using outbound/block[direct]: 
+| open connection to example.com using outbound/direct[escape]: no port
+#### case0095/lane-corp.log
+| 	xn--fiq228c.example	dial tcp: lookup failed
+#### case0095/lane-direct.log
+| 	corp-host.example	lookup corp-host.example: 
+| 	192.0.2.1	
+#### case0095/tree
+| 912 ./host.log
+| 45 ./lane-corp.log
+| 58 ./lane-direct.log
+#### case0096/host.log
+|    
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup has space.example: 
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:0 using outbound/block[corp]: context canceled
+| ERROR router:lookup colon:in.example: why with	tab
+| some prefix open connection to but nothing after
+| ERROR open connection to trailing.example.:0 using outbound/direct[auto]: rejected by rule
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example: using outbound/block[corp]: context canceled
+| 中文 log line
+| 2026-01-02 23:59:59 ERROR open connection to example.com:0 using outbound/block[corp]: rejected by rule
+| 中文 log line
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:abc using outbound/http_2[vps-jp]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:80 using outbound/[a]b]: reason with	tab
+#### case0096/lane-block.log
+| 2026-01-02 23:59:59	a.example.com	reason with	tab
+#### case0096/lane-corp.log
+| 2026-08-11 09:00:00	a:b.example	context canceled
+| 2026-01-02 23:59:59	example.com	rejected by rule
+#### case0096/lane-escape.log
+| 	trailing.example.	rejected by rule
+#### case0096/tree
+| 903 ./host.log
+| 50 ./lane-block.log
+| 98 ./lane-corp.log
+| 36 ./lane-escape.log
+#### case0097/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to a:b.example:65535 using outbound/shadowsocks[vps-jp]: connection refused[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:443 using outbound/direct[a]b]: context canceled
+| 2026-08-11 09:00:00 ERROR open connection to example.com:80 using outbound/direct[corp]: reason with	tab
+| 
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| open connection to example.com using outbound/direct[escape]: no port
+| open connection to example.com using outbound/direct[escape]: no port
+| [31m2026-01-02 23:59:59 ERROR open connection to trailing.example.: using outbound/vless[a]b]: connection refused[0m
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example: 
+| [31m2026-01-02 23:59:59 ERROR open connection to a:b.example: using outbound/shadowsocks[auto]: dial tcp: lookup failed[0m
+| ERROR router: lookup colon:in.example:why with	tab
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup :
+| 2026-08-11 09:00:00 ERROR open connection to example.com:80 using outbound/[corp]: connection refused
+#### case0097/lane-corp.log
+| 2026-08-11 09:00:00	example.com	reason with	tab
+#### case0097/lane-direct.log
+| 2026-01-02 23:59:59	a.b_c-d.example	lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: 
+#### case0097/lane-escape.log
+| 2026-08-11 09:00:00	a:b.example	connection refused
+#### case0097/tree
+| 1166 ./host.log
+| 48 ./lane-corp.log
+| 169 ./lane-direct.log
+| 51 ./lane-escape.log
+#### case0098/host.log
+| ERROR router:lookup a.b_c-d.example: why with	tab
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:443  using outbound/http_2[vps-jp]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR open connection to host with space:443 using outbound/vless[direct]: context canceled
+#### case0098/lane-direct.log
+| 2026-01-02 23:59:59	host with space	context canceled
+#### case0098/tree
+| 281 ./host.log
+| 53 ./lane-direct.log
+#### case0099/host.log
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example: using outbound/[escape]: connection refused
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:80 using outbound/direct[escape]: reason with	tab
+| ERROR open connection to 中文.example:443  using outbound/vless[escape]: rejected by rule
+| some prefix open connection to but nothing after
+| 2026-08-11 09:00:00 ERROR open connection to example.com:80 using outbound/[vps-jp]: dial tcp: lookup failed
+| [31m2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:44a3 using outbound/shadowsocks[auto]: rejected by rule[0m
+| INFO[0001] router started
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:abc using outbound/http_2[]: connection refused
+#### case0099/lane-escape.log
+| 2026-01-02 23:59:59	trailing.example.	reason with	tab
+#### case0099/tree
+| 736 ./host.log
+| 55 ./lane-escape.log
+#### case0100/host.log
+| [31m2026-08-11 09:00:00 ERROR open connection to :443  using outbound/direct[corp]: rejected by rule[0m
+| 中文 log line
+| open connection to example.com using outbound/direct[escape]: no port
+| [31mERROR open connection to 中文.example:44a3 using outbound/direct[direct]: reason with	tab[0m
+| ERROR open connection to 中文.example:65535 using outbound/shadowsocks[a]b]: context canceled
+| 中文 log line
+| ERROR open connection to a:b.example:80 using outbound/http_2[corp]: rejected by rule
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0100/lane-corp.log
+| 	a:b.example	rejected by rule
+#### case0100/tree
+| 589 ./host.log
+| 30 ./lane-corp.log
+#### case0101/host.log noeol
+| open connection to example.com:443 using outbound[escape]: no slash-type
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:65535 using outbound/http_2[direct]: connection refused
+| open connection to example.com using outbound/direct[escape]: no port
+| ERROR open connection to trailing.example.: using outbound/direct[corp]: dial tcp: lookup failed
+| ERROR open connection to xn--fiq228c.example:443 using outbound/http_2[direct]: connection refused
+| ERROR open connection to a:b.example:0 using outbound/http_2[vps-jp]: context canceled
+#### case0101/lane-direct.log
+| 2026-01-02 23:59:59	trailing.example.	connection refused
+| 	xn--fiq228c.example	connection refused
+#### case0101/lane-escape.log
+| 	a:b.example	context canceled
+#### case0101/tree
+| 544 ./host.log
+| 97 ./lane-direct.log
+| 30 ./lane-escape.log
+#### case0102/host.log
+| ERROR open connection to 192.0.2.1:65535 using outbound/vless[]: dial tcp: lookup failed
+| INFO[0001] router started
+| [31m2026-01-02 23:59:59 ERROR open connection to 192.0.2.1: using outbound/block[]: [0m
+#### case0102/tree
+| 208 ./host.log
+#### case0103/host.log
+| ERROR open connection to xn--fiq228c.example:80 using outbound/http_2[escape]: rejected by rule
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:abc using outbound/[escape]: rejected by rule
+| ERROR open connection to a.example.com:443 using outbound/http_2[vps-jp]: reason with	tab
+| [31mERROR router: lookup bad name: x router: lookup : why with	tab[0m
+| 
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup corp-host.example: why with	tab
+| 2026-08-11 09:00:00 ERROR open connection to [2001:db8::1]:443  using outbound/[a]b]: connection refused
+| [31m2026-01-02 23:59:59 ERROR open connection to a.example.com:65535 using outbound/shadowsocks[sel[x]: rejected by rule[0m
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:abc using outbound/shadowsocks[escape]: rejected by rule
+#### case0103/lane-direct.log
+| 2026-08-11 09:00:00	corp-host.example	lookup corp-host.example: why with	tab
+#### case0103/lane-escape.log
+| 	xn--fiq228c.example	rejected by rule
+| 	a.example.com	reason with	tab
+| 2026-01-02 23:59:59	a.example.com	rejected by rule
+#### case0103/tree
+| 789 ./host.log
+| 77 ./lane-direct.log
+| 120 ./lane-escape.log
+#### case0104/host.log
+| 2026-01-02 23:59:59 ERROR open connection to 中文.example: using outbound/direct[vps-jp]: context canceled
+#### case0104/lane-block.log
+| 2026-08-11 09:00:00	a.example.com	context canceled
+#### case0104/tree
+| 109 ./host.log
+| 51 ./lane-block.log
+#### case0105/host.log noeol
+| INFO[0001] router started
+| 2026-01-02 23:59:59 ERROR open connection to host with space:443 using outbound/direct[auto]: reason with	tab
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:44a3 using outbound/vless[a]b]: dial tcp: lookup failed
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| [31m2026-08-11 09:00:00 ERROR open connection to trailing.example.:443  using outbound/block[auto]: dial tcp: lookup failed[0m
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]: using outbound/http_2[vps-jp]: connection refused
+| [31mERROR open connection to [2001:db8::1]:443 using outbound/[direct]: rejected by rule[0m
+| ERROR open connection to 中文.example:80 using outbound/vless[auto]: rejected by rule
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:65535 using outbound/[escape]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example: using outbound/direct[direct]: dial tcp: lookup failed
+#### case0105/lane-escape.log
+| 2026-01-02 23:59:59	host with space	reason with	tab
+| 	中文.example	rejected by rule
+#### case0105/tree
+| 1015 ./host.log
+| 85 ./lane-escape.log
+#### case0106/host.log
+| [31mERROR open connection to :443  using outbound/vless[]: [0m
+| 2026-08-11 09:00:00 ERROR open connection to 中文.example:44a3 using outbound/block[corp]: reason with	tab
+| ERROR open connection to xn--fiq228c.example:443  using outbound/vless[auto]: 
+|    
+| ERROR router: lookup bad name: x router: lookup colon:in.example: 
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:65535 using outbound/http_2[auto]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:44a3 using outbound/vless[]: rejected by rule
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup 中文.example: 
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup has space.example: why with	tab
+#### case0106/lane-block.log
+| 2026-08-11 09:00:00	example.com	dial tcp: lookup failed
+| 	中文.example	reason with	tab
+#### case0106/lane-escape.log
+| 2026-08-11 09:00:00	a.example.com	context canceled
+#### case0106/tree
+| 693 ./host.log
+| 88 ./lane-block.log
+| 51 ./lane-escape.log
+#### case0107/host.log
+| [31mERROR open connection to trailing.example.:0 using outbound/http_2[a]b]: context canceled[0m
+| ERROR router: lookup :(exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup 中文.example:(exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31mERROR open connection to trailing.example.:0 using outbound/[sel[x]: context canceled[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+| [31m2026-01-02 23:59:59 ERROR open connection to example.com:0 using outbound/block[]: [0m
+| 2026-08-11 09:00:00 ERROR open connection to a.example.com:65535 using outbound/http_2[escape]: context canceled
+| [31m2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:443  using outbound/http_2[direct]: rejected by rule[0m
+| ERROR open connection to example.com:abc using outbound/block[direct]: reason with	tab
+#### case0107/lane-escape.log
+| 2026-08-11 09:00:00	a.example.com	context canceled
+#### case0107/tree
+| 832 ./host.log
+| 51 ./lane-escape.log
+#### case0108/host.log
+| ERROR router: lookup a.b_c-d.example: context deadline exceeded
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup 中文.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 
+|    
+| ERROR open connection to xn--fiq228c.example:44a3 using outbound/block[block]: dial tcp: lookup failed
+|    
+| 2026-08-11 09:00:00 ERROR open connection to example.com: using outbound/direct[corp]: reason with	tab
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup colon:in.example: context deadline exceeded
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup bad name: x router: lookup x: context deadline exceeded
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:44a3 using outbound/vless[corp]: connection refused
+| [31mERROR router: lookup colon:in.example:(exchange4: NXDOMAIN | exchange6: NXDOMAIN)[0m
+| 2026-01-02 23:59:59 ERROR open connection to a:b.example:abc using outbound/[escape]: context canceled
+| [31m2026-01-02 23:59:59 ERROR open connection to : using outbound/shadowsocks[vps-jp]: context canceled[0m
+#### case0108/lane-direct.log
+| 	a.b_c-d.example	lookup a.b_c-d.example: context deadline exceeded
+| 2026-08-11 09:00:00	x	lookup x: context deadline exceeded
+#### case0108/tree
+| 1003 ./host.log
+| 125 ./lane-direct.log
+#### case0109/host.log
+| 2026-08-11 09:00:00 ERROR open connection to xn--fiq228c.example:443  using outbound/block[]: reason with	tab
+| 2026-01-02 23:59:59 ERROR open connection to example.com:0 using outbound/direct[]: context canceled
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup has space.example:why with	tab
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup corp-host.example: why with	tab[0m
+| ERROR open connection to example.com: using outbound/vless[escape]: context canceled
+| [31m2026-01-02 23:59:59 ERROR open connection to host with space:443 using outbound/vless[vps-jp]: rejected by rule[0m
+| [31m2026-08-11 09:00:00 ERROR open connection to host with space:0 using outbound/shadowsocks[sel[x]: dial tcp: lookup failed[0m
+| ERROR router: lookup : context deadline exceeded
+| 
+| open connection to example.com using outbound/direct[escape]: no port
+| 2026-01-02 23:59:59 ERROR open connection to 192.0.2.1:80 using outbound/block[a]b]: reason with	tab
+| [31m2026-08-11 09:00:00 ERROR open connection to a:b.example: using outbound/shadowsocks[a]b]: context canceled[0m
+| INFO[0001] router started
+| 中文 log line
+#### case0109/lane-direct.log
+| 2026-01-02 23:59:59	corp-host.example	lookup corp-host.example: why with	tab
+#### case0109/lane-escape.log
+| 2026-01-02 23:59:59	host with space	rejected by rule
+| 2026-08-11 09:00:00	host with space	dial tcp: lookup failed
+#### case0109/tree
+| 1104 ./host.log
+| 77 ./lane-direct.log
+| 113 ./lane-escape.log
+#### case0110/host.log
+| [31m2026-01-02 23:59:59 ERROR open connection to a:b.example:abc using outbound/direct[corp]: context canceled[0m
+| 2026-08-11 09:00:00 ERROR open connection to 192.0.2.1:443 using outbound/[vps-jp]: rejected by rule
+| ERROR router: lookup colon:in.example: 
+| ERROR open connection to :65535 using outbound/shadowsocks[direct]: 
+| 中文 log line
+#### case0110/tree
+| 342 ./host.log
+#### case0111/host.log
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:44a3 using outbound/direct[direct]: context canceled
+| 2026-01-02 23:59:59 ERROR open connection to [2001:db8::1]:65535 using outbound/vless[vps-jp]: rejected by rule
+| ERROR open connection to :0 using outbound/direct[sel[x]: 
+| open connection to example.com using outbound/direct[escape]: no port
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup colon:in.example: context deadline exceeded[0m
+| [31mERROR router: lookup 中文.example: [0m
+| ERROR router: lookup x:(exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| 2026-08-11 09:00:00 ERROR open connection to example.com:443 using outbound/[auto]: dial tcp: lookup failed
+| 2026-01-02 23:59:59 ERROR open connection to xn--fiq228c.example:65535 using outbound/direct[a]b]: connection refused
+| [31m2026-01-02 23:59:59 ERROR open connection to example.com:abc using outbound/vless[direct]: reason with	tab[0m
+| 2026-08-11 09:00:00 ERROR open connection to trailing.example.:80 using outbound/http_2[a]b]: reason with	tab
+| INFO[0001] router started
+| ERROR router: lookup bad name: x router: lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0111/lane-direct.log
+| 	corp-host.example	lookup corp-host.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0111/lane-escape.log
+| 2026-01-02 23:59:59	[2001:db8::1]	rejected by rule
+#### case0111/tree
+| 1165 ./host.log
+| 89 ./lane-direct.log
+| 51 ./lane-escape.log
+#### case0112/host.log
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup has space.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31mERROR open connection to xn--fiq228c.example:443  using outbound/vless[block]: rejected by rule[0m
+| 2026-08-11 09:00:00 ERROR open connection to a:b.example:65535 using outbound/[corp]: connection refused
+| ERROR open connection to 中文.example:443  using outbound/direct[escape]: reason with	tab
+| some prefix open connection to but nothing after
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup a.b_c-d.example:context deadline exceeded
+|    
+| 2026-01-02 23:59:59 ERROR [123 16ms] router: lookup : why with	tab
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| ERROR open connection to 中文.example:0 using outbound/shadowsocks[sel[x]: rejected by rule
+#### case0112/lane-direct.log
+| 2026-08-11 09:00:00	x	lookup x: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+#### case0112/lane-escape.log
+| 	中文.example	rejected by rule
+#### case0112/tree
+| 824 ./host.log
+| 76 ./lane-direct.log
+| 33 ./lane-escape.log
+#### case0113/host.log
+| ERROR open connection to [2001:db8::1]:44a3 using outbound/http_2[vps-jp]: connection refused
+| 
+#### case0113/tree
+| 95 ./host.log
+#### case0114/host.log noeol
+| [31mERROR router: lookup corp-host.example: why with	tab[0m
+#### case0114/lane-direct.log
+| 	corp-host.example	lookup corp-host.example: why with	tab
+#### case0114/tree
+| 61 ./host.log
+| 58 ./lane-direct.log
+#### case0115/host.log
+| INFO[0001] router started
+| ERROR open connection to 192.0.2.1:44a3 using outbound/direct[corp]: dial tcp: lookup failed
+#### case0115/tree
+| 119 ./host.log
+#### case0116/host.log
+| [31mERROR open connection to a:b.example:44a3 using outbound/block[auto]: [0m
+#### case0116/tree
+| 80 ./host.log
+#### case0117/host.log noeol
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com: using outbound/direct[block]: dial tcp: lookup failed
+| ERROR router: lookup a.b_c-d.example:context deadline exceeded
+| 2026-01-02 23:59:59 ERROR open connection to trailing.example.:443  using outbound/shadowsocks[vps-jp]: connection refused
+| 2026-08-11 09:00:00 ERROR [123 16ms] router: lookup : 
+| [31m2026-01-02 23:59:59 ERROR open connection to :44a3 using outbound/[sel[x]: reason with	tab[0m
+| +0800 2026-08-11 09:00:00 DEBUG something happened
+#### case0117/tree
+| 505 ./host.log
+#### case0118/host.log
+| 2026-08-11 09:00:00 ERROR [123 16ms] router:lookup a.b_c-d.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+| [31m2026-08-11 09:00:00 ERROR open connection to :65535 using outbound/http_2[]: context canceled[0m
+| 2026-01-02 23:59:59 ERROR open connection to a.example.com:0 using outbound/block[]: 
+#### case0118/tree
+| 301 ./host.log
+#### case0119/host.log
+| open connection to example.com using outbound/direct[escape]: no port
+| [31m2026-08-11 09:00:00 ERROR open connection to a:b.example:443 using outbound/shadowsocks[auto]: connection refused[0m
+| some prefix open connection to but nothing after
+| [31m2026-01-02 23:59:59 ERROR [123 16ms] router: lookup bad name: x router: lookup a.b_c-d.example: [0m
+| 2026-08-11 09:00:00 ERROR open connection to :0 using outbound/http_2[auto]: connection refused
+| 2026-01-02 23:59:59 ERROR open connection to host with space: using outbound/direct[direct]: dial tcp: lookup failed
+#### case0119/lane-direct.log
+| 2026-01-02 23:59:59	a.b_c-d.example	lookup a.b_c-d.example: 
+#### case0119/lane-escape.log
+| 2026-08-11 09:00:00	a:b.example	connection refused
+#### case0119/tree
+| 561 ./host.log
+| 61 ./lane-direct.log
+| 51 ./lane-escape.log
+#### corpus/count
+| 120
+#### corpus/fingerprint
+| 84750529

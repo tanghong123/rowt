@@ -1,0 +1,75 @@
+#### case
+| help server
+#### rc
+| 0
+#### out.n
+| rowt server <subcommand> — manage the server pool.
+| 
+|   list                 list servers; * marks the live one            [default]
+|   add '<link>' [more]  add manual server(s) from vless:// vmess:// anytls:// hysteria2://
+|                        ss:// trojan:// tuic:// links
+|   rm <tag> [more]      remove a manual server (for a subscription node, remove the sub)
+|   clear                remove all manual servers
+|   import --detect      list the VPN clients on this Mac + the exact commands
+|   import --from SRC [--output FILE] [--path P]
+|                        extract servers + subs from a client and ACCUMULATE them
+|                        into a review FILE (default import-review.json), skipping
+|                        any already in your pool or already in FILE. Each kept
+|                        entry is tagged with a "_source". SRC = shadowrocket |
+|                        clash-verge | v2box | flclash. --path reads the client's
+|                        store, directory or DB from P instead of where the app
+|                        keeps it. Run once per client (same FILE) to gather
+|                        several, then edit FILE and apply:
+|   import --apply [--input FILE] [--replace]
+|                        apply the (edited) review FILE into the pool
+|   import [--replace] <file.json>
+|                        add the manual servers in a 'server dump' (round-trip)
+|   --replace            instead of adding to what an earlier import from the
+|                        same source brought in, replace it: those servers are
+|                        dropped first, unless another source also brought them
+|                        in. A dump's source is its file name; a review file's
+|                        is each entry's "_source". Servers added by hand are
+|                        never dropped. Without it, an import only adds.
+|   dump [file]          export the manual servers as JSON (backup; has secrets).
+|                        Subscription servers come from their subs — see 'sub dump'.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

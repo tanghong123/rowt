@@ -1,0 +1,138 @@
+#### case
+| PARITY_SCENARIO=import-sources server import --replace tests/parity/fixtures/server-dump.json
+#### rc
+| 0
+#### out.n
+|   shared               vless   203.0.113.14:443
+|   byhand               vless   203.0.113.15:443
+|   alpha                vless   203.0.113.10:443
+|   gamma                vless   203.0.113.12:2443
+|   stored (secret) at: <RUN>/home/rowt/servers.json
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN server import --replace tests/parity/fixtures/server-dump.json
+| by=perl(no-tty) v<VER>  END   server import --replace tests/parity/fixtures/server-dump.json rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1147773718 600  ./manual-sources.tsv
+| 380093388 600  ./manual.json
+| 380093388 600  ./servers.json
+| 2407292551 644  ./state
+#### files/manual-sources.tsv
+| # rowt: which import brought each manual server in, for 'server import --replace' (source, tag, type:server:port)
+| file:server-dump.json	alpha	vless:203.0.113.10:443
+| file:server-dump.json	gamma	vless:203.0.113.12:2443
+| shadowrocket	shared	vless:203.0.113.14:443
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "shared",
+|     "server": "203.0.113.14",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000005"
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "byhand",
+|     "server": "203.0.113.15",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000006"
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "gamma",
+|     "server": "203.0.113.12",
+|     "server_port": 2443,
+|     "uuid": "00000000-0000-4000-8000-000000000003",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "gamma.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   }
+| ]
+#### files/servers.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "shared",
+|     "server": "203.0.113.14",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000005"
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "byhand",
+|     "server": "203.0.113.15",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000006"
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "gamma",
+|     "server": "203.0.113.12",
+|     "server_port": 2443,
+|     "uuid": "00000000-0000-4000-8000-000000000003",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "gamma.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   }
+| ]

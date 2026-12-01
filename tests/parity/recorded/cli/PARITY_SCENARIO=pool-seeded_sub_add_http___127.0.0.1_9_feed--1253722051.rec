@@ -1,0 +1,63 @@
+#### case
+| PARITY_SCENARIO=pool-seeded sub add http://127.0.0.1:9/feed-three
+#### rc
+| 0
+#### out.n
+|   alpha                vless   203.0.113.10:443
+|   gamma                anytls  203.0.113.12:8443
+|   stored (secret) at: <RUN>/home/rowt/servers.json
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN sub add http://127.0.0.1:9/feed-three
+| by=perl(no-tty) v<VER>  END   sub add http://127.0.0.1:9/feed-three rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 3695198623 644  ./manual.json
+| 3713800405 600  ./servers.json
+| 2049578733 644  ./state
+| 963710034 600  ./subs.txt
+#### files/servers.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       },
+|       "reality": {
+|         "enabled": true,
+|         "public_key": "PARITYFIXTUREPUBLICKEY",
+|         "short_id": "01"
+|       }
+|     }
+|   },
+|   {
+|     "type": "anytls",
+|     "tag": "gamma",
+|     "server": "203.0.113.12",
+|     "server_port": 8443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "gamma.example",
+|       "insecure": false
+|     }
+|   }
+| ]
+#### files/subs.txt
+| # 127.0.0.1:9 is load-bearing (closed port + a normalize.sed rule keyed to it) — see README
+| http://127.0.0.1:9/feed-one
+| http://127.0.0.1:9/feed-three
+| http://127.0.0.1:9/feed-two?token=PARITYFIXTURETOKEN

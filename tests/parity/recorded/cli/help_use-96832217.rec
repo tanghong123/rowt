@@ -1,0 +1,91 @@
+#### case
+| help use
+#### rc
+| 0
+#### out.n
+| rowt use <tag> [--failover] | use best | use auto [--every DURATION] — select the escape server.
+| 
+|   use <tag>   pin one server. A plain selector that NEVER health-checks its
+|               members, so flaky/dead servers just sit idle (no CPU spin).
+|               When that server itself dies the watchdog does not reload around
+|               it (a reload would land on the same dead server): it holds, says
+|               so in 'rowt status', and leaves the choice to you.
+|   use <tag> --failover
+|               pin one server as the PREFERENCE and let the follower leave it
+|               when it is dead and come back when it answers: every
+|               ROWT_AUTO_FOLLOW_EVERY seconds (default 15) it delay-tests the
+|               pin; dead, it moves the selector live to the first other server
+|               that answers (backing off 30 s, doubling to 10 min, while none
+|               does) and keeps testing the pin; answering again, it moves back.
+|               Nothing changes in the rendered config. A plain 'use <tag>',
+|               'use auto' or 'use best' ends it. 'rowt status' shows the
+|               preference, the server in use when it differs, and the last move.
+|   use best    rowt picks: every server is measured as the MEDIAN of three
+|               delay samples (shared with 'rowt ping' and the monitor, in
+|               latency.tsv), and the watchdog re-measures every
+|               ROWT_BEST_INTERVAL (default 600 seconds) — at once if the
+|               server in use stops answering — keeping it unless another beats
+|               it by more than ROWT_BEST_TOLERANCE (default 50 ms).
+|               One slow or failed sample can't cause a switch. Needs the watchdog
+|               ('rowt watch install') to keep re-picking.
+|   use auto    switch to sing-box's urltest, which picks the fastest live server
+|               by its own single samples and re-tests every server each round.
+|               While the router runs, a follower checks the pick every
+|               ROWT_AUTO_FOLLOW_EVERY seconds (default 15): when sing-box has
+|               seen it fail, the group re-tests at once and moves to a live
+|               server, instead of waiting for the next round. ROWT_AUTO_FOLLOW=0
+|               turns the follower off.
+|               A round moves the pick only to a server at least
+|               ROWT_AUTO_TOLERANCE ms faster (default 100). With
+|               ROWT_AUTO_INTERRUPT=1 a switch also closes the connections left
+|               on the old pick (off by default: it cuts healthy ones too).
+|   use auto --every DURATION
+|               also set how often a round runs, from 30s to 30m (3m, 90s, 1m30s),
+|               and keep it: every later render and reload uses it.
+|               ROWT_AUTO_INTERVAL overrides it while set; the default is 20m.
+|               '--every default' forgets the saved interval.
+|               'rowt status' shows the interval and the server auto is on.
+| Switches between pinned servers and best are live (Clash API); to or from auto,
+| or a new --every, restarts the router; 'use auto' that changes nothing leaves
+| it running. Run 'rowt ping' first to see the figures. No arg = list servers.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

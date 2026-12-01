@@ -1,0 +1,62 @@
+#### case
+| server import --from shadowrocket
+#### rc
+| 0
+#### out.n
+| Accumulated into <RUN>/home/rowt/import-review.json — now 0 server(s), 0 subscription(s):
+| 
+| Import from more clients into the same file, or edit it (keep what you want —
+| each entry has a "_source"; subscription nodes are fetched fresh so you can drop
+| servers that come from one), then apply:
+|   rowt server import --apply --input <RUN>/home/rowt/import-review.json
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN server import --from shadowrocket
+| by=perl(no-tty) v<VER>  END   server import --from shadowrocket rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1779065531 600  ./import-review.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/import-review.json
+| {
+|   "servers": [],
+|   "subscriptions": [],
+|   "proxy_domains": [],
+|   "skipped": {}
+| }
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

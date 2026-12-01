@@ -1,0 +1,80 @@
+#### case
+| PARITY_SCENARIO=status-slow-local status --probe
+#### rc
+| 0
+#### out.n
+| mode:         local  (no tunnel — the escape lane routes direct)
+| servers:      2  (selected: auto, subs: 0)
+| active:       tokyo-1
+| router:       running (pid <PID>) on 127.0.0.1:7890
+| engine:       sing-box 1.13.14 (pinned)
+| system proxy: No (Wi-Fi)
+| buckets:      escape=4 corp=4 block=2 +geosite:google direct=3 final=direct
+| corp lane:    no corp tunnel seen, so corp traffic follows the OS routing table (not a VPN health check) · VPN health: not judged by rowt (no corp-route verdict) — ask your VPN client
+| escape:       direct — local mode, no tunnel (the lane routes direct)
+| via proxy:    HTTP 000 (google, direct)  — no answer within 8s (a slow link, or no route to it)
+| uplink:       en0 reaches the internet on its own (captive.apple.com answered HTTP <HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>
+| 200
+| redirect=); only google is unreachable direct from here (a firewall in the way, or google itself) — rowt up host puts a tunnel in the path
+| watchdog:     loaded
+#### trace.n
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getautoproxyurl Wi-Fi
+| ifconfig -l
+| ifconfig utun0
+| netstat -rn -f inet
+| ifconfig utun1
+| netstat -rn -f inet
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies
+| curl -sS -m 8 -x http://127.0.0.1:7890 -o /dev/null -w %\{http_code\} https://www.google.com/
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| curl -s --noproxy \* --interface en0 --max-time 6 -o /dev/null -w %\{http_code\} http://captive.apple.com/hotspot-detect.html
+| launchctl print gui/<UID>/club.annaslife.rowt.watch
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 4044291600 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

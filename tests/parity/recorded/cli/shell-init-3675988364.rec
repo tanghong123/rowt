@@ -1,0 +1,279 @@
+#### case
+| shell-init
+#### rc
+| 0
+#### out.n
+| # >>> rowt shell integration >>>
+| if [ -z "${_ROWT_SHELL_INIT:-}" ]; then
+|   _ROWT_SHELL_INIT=1
+|   alias rowt-proxy-on='eval "$(rowt proxy env)"'
+|   alias rowt-proxy-off='eval "$(rowt proxy env --off)"'
+|   # Resolve a client helper's host argument. Single-label Tailscale names become
+|   # their canonical MagicDNS name; FQDNs and IPs pass through untouched.
+|   _rowt_remote_resolve_host() {
+|     local remote_host="${1:-}"
+|     local caller="${2:-rowt-remote-on}"
+|     case "$remote_host" in
+|       ""|*://*|*/*|*[[:space:]]*)
+|         echo "$caller: pass a hostname or Tailscale IP, not a URL: $remote_host" >&2
+|         return 2
+|         ;;
+|     esac
+|     # Turn a single-label Tailscale machine name into its canonical MagicDNS
+|     # name. Never guess the tailnet suffix: DNSName also captures collision
+|     # renames. A missing CLI/jq or an unknown name falls back to normal MagicDNS
+|     # short-name resolution; an ambiguous HostName is unsafe to guess.
+|     case "$remote_host" in
+|       *.*|*:*) ;; # FQDN, IPv4, bracketed IPv6, or bare IPv6
+|       *)
+|         local expanded_hosts="" match_count=0
+|         if command -v tailscale >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+|           expanded_hosts="$(
+|             command tailscale status --json 2>/dev/null |
+|               command jq -r --arg host "$remote_host" '
+|                 ($host | ascii_downcase) as $wanted
+|                 | [.Self, ((.Peer // {}) | to_entries[]?.value)]
+|                 | map(select(. != null))
+|                 | map({
+|                     hostname: (.HostName // ""),
+|                     dnsname: ((.DNSName // "") | rtrimstr("."))
+|                   })
+|                 | map(select(
+|                     ((.hostname | ascii_downcase) == $wanted)
+|                     or (((.dnsname | split(".")[0]) | ascii_downcase) == $wanted)
+|                   ))
+|                 | map(.dnsname)
+|                 | map(select(length > 0))
+|                 | unique[]
+|               ' 2>/dev/null || true
+|           )"
+|           match_count="$(printf '%s\n' "$expanded_hosts" | awk 'NF { n++ } END { print n + 0 }')"
+|           case "$match_count" in
+|             0) ;;
+|             1) remote_host="$expanded_hosts" ;;
+|             *)
+|               echo "$caller: Tailscale machine name is ambiguous: $remote_host" >&2
+|               printf '%s\n' "$expanded_hosts" | sed '/^$/d; s/^/  /' >&2
+|               return 2
+|               ;;
+|           esac
+|         fi
+|         ;;
+|     esac
+|     printf '%s\n' "$remote_host"
+|   }
+|   _rowt_remote_require_reachable() {
+|     local caller="$1" remote_host="$2" share_port="$3"
+|     if [ ! -x /usr/bin/nc ]; then
+|       echo "$caller: cannot verify $remote_host:$share_port — /usr/bin/nc not found" >&2
+|       return 1
+|     fi
+|     if ! /usr/bin/nc -z -G 3 -- "$remote_host" "$share_port" >/dev/null 2>&1; then
+|       echo "$caller: cannot reach $remote_host:$share_port — check the host, Tailscale, policy, and rowt-share-status" >&2
+|       return 1
+|     fi
+|   }
+|   # Client-side counterpart to rowt-share-on. Point this shell's CLI proxy env
+|   # at another tailnet node without changing the macOS system proxy. Pass only
+|   # the MagicDNS name or Tailscale IP; ROWT_SHARE_PORT selects its Serve port.
+|   rowt-remote-on() {
+|     if [ "$#" -ne 1 ] || [ -z "${1:-}" ]; then
+|       echo "usage: rowt-remote-on <remote-host>" >&2
+|       return 2
+|     fi
+|     local remote_host="" proxy_host="" check_host=""
+|     local share_port="${ROWT_SHARE_PORT:-17890}"
+|     remote_host="$(_rowt_remote_resolve_host "$1" rowt-remote-on)" || return $?
+|     check_host="$remote_host"
+|     case "$check_host" in \[*\]) check_host="${check_host#\[}"; check_host="${check_host%\]}" ;; esac
+|     _rowt_remote_require_reachable rowt-remote-on "$check_host" "$share_port" || return $?
+|     proxy_host="$remote_host"
+|     case "$remote_host" in
+|       \[*\]) ;;                         # already-bracketed IPv6
+|       *:*) proxy_host="[$remote_host]" ;; # bare IPv6 for a URL authority
+|     esac
+|     local http_proxy_url="http://$proxy_host:$share_port"
+|     local socks_proxy_url="socks5h://$proxy_host:$share_port"
+|     export http_proxy="$http_proxy_url" https_proxy="$http_proxy_url" all_proxy="$socks_proxy_url"
+|     export HTTP_PROXY="$http_proxy_url" HTTPS_PROXY="$http_proxy_url" ALL_PROXY="$socks_proxy_url"
+|     echo "rowt remote shell proxy on ($check_host:$share_port)"
+|   }
+|   rowt-remote-off() {
+|     if [ "$#" -ne 0 ]; then
+|       echo "usage: rowt-remote-off" >&2
+|       return 2
+|     fi
+|     unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY
+|   }
+|   # The active service comes from rowt's own physical-interface detection, so a
+|   # corp VPN owning the default route does not make us select its utun device.
+|   _rowt_remote_active_service() {
+|     command rowt proxy status 2>/dev/null |
+|       sed -n "s/^system proxy (service '\(.*\)'):\$/\1/p" | head -1
+|   }
+|   _rowt_remote_proxy_type_ok() {
+|     /usr/sbin/networksetup "$2" "$1" 2>/dev/null | awk -v h="$3" -v p="$4" '
+|       /^Enabled:/{e=$2} /^Server:/{s=$2} /^Port:/{pt=$2}
+|       END{ exit !(e=="Yes" && tolower(s)==tolower(h) && pt==p) }'
+|   }
+|   _rowt_remote_proxy_any_on() {
+|     /usr/sbin/networksetup -getsocksfirewallproxy "$1" 2>/dev/null | grep -q '^Enabled: Yes' \
+|       || /usr/sbin/networksetup -getwebproxy "$1" 2>/dev/null | grep -q '^Enabled: Yes' \
+|       || /usr/sbin/networksetup -getsecurewebproxy "$1" 2>/dev/null | grep -q '^Enabled: Yes'
+|   }
+|   # System-wide client helper for GUI apps. It deliberately does not rewrite the
+|   # service's bypass domains: those are policy, and private/corp destinations may
+|   # need either local access or the remote rowt depending on the client.
+|   rowt-remote-system-on() {
+|     if [ "$#" -ne 1 ] || [ -z "${1:-}" ]; then
+|       echo "usage: rowt-remote-system-on <remote-host>" >&2
+|       return 2
+|     fi
+|     if [ ! -x /usr/sbin/networksetup ]; then
+|       echo "rowt-remote-system-on: macOS networksetup not found" >&2
+|       return 1
+|     fi
+|     local remote_host="" system_host="" service=""
+|     local share_port="${ROWT_SHARE_PORT:-17890}"
+|     remote_host="$(_rowt_remote_resolve_host "$1" rowt-remote-system-on)" || return $?
+|     system_host="$remote_host"
+|     case "$system_host" in \[*\]) system_host="${system_host#\[}"; system_host="${system_host%\]}" ;; esac
+|     service="$(_rowt_remote_active_service)"
+|     if [ -z "$service" ]; then
+|       echo "rowt-remote-system-on: no active physical network service" >&2
+|       return 1
+|     fi
+|     _rowt_remote_require_reachable rowt-remote-system-on "$system_host" "$share_port" || return $?
+|     if _rowt_remote_proxy_type_ok "$service" -getwebproxy "$system_host" "$share_port" \
+|       && _rowt_remote_proxy_type_ok "$service" -getsecurewebproxy "$system_host" "$share_port" \
+|       && _rowt_remote_proxy_type_ok "$service" -getsocksfirewallproxy "$system_host" "$share_port"; then
+|       _ROWT_REMOTE_SYSTEM_SERVICE="$service"
+|       echo "rowt remote system proxy already on for '$service' ($system_host:$share_port)"
+|       return 0
+|     fi
+|     echo "rowt-remote-system-on: setting '$service' HTTP/HTTPS/SOCKS proxy to $system_host:$share_port (admin required)" >&2
+|     sudo /usr/sbin/networksetup -setwebproxy "$service" "$system_host" "$share_port" \
+|       && sudo /usr/sbin/networksetup -setwebproxystate "$service" on \
+|       && sudo /usr/sbin/networksetup -setsecurewebproxy "$service" "$system_host" "$share_port" \
+|       && sudo /usr/sbin/networksetup -setsecurewebproxystate "$service" on \
+|       && sudo /usr/sbin/networksetup -setsocksfirewallproxy "$service" "$system_host" "$share_port" \
+|       && sudo /usr/sbin/networksetup -setsocksfirewallproxystate "$service" on \
+|       || { echo "rowt-remote-system-on: could not set the system proxy" >&2; return 1; }
+|     _ROWT_REMOTE_SYSTEM_SERVICE="$service"
+|     echo "rowt remote system proxy on for '$service' ($system_host:$share_port); bypass list unchanged"
+|   }
+|   rowt-remote-system-off() {
+|     if [ "$#" -ne 0 ]; then
+|       echo "usage: rowt-remote-system-off" >&2
+|       return 2
+|     fi
+|     if [ ! -x /usr/sbin/networksetup ]; then
+|       echo "rowt-remote-system-off: macOS networksetup not found" >&2
+|       return 1
+|     fi
+|     local service="${_ROWT_REMOTE_SYSTEM_SERVICE:-}"
+|     [ -n "$service" ] || service="$(_rowt_remote_active_service)"
+|     if [ -z "$service" ]; then
+|       echo "rowt-remote-system-off: no active physical network service" >&2
+|       return 1
+|     fi
+|     if ! _rowt_remote_proxy_any_on "$service"; then
+|       unset _ROWT_REMOTE_SYSTEM_SERVICE
+|       echo "rowt remote system proxy already off for '$service'"
+|       return 0
+|     fi
+|     echo "rowt-remote-system-off: disabling '$service' HTTP/HTTPS/SOCKS proxy (admin required)" >&2
+|     sudo /usr/sbin/networksetup -setwebproxystate "$service" off \
+|       && sudo /usr/sbin/networksetup -setsecurewebproxystate "$service" off \
+|       && sudo /usr/sbin/networksetup -setsocksfirewallproxystate "$service" off \
+|       || { echo "rowt-remote-system-off: could not disable the system proxy" >&2; return 1; }
+|     unset _ROWT_REMOTE_SYSTEM_SERVICE
+|     echo "rowt remote system proxy off for '$service'"
+|   }
+|   # Tailnet-only sharing through Tailscale Serve. rowt itself stays bound to
+|   # loopback; ROWT_SHARE_PORT is the tailnet-facing port (default 17890), while
+|   # ROWT_PORT remains the local rowt backend (default 7890).
+|   rowt-share-on() {
+|     local backend_port="${ROWT_PORT:-7890}"
+|     local share_port="${ROWT_SHARE_PORT:-17890}"
+|     if ! command -v tailscale >/dev/null 2>&1; then
+|       echo "rowt-share-on: tailscale not found" >&2
+|       return 1
+|     fi
+|     if ! command rowt router status 2>/dev/null | grep -q 'router: running'; then
+|       echo "rowt-share-on: rowt is not running — run 'rowt up' first" >&2
+|       return 1
+|     fi
+|     echo "rowt-share-on: tailnet peers allowed by your policy can use every rowt lane, including corp" >&2
+|     command tailscale serve --bg --tcp="$share_port" "tcp://127.0.0.1:$backend_port"
+|   }
+|   rowt-share-off() {
+|     local share_port="${ROWT_SHARE_PORT:-17890}"
+|     if ! command -v tailscale >/dev/null 2>&1; then
+|       echo "rowt-share-off: tailscale not found" >&2
+|       return 1
+|     fi
+|     command tailscale serve --tcp="$share_port" off
+|   }
+|   rowt-share-status() {
+|     local backend_port="${ROWT_PORT:-7890}"
+|     local share_port="${ROWT_SHARE_PORT:-17890}"
+|     echo "rowt backend: 127.0.0.1:$backend_port"
+|     command rowt router status
+|     if ! command -v tailscale >/dev/null 2>&1; then
+|       echo "rowt share: tailscale not found (expected tailnet TCP port $share_port)" >&2
+|       return 1
+|     fi
+|     echo "rowt share: tailnet TCP port $share_port"
+|     command tailscale serve status
+|   }
+|   # tab-completion for subcommands (zsh/bash); defers to 'rowt _complete' at
+|   # tab-time so it never drifts from the actual command set.
+|   if [ -n "${ZSH_VERSION:-}" ]; then
+|     eval "$(rowt completion zsh 2>/dev/null)"
+|   elif [ -n "${BASH_VERSION:-}" ]; then
+|     eval "$(rowt completion bash 2>/dev/null)"
+|   fi
+| fi
+| # <<< rowt shell integration <<<
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

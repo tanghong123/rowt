@@ -1,0 +1,18 @@
+#### case
+| PARITY_SCENARIO=lanes-empty escape list
+#### rc
+| 0
+#### out.n
+| escape list:
+|   (empty)
+|   rowt escape add [--domain] [--force] <e>… | rm [--domain] <e>… | import <file> | clear | dump [file]
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 641795522 644  ./block-domains.txt
+| 422051555 644  ./corp-domains.txt
+| 197942954 644  ./direct-domains.txt
+| 3414156808 644  ./escape-domains.txt
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+| 4294967295 644  ./subs.txt

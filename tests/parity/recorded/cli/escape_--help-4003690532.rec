@@ -1,0 +1,82 @@
+#### case
+| escape --help
+#### rc
+| 0
+#### out.n
+| rowt escape <subcommand> — edit the escape lane (domains that use the VPN tunnel).
+| 
+|   (no verb)            list the lane                                 [default]
+|   add <entry> [more]   add domain(s)
+|   rm <entry> [more]    remove entries
+|   --domain             match the WHOLE host only, not its subdomains: stored as
+|                        'domain:<host>' and rendered as a sing-box 'domain' rule.
+|                        Applies to every entry of that add/rm.
+|   --domain-suffix      the default — match the host and everything under it
+|                        (sing-box 'domain_suffix'). Accept it to be explicit.
+|   --force              add an entry that is a WHOLE namespace. Lane entries are
+|                        suffixes, so 'com' is every .com and 'co.uk' is every
+|                        .co.uk; both are declined unless you say --force. A single
+|                        label is right for an internal namespace on the corp lane
+|                        ('lan'), which is why this is a guard and not a ban.
+|   import <file>        batch-add one entry per line from a file (# comments ok)
+|   clear                remove every entry (keeps the file's comment header)
+|   dump [file]          print the lane (or write it to a file) for backup/versioning
+|   errors [5m|10m|1h|…|all]  domains that FAILED on this lane in the window (default 10m)
+|   log                  live-tail this lane's connection-error log
+| A domain lives in AT MOST one lane: 'add'/'import' here pulls the exact entry out
+| of the other lanes (escape/corp/block/direct), since the router takes the first
+| match and a domain in two lists would be silently shadowed. The two rule
+| kinds are different entries, so 'z.com' and '--domain z.com' can sit in different
+| lanes; the exact rule is emitted first and therefore wins for that one host.
+| 
+| Suffix is almost always what you want — 'z.com' already covers 'a.z.com' and, since
+| sing-box matches on a label boundary, does NOT cover 'xz.com'. '.z.com' covers only
+| what is under it, not z.com itself; '*.z.com' (the Shadowrocket/Surge spelling) is
+| stored as '.z.com'. Reach for '--domain' when a single host must go somewhere its
+| own subdomains should not.
+| 
+| Edits auto-reload the router if it is running. 'errors' reads the per-lane error
+| log the router keeps (timestamp + domain + reason). NOTE: only failed/refused
+| connections are logged (not successful traffic), so an empty list means no errors,
+| not no traffic — for what's flowing right now, use 'rowt connections'.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

@@ -1,0 +1,24 @@
+#### captive-dhcp-dns/actions
+| log captive portal detected — dropping system proxy on 'Wi-Fi' so the login page can load (auto-restores after login)
+| log captive portal: opening its login page in the browser — http://captive.apple.com/hotspot-detect.html
+| captive-proxy-off Wi-Fi
+#### captive-drop/actions
+| log captive portal detected — dropping system proxy on 'Wi-Fi' so the login page can load (auto-restores after login)
+| log captive portal: opening its login page in the browser — http://127.0.0.1:8099/portal
+| log captive portal host: portal.fakelounge.example — 'rowt hotspot add portal.fakelounge.example' makes its page load with the proxy on
+| captive-proxy-off Wi-Fi
+#### captive-redirect/actions
+| log captive portal detected — proxy already off; waiting for login
+| log captive portal: opening its login page in the browser — http://portal.fake/login
+| log captive portal host: portal.fake — 'rowt hotspot add portal.fake' makes its page load with the proxy on
+#### captive-restore-router-down/actions
+| log captive portal cleared but the router is down — leaving the proxy off for recovery to handle
+#### captive-wait/actions
+| log captive portal detected — proxy already off; waiting for login
+| log captive portal: opening its login page in the browser — http://127.0.0.1:8099/portal
+| log captive portal host: portal.fakelounge.example — 'rowt hotspot add portal.fakelounge.example' makes its page load with the proxy on
+#### pin-dead-hold/actions
+| log pinned server alpha is dead: 203.0.113.10:443 does not accept a TCP connection over en0 (3 consecutive probe failures) — a reload would render the same config and restart the router onto the same dead server, so the watchdog holds instead of reloading; 'rowt use auto' fails over by itself, or pin another server with 'rowt use <other>'
+#### pin-held-short/actions
+| log pinned server alpha still dead (203.0.113.10:443 does not accept a TCP connection over en0, 3 consecutive probe failures) — holding, not reloading; 'rowt use auto' fails over by itself
+#### unknown-stays-hands-off/actions

@@ -1,0 +1,45 @@
+#### active-service/trace
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+#### boot-id/trace
+| sysctl -n kern.boottime
+#### captive-drop/trace
+| sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi off
+| networksetup -setsocksfirewallproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi off
+| networksetup -setwebproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setsecurewebproxystate Wi-Fi off
+| networksetup -setsecurewebproxystate Wi-Fi off
+#### captive-restore/trace
+| sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi on
+| networksetup -setsocksfirewallproxystate Wi-Fi on
+| sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi on
+| networksetup -setwebproxystate Wi-Fi on
+| sudo -n /usr/sbin/networksetup -setsecurewebproxystate Wi-Fi on
+| networksetup -setsecurewebproxystate Wi-Fi on
+#### detect-iface/trace
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+#### dhcp-dns/trace
+| ipconfig getoption en0 domain_name_server
+#### gateway-alive/trace
+| ping -c 1 -t 1 -n 192.0.2.1
+#### gateway/trace
+| netstat -rn -f inet
+#### gfw-canaries/trace
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| curl --interface en0 --noproxy \* -sS -o /dev/null -w %\{http_code\} -m 3 https://www.google.com/generate_204
+| curl --interface en0 --noproxy \* -sS -o /dev/null -w %\{http_code\} -m 3 https://www.youtube.com/generate_204
+#### proxy-any-on/trace
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+#### proxy-pointing-ok/trace
+| networksetup -getsocksfirewallproxy Wi-Fi
+#### resolve-at/trace
+| dig +short +time=2 +tries=1 @192.0.2.1 captive.apple.com

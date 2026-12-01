@@ -1,0 +1,133 @@
+#### case
+| PARITY_TIMEOUT=45 PARITY_NOTRACE=1 ROWT_CPU_SPIN_PCT=0 PARITY_SCENARIO=watch-spin-latched ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick
+#### rc
+| 0
+#### out.n
+#### trace.n
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
+| curl -s --noproxy \* --max-time 6 -w \\n%\{http_code\}\\nredirect=%\{redirect_url\} http://127.0.0.1:8099/success
+| scutil --dns
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
+| ifconfig -l
+| ifconfig utun0
+| netstat -rn -f inet
+| ifconfig utun1
+| netstat -rn -f inet
+| ifconfig -l
+| ifconfig utun0
+| netstat -rn -f inet
+| ifconfig utun1
+| netstat -rn -f inet
+| scutil --dns
+| scutil --dns
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| ipconfig getifaddr en0
+| curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/auto/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/connections
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 230924636 644  ./host.json
+| 1319370678 644  ./host.json.by
+| 2747162388 644  ./host.running
+| 1319370678 644  ./host.running.by
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 316458799 600  ./state
+| 1941250930 644  ./vm.json
+| 2791606606 644  ./watch.cpu
+| 70376845 644  ./watch.cpuheal
+| 4192802898 644  ./watch.cpustreak
+| 34254246 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4294967295 644  ./watch.tick
+#### files/host.json.by
+| <VER>
+#### files/host.running.by
+| <VER>
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]
+#### files/state
+| mode=host
+| selected=auto
+| auto_interval=3m
+| proxy_intent=on
+| intent=up
+| boot=1700000000
+| clash_secret=PARITYFIXTURESECRET00000
+| discovery_sig=2320396279
+#### files/watch.cpu
+| <EPOCH> 0 <PID> 0
+#### files/watch.cpustreak
+| 2
+#### files/watch.last
+| observed_at=<TS>
+| source=watchdog
+| target=auto
+| result=ok
+| delay_ms=120
+| last_ok_at=<TS>
+| ok_since=<TS>
+| fail_since=
+#### files/watch.tick

@@ -1,0 +1,142 @@
+#### case
+| PARITY_SCENARIO=status-auto-observed status --json
+#### rc
+| 0
+#### out.n
+| {
+|   "schema": 1,
+|   "rowt": "<VER>",
+|   "generated_at": "<TS>",
+|   "mode": "host",
+|   "intent": "up",
+|   "router": {
+|     "running": true,
+|     "pid": <PID>,
+|     "port": 7890,
+|     "engine": "1.13.14",
+|     "engine_pinned": true
+|   },
+|   "proxy": {
+|     "system": false,
+|     "service": "Wi-Fi",
+|     "pac": false
+|   },
+|   "captive": false,
+|   "config": {
+|     "running_by": null,
+|     "upgrade_reload": null
+|   },
+|   "watchdog": {
+|     "loaded": true,
+|     "installed": false,
+|     "interval_s": 120,
+|     "last_observation_at": "<TS>"
+|   },
+|   "follower": {
+|     "running": false,
+|     "every_s": 15,
+|     "last_observation_at": null
+|   },
+|   "escape": {
+|     "state": "ok",
+|     "reason": null,
+|     "since": "<TS>",
+|     "selection": "auto",
+|     "preferred": null,
+|     "active": "beta",
+|     "fails": 0,
+|     "fails_limit": 3,
+|     "last_probe": {
+|       "at": "<TS>",
+|       "source": "watchdog",
+|       "target": "auto",
+|       "ok": true,
+|       "result": "ok",
+|       "delay_ms": 95
+|     },
+|     "probed_now": false,
+|     "last_ok_at": "<TS>",
+|     "last_switch": null,
+|     "hold": null,
+|     "servers": [
+|       {
+|         "tag": "alpha",
+|         "type": "vless",
+|         "alive": true,
+|         "last_delay_ms": 140,
+|         "last_test_at": "<TS>"
+|       },
+|       {
+|         "tag": "beta",
+|         "type": "vless",
+|         "alive": true,
+|         "last_delay_ms": 95,
+|         "last_test_at": "<TS>"
+|       }
+|     ]
+|   },
+|   "lanes": {
+|     "escape": 4,
+|     "corp": 4,
+|     "block": 2,
+|     "direct": 3,
+|     "ads": false,
+|     "geosites": [
+|       "google"
+|     ],
+|     "final": "direct"
+|   },
+|   "ports": []
+| }
+#### trace.n
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/escape
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/auto
+| curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getautoproxyurl Wi-Fi
+| launchctl print gui/<UID>/club.annaslife.rowt.watch
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2511025289 644  ./state
+| 390253667 644  ./watch.last
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

@@ -1,0 +1,68 @@
+#### case
+| help doctor
+#### rc
+| 0
+#### out.n
+| rowt doctor [api-host] — diagnose the Mac around rowt (read-only).
+| 
+| 'rowt onboard' says how far rowt's own setup is. This says what decides whether
+| that setup goes smoothly, then ends with FLAGS that you, or an agent driving the
+| setup, can act on:
+|   ports     who holds 7890 (the proxy) and 9090 (the controller) — a Clash
+|             client usually does, and rowt cannot start until it lets go
+|   apps      other proxy clients, corp VPN clients, overlays, connected VPN services
+|   network   the physical interface, the tunnels that are up, and who carries
+|             the default route
+|   proxy     the system proxy, a PAC or WPAD (either one bypasses rowt), and this
+|             shell's own proxy variables
+|   reach     Google, GitHub, Baidu and api-host over the physical NIC (rowt's
+|             direct lane), with no proxy, and through 127.0.0.1:7890
+|   sudo      whether the system proxy can be written without a password — the
+|             rule 'rowt watch install' adds to /etc/sudoers.d/rowt
+|   import    which clients have servers to import, and whether yq is there
+| 
+| api-host is the API the agent driving the setup talks to (default
+| api.anthropic.com, or ROWT_DOCTOR_API): the one connection that has to survive
+| the switch from the old VPN to rowt. Changes nothing: no sudo beyond a listing,
+| no writes, every network wait bounded.
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

@@ -1,0 +1,90 @@
+#### case
+| PARITY_TIMEOUT=45 PARITY_NOTRACE=1 PARITY_SCENARIO=captive-dhcp-dns watch tick
+#### rc
+| 0
+#### out.n
+#### trace.n
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
+| ipconfig getoption en0 domain_name_server
+| dig +short +time=2 +tries=1 @192.0.2.1 captive.apple.com
+| curl -s --noproxy \* --max-time 6 --resolve captive.apple.com:80:203.0.113.5 -w \\n%\{http_code\}\\nredirect=%\{redirect_url\} http://captive.apple.com/hotspot-detect.html
+| scutil --dns
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
+| ifconfig -l
+| ifconfig utun0
+| netstat -rn -f inet
+| ifconfig utun1
+| netstat -rn -f inet
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi off
+| networksetup -setsocksfirewallproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi off
+| networksetup -setwebproxystate Wi-Fi off
+| sudo -n /usr/sbin/networksetup -setsecurewebproxystate Wi-Fi off
+| networksetup -setsecurewebproxystate Wi-Fi off
+| open http://captive.apple.com/hotspot-detect.html
+#### audit.n
+| by=perl(no-tty) v<VER>  watchdog: captive portal — system proxy off on 'Wi-Fi' (intent stays on; auto-restore on clear)
+| by=perl(no-tty) v<VER>  watchdog: captive portal — opened http://captive.apple.com/hotspot-detect.html in the browser
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 3449321602 600  ./state
+| 4294967295 644  ./watch.tick
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]
+#### files/state
+| mode=host
+| selected=auto
+| proxy_intent=on
+| clash_secret=PARITYFIXTURESECRET00000
+| discovery_sig=3731238209
+| captive=1
+#### files/watch.tick

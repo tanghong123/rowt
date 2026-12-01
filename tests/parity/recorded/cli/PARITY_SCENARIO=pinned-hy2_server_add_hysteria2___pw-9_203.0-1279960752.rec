@@ -1,0 +1,19 @@
+#### case
+| PARITY_SCENARIO=pinned-hy2 server add hysteria2://pw-9@203.0.113.9:443?insecure=1&sni=hy2.example&pinSHA256=98897fecbe07a01d537f3ecc63e465d0e1c376fe62bafdf0e5660039492e9b40#wrongpin
+#### rc
+| 1
+#### out.n
+#### trace.n
+| openssl s_client -help
+| openssl s_client -quic -alpn h3 -servername hy2.example -showcerts -connect 203.0.113.9:443
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN server add hysteria2://pw-9@203.0.113.9:443?insecure=1&sni=hy2.example&pinSHA256=98897fecbe07a01d537f3ecc63e465d0e1c376fe62bafdf0e5660039492e9b40#wrongpin
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 765877232 644  ./import-review.json
+| 1289690071 644  ./manual.json
+| 3229430824 644  ./servers.json
+| 2049578733 644  ./state

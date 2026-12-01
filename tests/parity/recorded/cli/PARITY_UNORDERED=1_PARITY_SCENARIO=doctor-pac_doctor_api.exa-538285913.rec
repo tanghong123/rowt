@@ -1,0 +1,88 @@
+#### case
+| PARITY_UNORDERED=1 PARITY_SCENARIO=doctor-pac doctor api.example.com
+#### rc
+| 0
+#### out.n
+| rowt doctor (read-only) — <TS>
+| system   macOS <OS> <ARCH> · brew <RUN>/shims/brew · shell <SHELL>
+| rowt     <VER> at <REPO>/bin/rowt
+| ports    7890: free · 9090: free
+| apps     proxy clients: none · VPN clients: none · overlay: none
+| corp     no corp tunnel seen, so corp traffic follows the OS routing table (not a VPN health check) · VPN health: not judged by rowt (no corp-route verdict) — ask your VPN client
+| network  physical en0 (Wi-Fi) · default route via en0
+| proxy    system 192.0.2.9:3128 · PAC http://pac.corp.example/proxy.pac · WPAD on · this shell's proxy env: none
+| reach    over en0 (rowt's direct lane): google fail(0) · github fail(0) · baidu fail(0) · api.example.com fail(0)
+|          default route, no proxy: api.example.com fail(0)
+| sudo     passwordless proxy writes: no
+| import   clients with servers to import: none · yq absent
+| 
+| FLAGS
+|   SYSTEM_PROXY_OTHER     the system proxy points at 192.0.2.9:3128
+|   PAC_ON                 http://pac.corp.example/proxy.pac
+|   PAC_ON                 proxy auto-discovery (WPAD) is on
+|   NET_DOWN               nothing answers over en0 (offline, a captive portal, or a shell without network)
+|   NO_SUDO_RULE           setting the system proxy will ask for an admin password
+|   NO_IMPORT_SOURCE       no Shadowrocket / Clash Verge / V2Box / FlClash config found
+#### trace.n
+| brew --repository
+| curl -sS -o /dev/null -m 5 -w %\{http_code\} --noproxy \* --interface en0 https://api.example.com/
+| curl -sS -o /dev/null -m 5 -w %\{http_code\} --noproxy \* --interface en0 https://github.com/
+| curl -sS -o /dev/null -m 5 -w %\{http_code\} --noproxy \* --interface en0 https://www.baidu.com/
+| curl -sS -o /dev/null -m 5 -w %\{http_code\} --noproxy \* --interface en0 https://www.google.com/generate_204
+| curl -sS -o /dev/null -m 5 -w %\{http_code\} --noproxy \* https://api.example.com/
+| ifconfig
+| ifconfig
+| ifconfig -l
+| ifconfig utun0
+| ifconfig utun1
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| netstat -rn -f inet
+| netstat -rn -f inet
+| networksetup -listallhardwareports
+| route -n get default
+| route -n get default
+| scutil --nc list
+| scutil --proxy
+| sudo -n -l
+| sysctl -n sysctl.proc_translated
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

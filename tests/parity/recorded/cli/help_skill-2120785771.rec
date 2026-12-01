@@ -1,0 +1,66 @@
+#### case
+| help skill
+#### rc
+| 0
+#### out.n
+| rowt skill <install [--force] [--store] [--dev <repo>] | uninstall [--store] |
+| status [--store] | recipe> — link the rowt agent skill so an agent (Claude Code,
+| …) can help you set up & run rowt.
+| 
+| Symlinks the user-facing 'rowt' skill into ~/.claude/skills (and ~/.agents/skills
+| if present). Run from a brew install it links the STABLE opt path (so a later
+| 'brew upgrade rowt' refreshes the skill); run from a repo checkout it links that
+| checkout's skills/rowt. --dev <repo> forces a specific checkout. Switching from
+| another rowt skill (e.g. a brew-linked one) just warns and re-points; --force is
+| only needed to replace an unrelated (non-rowt) entry. New agent session to load it.
+| 
+| --store touches ONLY the shared store ~/.agents/skills/rowt (creating it if
+| needed) and leaves every agent directory alone. That is the shape a skill
+| manager needs: knack links each agent at the store, so if rowt also wrote
+| ~/.claude/skills/rowt the two would fight over the same path. Plain 'install' is
+| still right when nothing manages your skills for you.
+| 
+| 'recipe' prints the path to rowt's knack foreign-owner recipe, so you never have
+| to know or type a keg path — it stays correct across upgrades:
+|   knack lib adopt rowt --via "rowt:$(rowt skill recipe)"
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

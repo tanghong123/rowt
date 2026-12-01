@@ -1,0 +1,87 @@
+#### case
+| PARITY_SCENARIO=speed-samples speed
+#### rc
+| 0
+#### out.n
+| 
+|   URL                                        VIA ROWT     BYPASSED     LANE
+|   https://mirrors.aliyun.com/ubuntu/ls-lR.gz 2.4 MB/s     2.9 MB/s     direct
+|     ✓ not rowt — 83% of the bypassed control, so the path itself is the limit
+|   https://ash-speed.hetzner.com/100MB.bin    1.1 MB/s     —          direct
+|     · completed 1/1 through rowt, 0/1 bypassed — failed samples are excluded from the median, not counted as zero
+|     · no verdict — the BYPASSED control did not complete (HTTP 000), so there is nothing to compare against
+|   https://speed.cloudflare.com/__down?bytes= —          4.8 MB/s     direct
+|     · completed 0/1 through rowt, 1/1 bypassed — failed samples are excluded from the median, not counted as zero
+|     · no verdict — the fetch THROUGH rowt did not complete (HTTP 000)
+| 
+|   per lane — the tunnel as a fraction of the same fetch bypassed:
+|     direct   3 url(s), tunnel 1.1 MB/s–2.4 MB/s
+|       ✓ not rowt — 83% of the bypassed control, so the path itself is the limit
+|       · both columns are the same physical path for this lane, so this
+|         measures rowt's own overhead — it is not one lane against another.
+|     · every URL here routed the same way, so there are no two lanes to
+|       compare. Add one your rules send the other way — 'rowt route <host>'
+|       tells you where a host lands before you spend a fetch on it.
+| 
+|   VIA ROWT is the lane your rules chose for that host; BYPASSED is the same
+|   fetch straight out the physical NIC, which IS the direct path. So on an
+|   escape-routed URL the two columns are already the tunnel against direct.
+|   A lane can pass every other rowt check and still fail here: reachability
+|   probes use small responses and cannot see a throughput collapse.
+|   Below 50% of the bypassed column is called out as rowt's own bottleneck.
+|   A single lane's repeats vary by ~1.4x, so a tighter line would report noise;
+|   '--repeat N' takes the MEDIAN of N samples per cell when one run is not enough.
+|   rowt never refuses or re-routes a lane for being slow: this is a diagnosis,
+|   and it never changes the exit status.
+#### trace.n
+| dig +short +time=2 +tries=1 @223.5.5.5 mirrors.aliyun.com
+| curl -sS -x http://127.0.0.1:7890 -o /dev/null -r 0-3000000 -w %\{size_download\}\ %\{speed_download\}\ %\{http_code\} --connect-timeout 5 -m 8 https://mirrors.aliyun.com/ubuntu/ls-lR.gz
+| curl -sS --noproxy \* -o /dev/null -r 0-3000000 -w %\{size_download\}\ %\{speed_download\}\ %\{http_code\} --connect-timeout 5 -m 8 https://mirrors.aliyun.com/ubuntu/ls-lR.gz
+| dig +short +time=2 +tries=1 @223.5.5.5 ash-speed.hetzner.com
+| curl -sS -x http://127.0.0.1:7890 -o /dev/null -r 0-3000000 -w %\{size_download\}\ %\{speed_download\}\ %\{http_code\} --connect-timeout 5 -m 8 https://ash-speed.hetzner.com/100MB.bin
+| curl -sS --noproxy \* -o /dev/null -r 0-3000000 -w %\{size_download\}\ %\{speed_download\}\ %\{http_code\} --connect-timeout 5 -m 8 https://ash-speed.hetzner.com/100MB.bin
+| dig +short +time=2 +tries=1 @223.5.5.5 speed.cloudflare.com
+| curl -sS -x http://127.0.0.1:7890 -o /dev/null -r 0-3000000 -w %\{size_download\}\ %\{speed_download\}\ %\{http_code\} --connect-timeout 5 -m 8 https://speed.cloudflare.com/__down\?bytes=10000000
+| curl -sS --noproxy \* -o /dev/null -r 0-3000000 -w %\{size_download\}\ %\{speed_download\}\ %\{http_code\} --connect-timeout 5 -m 8 https://speed.cloudflare.com/__down\?bytes=10000000
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN speed
+| by=perl(no-tty) v<VER>  END   speed rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "alpha",
+|     "server": "203.0.113.10",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000001",
+|     "flow": "xtls-rprx-vision",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "alpha.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" },
+|       "reality": { "enabled": true, "public_key": "PARITYFIXTUREPUBLICKEY", "short_id": "01" }
+|     }
+|   },
+|   {
+|     "type": "vless",
+|     "tag": "beta",
+|     "server": "203.0.113.11",
+|     "server_port": 8443,
+|     "uuid": "00000000-0000-4000-8000-000000000002",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "beta.example",
+|       "utls": { "enabled": true, "fingerprint": "chrome" }
+|     }
+|   }
+| ]

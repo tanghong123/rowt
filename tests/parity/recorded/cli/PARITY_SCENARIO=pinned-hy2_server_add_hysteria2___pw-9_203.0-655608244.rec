@@ -1,0 +1,153 @@
+#### case
+| PARITY_SCENARIO=pinned-hy2 server add hysteria2://pw-9@203.0.113.9:443?insecure=1&sni=hy2.example&pinSHA256=98897fecbe07a01d537f3ecc63e465d0e1c376fe62bafdf0e5660039492e9b41#pinned hysteria2://pw-9@203.0.113.9:443?pinSHA256=nothex#badpin
+#### rc
+| 0
+#### out.n
+|   plain                vless   203.0.113.30:443
+|   already              hysteria2 203.0.113.31:443
+|   handpin              hysteria2 203.0.113.32:443
+|   pinned               hysteria2 203.0.113.9:443
+|   stored (secret) at: <RUN>/home/rowt/servers.json
+#### trace.n
+| openssl s_client -help
+| openssl s_client -quic -alpn h3 -servername hy2.example -showcerts -connect 203.0.113.9:443
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN server add hysteria2://pw-9@203.0.113.9:443?insecure=1&sni=hy2.example&pinSHA256=98897fecbe07a01d537f3ecc63e465d0e1c376fe62bafdf0e5660039492e9b41#pinned hysteria2://pw-9@203.0.113.9:443?pinSHA256=nothex#badpin
+| by=perl(no-tty) v<VER>  END   server add hysteria2://pw-9@203.0.113.9:443?insecure=1&sni=hy2.example&pinSHA256=98897fecbe07a01d537f3ecc63e465d0e1c376fe62bafdf0e5660039492e9b41#pinned hysteria2://pw-9@203.0.113.9:443?pinSHA256=nothex#badpin rc=0
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 765877232 644  ./import-review.json
+| 4120929425 600  ./manual.json
+| 4120929425 600  ./servers.json
+| 2049578733 644  ./state
+#### files/manual.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "plain",
+|     "server": "203.0.113.30",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000030",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "plain.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "already",
+|     "server": "203.0.113.31",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "already.example",
+|       "insecure": true,
+|       "alpn": [
+|         "h3"
+|       ],
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "handpin",
+|     "server": "203.0.113.32",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "handpin.example",
+|       "insecure": true
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "pinned",
+|     "server": "203.0.113.9",
+|     "server_port": 443,
+|     "password": "pw-9",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "hy2.example",
+|       "insecure": true,
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   }
+| ]
+#### files/servers.json
+| [
+|   {
+|     "type": "vless",
+|     "tag": "plain",
+|     "server": "203.0.113.30",
+|     "server_port": 443,
+|     "uuid": "00000000-0000-4000-8000-000000000030",
+|     "packet_encoding": "xudp",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "plain.example",
+|       "utls": {
+|         "enabled": true,
+|         "fingerprint": "chrome"
+|       }
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "already",
+|     "server": "203.0.113.31",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "already.example",
+|       "insecure": true,
+|       "alpn": [
+|         "h3"
+|       ],
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "handpin",
+|     "server": "203.0.113.32",
+|     "server_port": 443,
+|     "password": "PARITYFIXTUREPASSWORD",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "handpin.example",
+|       "insecure": true
+|     }
+|   },
+|   {
+|     "type": "hysteria2",
+|     "tag": "pinned",
+|     "server": "203.0.113.9",
+|     "server_port": 443,
+|     "password": "pw-9",
+|     "tls": {
+|       "enabled": true,
+|       "server_name": "hy2.example",
+|       "insecure": true,
+|       "certificate_public_key_sha256": [
+|         "s64lWhnDpjsjTh8QS04Byf6xk2p+8ZeG4M6xonj7juE="
+|       ]
+|     }
+|   }
+| ]

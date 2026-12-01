@@ -1,0 +1,41 @@
+#### case
+| PARITY_SCENARIO=lanes-empty config export --to shadowrocket --routes-only -
+#### rc
+| 0
+#### out.n
+| # Shadowrocket config written by rowt <VER> ('rowt config export --to shadowrocket'), <TS>.
+| # Routing rules only: PROXY is whichever server is selected in Shadowrocket (no server is in this file).
+| #   escape -> PROXY   block -> REJECT   corp, direct, hotspot -> DIRECT   everything else -> FINAL,DIRECT
+| # The order follows rowt's precedence (the first matching rule wins). Regenerate rather than edit.
+| 
+| [General]
+| bypass-system = true
+| skip-proxy = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, *.local, captive.apple.com, connectivitycheck.gstatic.com, detectportal.firefox.com, www.msftconnecttest.com
+| tun-excluded-routes = 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 255.255.255.255/32
+| dns-server = system
+| ipv6 = true
+| 
+| [Rule]
+| # hotspot lane: reached without the proxy
+| # exact hosts (--domain)
+| # hand-listed suffixes, most specific first
+| # corp and private ranges
+| IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+| IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+| IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+| IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+| IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+| FINAL,DIRECT
+| 
+| [Host]
+| localhost = 127.0.0.1
+#### trace.n
+#### audit.n
+#### fsstate.n
+| 641795522 644  ./block-domains.txt
+| 422051555 644  ./corp-domains.txt
+| 197942954 644  ./direct-domains.txt
+| 3414156808 644  ./escape-domains.txt
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+| 4294967295 644  ./subs.txt

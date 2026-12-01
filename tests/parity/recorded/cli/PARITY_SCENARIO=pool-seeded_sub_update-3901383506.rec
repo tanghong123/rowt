@@ -1,0 +1,23 @@
+#### case
+| PARITY_SCENARIO=pool-seeded sub update
+#### rc
+| 1
+#### out.n
+#### trace.n
+#### audit.n
+| by=perl(no-tty) v<VER>  BEGIN sub update
+| by=perl(no-tty) v<VER>  END   sub update rc=1
+#### fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 3288063003 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 3695198623 644  ./manual.json
+| 2007924529 644  ./servers.json
+| 2049578733 644  ./state
+| 4294967295 600  ./sub-update.at
+| 4127412293 600  ./sub-update.result
+| 460965686 644  ./subs.txt
+#### files/sub-update.at
+#### files/sub-update.result
+| error: subscription fetch failed: http://127.0.0.1:9/…; previous servers kept
