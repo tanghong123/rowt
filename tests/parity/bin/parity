@@ -82,20 +82,35 @@ STANDINS="lsof nc ps"
 die() { echo "parity: $*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# Every stand-in router make_sandbox starts is written down here, so the run
-# stops the ones still alive when it ends: by the pid it recorded, and only
-# while that pid is still a `sleep 300` (a case may have stopped it already,
-# and the pid been reused). Disowned and outside any case's session, they
-# would otherwise outlive the run by five minutes.
+# A stand-in router (make_sandbox's `sleep 300`) is stopped when its case is
+# done with it: stop_router, by the pid make_sandbox wrote beside the sandbox,
+# and only while that pid is still a `sleep 300` (the case may have stopped it
+# already, and the pid been reused). Disowned and outside any case's session,
+# each one would otherwise live five minutes, and a whole cli-diff kept about
+# thirty idle at once, which looked like cases waiting on them (rowt #s126).
+# Every one is also written down in ROUTER_PIDS, and the run stops whatever is
+# still alive when it ends: the backstop for a case that never reached its
+# stop_router (a gate that died, an interrupted run).
 ROUTER_PIDS="$(mktemp "${TMPDIR:-/tmp}/parity-routers.XXXXXX")" || die "mktemp failed"
+stop_pid_if_router() { # $1=pid
+  case "$1" in ''|*[!0-9]*) return 0 ;; esac
+  if [ "$(ps -p "$1" -o command= 2>/dev/null || true)" = "sleep 300" ]; then
+    kill "$1" 2>/dev/null || true
+  fi
+}
+stop_router() { # $1…=sandbox dirs whose case is done
+  local d
+  for d in "$@"; do
+    [ -f "$d/router.pid" ] || continue
+    stop_pid_if_router "$(cat "$d/router.pid" 2>/dev/null || true)"
+    rm -f "$d/router.pid"
+  done
+}
 stop_routers() {
   local pid
   [ -f "$ROUTER_PIDS" ] || return 0
   while read -r pid; do
-    case "$pid" in ''|*[!0-9]*) continue ;; esac
-    if [ "$(ps -p "$pid" -o command= 2>/dev/null || true)" = "sleep 300" ]; then
-      kill "$pid" 2>/dev/null || true
-    fi
+    stop_pid_if_router "$pid"
   done < "$ROUTER_PIDS"
   rm -f "${ROUTER_PIDS:?}"
 }
@@ -307,12 +322,14 @@ make_sandbox() { # $1=outdir  [$2=scenario]
   # `_router_stop` reads that pidfile and kills it. The harness shot itself, the
   # case died with rc 143, and it read as a timeout. A throwaway process is a
   # truthful stand-in for a router: it can be signalled, and nothing cares when
-  # it is. Its pid goes to ROUTER_PIDS too, so the run stops it at exit.
+  # it is. Its pid also goes beside the sandbox, outside the config tree, for
+  # stop_router when the case is done, and to ROUTER_PIDS for the run's exit.
   if [ -f "$cfg/host.pid.self" ]; then
     # Detached from the harness's stdio as well: it outlives the case, and an
     # inherited pipe would keep a caller's `| tail` waiting for a process that
     # has nothing to say.
     sleep 300 >/dev/null 2>&1 </dev/null & echo "$!" > "$cfg/host.pid"
+    echo "$!" > "$out/router.pid"
     echo "$!" >> "$ROUTER_PIDS"
     # Off the job table, or reaping it prints "Terminated: 15" into a gate's
     # output the moment a case actually stops the router.
@@ -433,6 +450,7 @@ run_one() {      # $1=outdir  rest=rowt args
   echo "$rc" > "$out/rc"
   [ -f "$out/trace" ] || : > "$out/trace"   # exists even when nothing was shimmed
   snapshot_fs "$out"
+  stop_router "$out"
 }
 
 # The spin heal's records (#s105) carry the sandbox's own clock and stand-in
@@ -2245,6 +2263,7 @@ cli_record() { # $1=outdir  $2=scenario  $3=case line  $4=recording
   local d="$1" seed="$1.seed" p
   local -a parts=()
   make_sandbox "$seed" "$2"
+  stop_router "$seed"   # only its files are read
   snapshot_fs "$seed"
   normalize "$seed/fsstate" "$seed" > "$seed/fsstate.n"
   printf '%s\n' "$3" > "$d/case"
@@ -2436,6 +2455,7 @@ cmd_cli_diff() {
         "$rs" $cmdline > "$B/out" 2>/dev/null < /dev/null ) 2>/dev/null || brc=$?
     echo "$brc" > "$B/rc"
     cli_norm "$B" "$unordered"
+    stop_router "$A" "$B"   # both sides have run and been read
     local bad="" f
     diff -q "$A/out.n" "$B/out.n" >/dev/null 2>&1 || bad="$bad stdout"
     [ "$arc" = "$brc" ] || bad="$bad rc($arc/$brc)"
@@ -2482,7 +2502,7 @@ cmd_cli_diff() {
         # The reference's side of each named file: live, the file itself; from
         # a recording, the content recorded when the command changed it, or
         # else the scenario's own seed (built here, only now it is needed).
-        if [ "$PARITY_REF" = recorded ]; then make_sandbox "$A/seed" "$scen"; fi
+        if [ "$PARITY_REF" = recorded ]; then make_sandbox "$A/seed" "$scen"; stop_router "$A/seed"; fi
         { diff "$A/fsstate.n" "$B/fsstate.n" 2>/dev/null || true; } \
           | sed -n 's/^[<>] [^ ]* [0-9?]*  //p' | LC_ALL=C sort -u \
           | while IFS= read -r f; do
