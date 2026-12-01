@@ -23,6 +23,22 @@
 | netstat -rn -f inet
 | ifconfig utun1
 | netstat -rn -f inet
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| sysctl -n kern.boottime
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
 | ifconfig -l
 | ifconfig utun0
 | netstat -rn -f inet
@@ -33,17 +49,6 @@
 | route -n get default
 | ipconfig getifaddr en0
 | ipconfig getoption en0 router
-| route -n get default
-| ipconfig getifaddr en0
-| ipconfig getoption en0 router
-| networksetup -listnetworkserviceorder
-| ipconfig getifaddr en0
-| ipconfig getoption en0 router
-| networksetup -getairportnetwork en0
-| networksetup -getsocksfirewallproxy Wi-Fi
-| networksetup -getwebproxy Wi-Fi
-| networksetup -getsecurewebproxy Wi-Fi
-| networksetup -getproxybypassdomains Wi-Fi
 | ipconfig getifaddr en0
 | curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/alpha/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
 | curl --noproxy \* -sS -m 11 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/alpha/delay\?timeout=8000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
@@ -51,6 +56,22 @@
 | curl --noproxy \* -sS -m 27 -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/proxies/alpha/delay\?timeout=24000\&url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204
 | curl --noproxy \* -sS -m 6 -X GET -H Authorization:\ Bearer\ PARITYFIXTURESECRET00000 http://127.0.0.1:9090/connections
 | curl --interface en0 --noproxy \* -sS --connect-timeout 5 -m 5 -o /dev/null https://203.0.113.10:443/
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| sysctl -n kern.boottime
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
 #### audit.n
 | by=perl(no-tty) v<VER>  watchdog hold: pinned server alpha is dead (203.0.113.10:443 does not accept a TCP connection over en0) — not reloading; 'rowt use auto' fails over by itself
 #### fsstate.n

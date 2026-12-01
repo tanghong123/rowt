@@ -68,11 +68,11 @@ committed under `tests/parity/recorded/`. A gate's reference side is chosen by
 |---|---|---|
 | `recorded` (the default) | read from `recorded/` | every run; no shell, no Python |
 | `shell` | the shell and the Pythons, live, as before | until #s125 deletes them |
-| `record` | live, compared, and written to `recorded/` | `parity record <gate> [args]` |
+| `record` | rowt-rs, run twice, compared, and written to `recorded/` | `parity record <gate> [args]` |
 
 ```sh
 tests/parity/bin/parity cli-diff                 # rowt-rs vs the recordings
-tests/parity/bin/parity record cli-diff          # re-record every case from the shell
+tests/parity/bin/parity record cli-diff          # re-record every case from rowt-rs
 PARITY_CASES=one.txt tests/parity/bin/parity record cli-diff   # …or only some
 PARITY_REF=shell tests/parity/bin/parity cli-diff   # the old live comparison
 ```
@@ -160,23 +160,26 @@ shrink one on purpose, delete its recording first.
 **When a recording may change.** Only when the behaviour it pins changes on
 purpose:
 
-- **While the shell exists (until #s125):** a change to the shell side is
-  recorded from the shell (`parity record <gate>`), in the same commit that
-  changes the behaviour, under the usual Rust-first rule.
-- **After #s125:** rowt-rs is the only implementation, so a change it makes
-  to recorded output is re-recorded from rowt-rs on purpose, and the commit
-  says which behaviour changed and why. `record` runs the shell today; #s125,
-  which deletes it, also makes rowt-rs the side `record` writes from. A
+- **rowt-rs is the specification** (rowt #s125). `record` writes what rowt-rs
+  answers: where a gate ran the shell, it runs rowt-rs, and where it ran a
+  `config/*.py`, the gate's own Rust side. So a change rowt-rs makes to
+  recorded output on purpose is re-recorded in the same commit, and the commit
+  says which behaviour changed and why. Read the recording's diff as part of
+  the change: nothing else checks that what rowt-rs answers is right. A
   recording is never refreshed to make a gate pass.
+- **vless-diff** cannot run its generator once `config/vless-parse.py` is
+  gone, so a record takes its inputs from the recording it replaces and
+  rewrites only the answers; its corpus can no longer grow.
 - **A new case** is recorded with its first run: `PARITY_CASES` with the new
   line, `parity record cli-diff`. A case with no recording fails, and so does a
   recording no case reads, after a whole run: a cli-diff file (selftest R7,
   R8) or a case in a gate's `.rec` (R30). `record` removes both kinds.
 
-A `record` run compares as it records, and writes only what passed. cli-diff
-writes a case only when its two sides agree; every other gate writes its
-recording only when the whole run passed (selftest R26), and otherwise keeps
-the one it had. A case where the alarm cut both sides short is not agreement:
+A `record` run compares as it records, and writes only what passed: it runs
+rowt-rs on both sides, so two runs that disagree (a clock, a path, an
+ordering left unmasked) refuse to be recorded. cli-diff writes a case only
+when its two sides agree; every other gate writes its recording only when the
+whole run passed (selftest R26), and otherwise keeps the one it had. A case where the alarm cut both sides short is not agreement:
 it fails, and is not recorded, unless its line asks for the alarm with
 `PARITY_TIMEOUT` (the streaming commands; R28). On a busy Mac, record with a
 longer alarm (`PARITY_TIMEOUT=60`). The harness sorts as bytes (`LC_ALL=C`)

@@ -1815,16 +1815,28 @@ elif [ -n "$r25" ]; then bad "with no shell and no Python helpers, these failed:
 else ok "every recorded gate passes with no shell body and no config/*.py ($(grep -c . "$tmp/r25-cases.txt" | tr -d ' ') cli cases, one per command)"; fi
 mv "$tmp/config.py"/*.py "$tmp/config/"; mv -f "$tmp/rowt.full" "$tmp/bin/rowt"
 
-# The record runs below need the shell and the Pythons, which R25 has just
-# put back. reconcile-diff is the smallest corpus.
+# A record takes rowt-rs as its reference (rowt #s125): each case runs it
+# twice, and the two runs must agree before anything is written.
+# reconcile-diff is the smallest corpus.
 echo "R26. a record run that fails leaves its recording as it was"
 cp "$R/reconcile-diff.rec" "$tmp/reconcile.before"
-if PARITY_RUST_RECONCILE=/usr/bin/false "$P" record reconcile-diff >/dev/null 2>&1; then
-  bad "a record run passed with rowt-rs answering nothing"
+# Answers with its own pid, so no two runs of it agree: what a rowt-rs that
+# reads the clock or the machine, unmasked, looks like to a record.
+printf '#!/bin/sh\necho "$$"\n' > "$tmp/r26-flaky"; chmod +x "$tmp/r26-flaky"
+if PARITY_RUST_RECONCILE="$tmp/r26-flaky" "$P" record reconcile-diff >/dev/null 2>&1; then
+  bad "a record run passed with its two runs of rowt-rs disagreeing on every case"
 elif cmp -s "$R/reconcile-diff.rec" "$tmp/reconcile.before"; then
   ok "a record run with every case failing wrote nothing"
 else
   bad "a failing record run rewrote reconcile-diff.rec"
+fi
+cp "$tmp/reconcile.before" "$R/reconcile-diff.rec"
+if PARITY_RUST_RECONCILE="$tmp/no-such-binary" "$P" record reconcile-diff >/dev/null 2>&1; then
+  bad "a record run passed with no rowt-rs to run"
+elif cmp -s "$R/reconcile-diff.rec" "$tmp/reconcile.before"; then
+  ok "a record run with no rowt-rs to run wrote nothing"
+else
+  bad "a record run with no rowt-rs to run rewrote reconcile-diff.rec"
 fi
 cp "$tmp/reconcile.before" "$R/reconcile-diff.rec"
 

@@ -26,6 +26,22 @@
 | netstat -rn -f inet
 | ifconfig utun1
 | netstat -rn -f inet
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -listnetworkserviceorder
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| sysctl -n kern.boottime
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
 | ifconfig -l
 | ifconfig utun0
 | netstat -rn -f inet

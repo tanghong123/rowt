@@ -382,9 +382,11 @@ run_in() {       # $1=outdir (sandbox already built)  rest=rowt args — stdout 
   # (a render, an explain, a lane edit take seconds), so the alarm is only
   # there for a hang. At 25 s it cut a render off half-written on a busy box,
   # and render-matrix read that as "no host.json" (rowt #s116).
-  # _rs: as for run_one, the caller's opt-in to run rowt-rs instead.
+  # _rs: as for run_one, the caller's opt-in to run rowt-rs instead. A record
+  # takes rowt-rs as the reference too (see REF_RS).
   local -a who=(bash "$ROWT") impl=(ROWT_IMPL="${PARITY_BASH_IMPL:-bash}")
-  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=(); fi
+  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=()
+  elif [ "$PARITY_REF" = record ]; then who=("$REF_RS"); impl=(); fi
   env -i \
     ROWT_CAPTIVE_RETRY= \
     ROWT_CORP_HEALTH="$out/env/corp-health" \
@@ -404,7 +406,7 @@ run_in() {       # $1=outdir (sandbox already built)  rest=rowt args — stdout 
 # live-fixtures) characterize rowt-rs unless the shell is asked for: it is the
 # one that will be left. Their callers say `local _rs; _rs="$(char_rs)"`.
 char_rs() {
-  [ "$PARITY_REF" = recorded ] || return 0
+  [ "$PARITY_REF" != shell ] || return 0
   local rs="${PARITY_RUST_CLI:-$ROOT/target/release/rowt-rs}"
   [ -x "$rs" ] || die "no rust cli at $rs — cargo build --release -p rowt-cli"
   printf '%s' "$rs"
@@ -431,9 +433,11 @@ run_one() {      # $1=outdir  rest=rowt args
   local -a tmo=(perl -e "$TMO" "$TIMEOUT")
   [ "${_stall:-0}" = 1 ] && tmo=(perl -e "$TMO_STALL" "$STALL_CAP" "$TIMEOUT" "$out/trace")
   # _rs: the caller's opt-in to run that rowt-rs binary instead of the shell
-  # (watch-shadow's other side), with no ROWT_IMPL of the shell's.
+  # (watch-shadow's other side), with no ROWT_IMPL of the shell's. A record
+  # takes rowt-rs as the reference too (see REF_RS).
   local -a who=(bash "$ROWT") impl=(ROWT_IMPL="${PARITY_BASH_IMPL:-bash}")
-  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=(); fi
+  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=()
+  elif [ "$PARITY_REF" = record ]; then who=("$REF_RS"); impl=(); fi
   env -i \
     ROWT_CAPTIVE_RETRY= \
     ROWT_CORP_HEALTH="$out/env/corp-health" \
@@ -647,8 +651,12 @@ normalize() {    # $1=file $2=outdir — strip everything that legitimately vari
 #   recorded  the default: the reference is read from the recording, and
 #             neither bin/rowt's body nor a config/*.py runs
 #   shell     the reference runs live, as before (until the shell is gone)
-#   record    the reference runs live, is compared, AND rewrites the recording;
-#             `parity record <gate> [args]` is this
+#   record    the reference is rowt-rs (rowt #s125), run live, compared with
+#             rowt-rs again, AND written as the recording; `parity record
+#             <gate> [args]` is this. Where the shell ran, rowt-rs runs; where
+#             a config/*.py ran, the gate's own Rust side does. So a record
+#             writes what rowt-rs does now, and two runs of it that disagree
+#             (something left unmasked) still refuse to be recorded.
 #
 # What is recorded is what the gate compared, after its own normalization:
 # the streams, the exit status, the trace, the audit log, the config tree's
@@ -665,6 +673,8 @@ normalize() {    # $1=file $2=outdir — strip everything that legitimately vari
 REC_DIR="${PARITY_REC_DIR:-$DIR/recorded}"
 PARITY_REF="${PARITY_REF:-recorded}"
 case "$PARITY_REF" in recorded|shell|record) ;; *) die "PARITY_REF is recorded, shell or record (got: $PARITY_REF)" ;; esac
+# The reference a record runs where the shell ran.
+REF_RS="${PARITY_RUST_CLI:-$ROOT/target/release/rowt-rs}"
 
 rec_key() { # $1=case text -> a file name: a readable slug plus its checksum
   local slug sum
@@ -1174,6 +1184,7 @@ cmd_classify_matrix() {
 cmd_reconcile_diff() { # [count]
   local rust="${PARITY_RUST_RECONCILE:-$ROOT/target/release/rowt-reconcile}"
   local py="$ROOT/config/corp-sync-reconcile.py"
+  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
   [ -x "$rust" ] || die "no rust reconcile at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-reconcile.XXXXXX")"
@@ -1187,7 +1198,7 @@ cmd_reconcile_diff() { # [count]
     local opts=""; [ -f "$d/opts" ] && opts="$(cat "$d/opts")"
     if [ "$PARITY_REF" != recorded ]; then
     # shellcheck disable=SC2086 — the opts line is intentionally word-split
-    python3 "$py" --active "$a" --handadded "$h" --block "$b" --private "$p" $opts > "$d/py.out" 2>"$d/py.err" || true
+    "${ref[@]}" --active "$a" --handadded "$h" --block "$b" --private "$p" $opts > "$d/py.out" 2>"$d/py.err" || true
     work_norm "$work" "$d/py.out"
     fi
     py_side "$d" out="$d/py.out" || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
@@ -1220,6 +1231,7 @@ cmd_reconcile_diff() { # [count]
 cmd_netdetect_diff() { # [count]
   local rust="${PARITY_RUST_NETDETECT:-$ROOT/target/release/rowt-netdetect}"
   local py="$ROOT/config/net-detect.py"
+  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
   [ -x "$rust" ] || die "no rust netdetect at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-netdetect.XXXXXX")"
@@ -1228,7 +1240,7 @@ cmd_netdetect_diff() { # [count]
   py_corpus_check netdetect-diff "$work" || { grec_end 1 || true; return 1; }
   for d in "$work"/case*; do
     if [ "$PARITY_REF" != recorded ]; then
-    python3 "$py" --input "$d/scutil" > "$d/py.out" 2>"$d/py.err" || true
+    "${ref[@]}" --input "$d/scutil" > "$d/py.out" 2>"$d/py.err" || true
     work_norm "$work" "$d/py.out"
     fi
     py_side "$d" out="$d/py.out" || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
@@ -1271,6 +1283,7 @@ cmd_netdetect_diff() { # [count]
 cmd_vless_diff() { # [count]
   local rust="${PARITY_RUST_VLESS:-$ROOT/target/release/rowt-vless}"
   local py="$ROOT/config/vless-parse.py"
+  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
   [ -x "$rust" ] || die "no rust parser at $rust — cargo build --release -p rowt-core"
   local work n fails=0 squashed=0 d
   # Two normalizations, both for the same reason — the part that is interpreter
@@ -1292,10 +1305,20 @@ cmd_vless_diff() { # [count]
   # only when recording. A --sub case also carries the `body` its file:// URL
   # names, and its argv names it under <WORK>, which becomes this run's work
   # directory again here.
-  local c cw
-  if [ "$PARITY_REF" = recorded ]; then
+  # A record takes rowt-rs as the reference (see REF_RS) and so cannot run the
+  # generator either: it takes the inputs from the recording it replaces, and
+  # rewrites only what the reference answered. The corpus keeps its size.
+  local c cw src="$GREC_DIR" had
+  if [ "$PARITY_REF" = record ]; then
+    [ -f "$REC_DIR/vless-diff.rec" ] || die "vless-diff has no recording to take its inputs from (its generator needs vless-parse.py)"
+    src="$(mktemp -d "${TMPDIR:-/tmp}/parity-vless-in.XXXXXX")"
+    rec_unpack "$REC_DIR/vless-diff.rec" "$src" || die "cannot read $REC_DIR/vless-diff.rec"
+    had="$(cat "$src/corpus/count" 2>/dev/null || true)"
+    [ "$PY_N" = "$had" ] || die "vless-diff's inputs are the $had recorded cases, and nothing can draw more (its generator needs vless-parse.py) — record it with no count"
+  fi
+  if [ "$PARITY_REF" != shell ]; then
     n=0
-    for c in "$GREC_DIR"/case*; do
+    for c in "$src"/case*; do
       [ -d "$c" ] || continue
       cw="$work/$(basename "$c")"
       mkdir -p "$cw"
@@ -1305,6 +1328,7 @@ cmd_vless_diff() { # [count]
       n=$((n + 1))
     done
     [ "$n" = "$PY_N" ] || die "vless-diff's recording holds $n cases, not the $PY_N it says — parity record vless-diff"
+    if [ "$src" != "$GREC_DIR" ]; then rm -rf "${src:?}"; fi
   else
     n="$(python3 "$SELF/gen-link-cases.py" "$work" "$PY_N")"
   fi
@@ -1322,7 +1346,7 @@ cmd_vless_diff() { # [count]
         || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
     else
     rc=0
-    COLUMNS=80 PYTHONUTF8=1 python3 "$py" ${args[@]+"${args[@]}"} < "$d/stdin" \
+    COLUMNS=80 PYTHONUTF8=1 "${ref[@]}" ${args[@]+"${args[@]}"} < "$d/stdin" \
       > "$d/py.out" 2> "$d/py.err" || rc=$?
     echo "$rc" > "$d/py.rc"
     awk "$squash" "$d/py.err" > "$d/py.errn"
@@ -1378,6 +1402,7 @@ cmd_vless_diff() { # [count]
 cmd_merge_diff() { # [count]
   local rust="${PARITY_RUST_MERGE:-$ROOT/target/release/rowt-import-merge}"
   local py="$ROOT/config/import-merge.py"
+  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
   [ -x "$rust" ] || die "no rust merger at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-merge.XXXXXX")"
@@ -1396,7 +1421,7 @@ cmd_merge_diff() { # [count]
         || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
     else
     rc=0
-    ( cd "$d.a" && COLUMNS=80 PYTHONUTF8=1 python3 "$py" ${args[@]+"${args[@]}"} < stdin \
+    ( cd "$d.a" && COLUMNS=80 PYTHONUTF8=1 "${ref[@]}" ${args[@]+"${args[@]}"} < stdin \
       > out 2> err ) || rc=$?
     echo "$rc" > "$d.a/rc"
     py_side "$d" out="$d.a/out" err="$d.a/err" rc="$d.a/rc" into.json="$d.a/into.json"
@@ -1455,6 +1480,7 @@ cmd_merge_diff() { # [count]
 cmd_foreign_diff() { # [count]
   local rust="${PARITY_RUST_FOREIGN:-$ROOT/target/release/rowt-foreign-import}"
   local py="$ROOT/config/foreign-import.py"
+  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
   [ -x "$rust" ] || die "no rust importer at $rust — cargo build --release -p rowt-core"
   local work n fails=0 squashed=0 d
   local squash='
@@ -1490,7 +1516,7 @@ cmd_foreign_diff() { # [count]
     else
     rc=0
     ( cd "$d" && export HOME="$d/home" PATH="$p" COLUMNS=80 PYTHONUTF8=1
-      python3 "$py" ${args[@]+"${args[@]}"} < stdin > py.out 2> py.err ) || rc=$?
+      "${ref[@]}" ${args[@]+"${args[@]}"} < stdin > py.out 2> py.err ) || rc=$?
     echo "$rc" > "$d/py.rc"
     awk "$squash" "$d/py.err" > "$d/py.errn"
     work_norm "$work" "$d/py.out" "$d/py.errn"
@@ -1538,6 +1564,7 @@ cmd_foreign_diff() { # [count]
 cmd_sr_diff() { # [count]
   local rust="${PARITY_RUST_SR:-$ROOT/target/release/rowt-sr-import}"
   local py="$ROOT/config/sr-import.py"
+  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
   [ -x "$rust" ] || die "no rust importer at $rust — cargo build --release -p rowt-core"
   local work n fails=0 squashed=0 d
   local squash='
@@ -1559,7 +1586,7 @@ cmd_sr_diff() { # [count]
     else
     rc=0
     ( cd "$d" && export HOME="$d/home" COLUMNS=80 PYTHONUTF8=1
-      python3 "$py" ${args[@]+"${args[@]}"} < stdin > py.out 2> py.err ) || rc=$?
+      "${ref[@]}" ${args[@]+"${args[@]}"} < stdin > py.out 2> py.err ) || rc=$?
     echo "$rc" > "$d/py.rc"
     awk "$squash" "$d/py.err" > "$d/py.errn"
     work_norm "$work" "$d/py.out" "$d/py.errn"
@@ -1611,6 +1638,7 @@ cmd_sr_diff() { # [count]
 cmd_geosite_diff() { # [count]
   local rust="${PARITY_RUST_GEOSITE:-$ROOT/target/release/rowt-geosite}"
   local py="$ROOT/config/geosite-lookup.py"
+  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
   [ -x "$rust" ] || die "no rust geosite at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-geosite.XXXXXX")"
@@ -1631,7 +1659,7 @@ cmd_geosite_diff() { # [count]
     fi
     for side in $sides; do
       rm -rf "$d/$side-cache"; cp -R "$d/seed" "$d/$side-cache"
-      if [ "$side" = py ]; then cmd=(python3 "$py"); else cmd=("$rust"); fi
+      if [ "$side" = py ]; then cmd=("${ref[@]}"); else cmd=("$rust"); fi
       local rc=0
       # Half the cases can fetch (a file:// directory) and half cannot (a port
       # with nothing on it) — the generator explains why both are needed.
@@ -1706,7 +1734,8 @@ cmd_splitter_diff() { # [count]
   # The Python is the shell's own heredoc, so it exists only while the shell
   # does: recorded, its logs come from the recording. Taken out after the
   # fingerprint, which is of the generated cases alone.
-  if [ "$PARITY_REF" != recorded ]; then
+  # A record's reference is rowt-rs's own splitter (see REF_RS).
+  if [ "$PARITY_REF" = shell ]; then
     awk '/^read -r -d .. SPLITTER_PY <</{f=1;next} f&&/^PY$/{exit} f' "$ROWT" > "$work/splitter.py"
     [ -s "$work/splitter.py" ] || die "could not extract SPLITTER_PY from $ROWT (heredoc moved?)"
   fi
@@ -1722,7 +1751,9 @@ cmd_splitter_diff() { # [count]
     fi
     for side in $sides; do
       rm -rf "$d/$side"; mkdir -p "$d/$side"
-      if [ "$side" = py ]; then
+      if [ "$side" = py ] && [ "$PARITY_REF" = record ]; then
+        "$rs" _splitter "$d/py/host.log" "$d/py" < "$d/stdin" > /dev/null 2>&1 || true
+      elif [ "$side" = py ]; then
         PYTHONUTF8=1 python3 "$work/splitter.py" "$d/py/host.log" "$d/py" \
           < "$d/stdin" > /dev/null 2>&1 || true
       else
@@ -2079,6 +2110,33 @@ cmd_watch_shadow() {
       fi
       continue
     fi
+    if [ "$PARITY_REF" = record ]; then
+      # A record's reference is rowt-rs (see REF_RS): a second tick of its own
+      # on the same state. What it logged, did and left is recorded once the
+      # two ticks agree and the first met the case's expectation (rs_bad).
+      # shellcheck disable=SC2086 — the case line is intentionally word-split
+      run_one "$out" $line
+      watch_sides "$out" shell.
+      grec_put "$key" watch.log "$out/shell.log"
+      grec_put "$key" effects "$out/shell.effects"
+      grec_put "$key" fsstate.n "$out/shell.fsstate.n"
+      watch_cmp "$out/shell." "$rsout/rs."
+      if [ "$(cat "$out/rc" 2>/dev/null)" = 142 ]; then
+        fails=$((fails + 1)); echo "[$id] the reference tick DID NOT FINISH — no progress for ${TIMEOUT}s, or past ${STALL_CAP}s in all"
+        echo "    artifacts: $out"; rm -rf "$rsout"
+      elif [ -n "$rs_bad" ]; then
+        fails=$((fails + 1)); echo "[$id] $rs_bad"
+        echo "    artifacts: $rsout"; rm -rf "$out"
+      elif [ -n "$WATCH_BAD" ]; then
+        fails=$((fails + 1)); echo "[$id] two rowt-rs ticks on the same state differ:$WATCH_BAD"
+        watch_show "$out/shell." "$rsout/rs."
+        echo "    artifacts: $out $rsout"
+      else
+        echo "[$id] identical"
+        rm -rf "$out" "$rsout"
+      fi
+      continue
+    fi
     # shellcheck disable=SC2086 — the case line is intentionally word-split
     run_one "$out" ROWT_WATCH_SHADOW=1 $line
     watch_sides "$out" shell. shadow
@@ -2160,6 +2218,14 @@ cmd_platform_diff() {
       fi
     else
     make_sandbox "$A"
+    if [ "$PARITY_REF" = record ]; then
+    # A record's reference is rowt-rs (see REF_RS): its own probe, as below.
+    # shellcheck disable=SC2086
+    env -i HOME="$A/home" XDG_CONFIG_HOME="$A/home" \
+        PATH="$A/shims:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb LC_ALL=C TZ=UTC \
+        PARITY_TRACE="$A/trace" PARITY_ENV="$A/env" \
+        "$probe" $probe_args >/dev/null 2>&1 || true
+    else
     # Source rowt with `version` so main() is a cheap no-op, truncate the trace,
     # then call the helper itself. Running it through `rowt run` would exec a NEW
     # shell where rowt's functions do not exist — which silently compared two
@@ -2171,6 +2237,7 @@ cmd_platform_diff() {
         PARITY_TRACE="$A/trace" PARITY_ENV="$A/env" ROWT_IMPL=bash \
         bash -c 'source "$0" version >/dev/null 2>&1; : > "$PARITY_TRACE"; '"$shell_expr"' >/dev/null 2>&1 || true' \
         "$ROWT" || true
+    fi
     [ -f "$A/trace" ] || : > "$A/trace"
     normalize "$A/trace" "$A" > "$A/trace.n"
     grec_put "$id" trace "$A/trace.n"
@@ -2424,18 +2491,20 @@ cmd_cli_diff() {
     # choice made, would never be compared. The marker is what rowt-rs sets when
     # it hands a command to the shell; the front door reads it as "already
     # chosen" and nothing else in the shell reads it. selftest 54.
-    local -a shell_side=(ROWT_DELEGATED=1)
+    local -a shell_side=(ROWT_DELEGATED=1) py_side=(ROWT_PY="${PARITY_BASH_PY:-1}") ref=(bash "$ROWT")
     [ -n "${PARITY_BASH_IMPL:-}" ] && shell_side=(ROWT_IMPL="$PARITY_BASH_IMPL")
+    # A record's reference is rowt-rs (see REF_RS), with nothing of the shell's.
+    if [ "$PARITY_REF" = record ]; then shell_side=(); py_side=(); ref=("$rs"); fi
     ( env -i HOME="$A/home" XDG_CONFIG_HOME="$A/home" \
         PATH="$A/shims:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb LC_ALL=C TZ=UTC \
         PARITY_TRACE="$A/trace" PARITY_ENV="$A/env" \
         ROWT_GEOSITE_BASE="$DEAD_URL" ROWT_CAPTIVE_RETRY= \
         ROWT_CORP_HEALTH="$A/env/corp-health" \
         ${cenv[@]+"${cenv[@]}"} \
-        ROWT_PY="${PARITY_BASH_PY:-1}" \
-        "${shell_side[@]}" \
+        ${py_side[@]+"${py_side[@]}"} \
+        ${shell_side[@]+"${shell_side[@]}"} \
         perl -e "$TMO" "$tmo" \
-        bash "$ROWT" $cmdline > "$A/out" 2>/dev/null < /dev/null ) 2>/dev/null || arc=$?
+        "${ref[@]}" $cmdline > "$A/out" 2>/dev/null < /dev/null ) 2>/dev/null || arc=$?
     echo "$arc" > "$A/rc"
     cli_norm "$A" "$unordered"
     fi

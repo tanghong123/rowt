@@ -17,6 +17,16 @@
 | netstat -rn -f inet
 | ifconfig utun1
 | netstat -rn -f inet
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| sysctl -n kern.boottime
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
 | ifconfig -l
 | ifconfig utun0
 | netstat -rn -f inet
@@ -24,15 +34,17 @@
 | netstat -rn -f inet
 | scutil --dns
 | scutil --dns
-| networksetup -listnetworkserviceorder
 | ipconfig getifaddr en0
-| ipconfig getoption en0 router
-| networksetup -getairportnetwork en0
+| networksetup -listnetworkserviceorder
+| networksetup -getsocksfirewallproxy Wi-Fi
 | networksetup -getsocksfirewallproxy Wi-Fi
 | networksetup -getwebproxy Wi-Fi
 | networksetup -getsecurewebproxy Wi-Fi
 | networksetup -getproxybypassdomains Wi-Fi
+| sysctl -n kern.boottime
 | ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
 #### audit.n
 #### fsstate.n
 | 2347097571 644  ./block-domains.txt

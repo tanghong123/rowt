@@ -27,7 +27,18 @@
 | ipconfig getifaddr en0
 | ipconfig getoption en0 router
 | networksetup -listnetworkserviceorder
+| route -n get default
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
 | networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getsocksfirewallproxy Wi-Fi
+| networksetup -getwebproxy Wi-Fi
+| networksetup -getsecurewebproxy Wi-Fi
+| networksetup -getproxybypassdomains Wi-Fi
+| sysctl -n kern.boottime
+| ipconfig getifaddr en0
+| ipconfig getoption en0 router
+| networksetup -getairportnetwork en0
 | sudo -n /usr/sbin/networksetup -setsocksfirewallproxystate Wi-Fi off
 | networksetup -setsocksfirewallproxystate Wi-Fi off
 | sudo -n /usr/sbin/networksetup -setwebproxystate Wi-Fi off
