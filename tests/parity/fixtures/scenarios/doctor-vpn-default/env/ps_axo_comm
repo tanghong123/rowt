@@ -1,0 +1,4 @@
+/sbin/launchd
+/usr/libexec/logd
+/Applications/Tailscale.app/Contents/MacOS/Tailscale
+/Applications/Tailscale.app/Contents/PlugIns/IPNExtension.appex/Contents/MacOS/IPNExtension

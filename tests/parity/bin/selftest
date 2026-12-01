@@ -139,10 +139,25 @@ done
 cp -R "$ROOT/config" "$tmp/config"
 rm -rf "$tmp/config/__pycache__"
 P="$tmp/tests/parity/bin/parity"
+# The numbered steps break the SHELL or a Python, so they run the gates with the
+# shell live (rowt #s123); the steps lettered R break the recordings the gates
+# read by default. The numbered ones that break the shell go with it (#s125).
+export PARITY_REF=shell
 
 pass=0 fail=0
 ok()   { echo "  ok   — $*"; pass=$((pass + 1)); }
 bad()  { echo "  FAIL — $*"; fail=$((fail + 1)); }
+
+# The whole run holds a busy box's turn for over an hour, so it can go in two
+# halves: PARITY_SELFTEST_PART=numbered (the steps that break the shell) and
+# =recorded (the R steps that break the recordings). Each needs only the
+# setup above; both green is the whole selftest green.
+part="${PARITY_SELFTEST_PART:-all}"
+case "$part" in
+  all|numbered|recorded) ;;
+  *) echo "selftest: PARITY_SELFTEST_PART is all, numbered or recorded (got: $part)" >&2; exit 2 ;;
+esac
+if [ "$part" != recorded ]; then
 
 echo "1. baseline (the gates must be quiet before anything is broken)"
 if "$P" golden >/dev/null 2>&1; then ok "classifier golden passes unmutated"
@@ -1654,6 +1669,229 @@ else
   fi
   command cp -f "$ROOT/bin/rowt" "$tmp/bin/rowt"
 fi
+
+fi # the numbered steps
+
+# ---------------------------------------------------------------------------
+# R. The recorded gates (rowt #s123).
+#
+# By default every gate reads its reference from tests/parity/recorded/, which
+# the shell and the Pythons wrote while they existed. These steps break the
+# RECORDING, one compared artifact at a time, the way the steps above break the
+# shell: each mutation must land in the named case's recording first (so that
+# case really exercises what is broken), and the gate must then fail on it. The
+# last steps prove the recorded gates run with no shell and no Python helpers.
+if [ "$part" != numbered ]; then
+export PARITY_REF=recorded
+R="$tmp/tests/parity/recorded"
+rrec() { printf '%s/cli/%s.rec' "$R" "$("$P" rec-key "$1")"; }
+# rmut <recording> <section regex> <perl on $_>: changes the first line it can,
+# in the sections whose name matches; status 3 when it changed nothing.
+rmut() {
+  SEC="$2" CODE="$3" perl -i -ne '
+    BEGIN { $n = 0 }
+    if (/^#### (.*?)( noeol)?$/) { $in = ($1 =~ /^(?:$ENV{SEC})$/) }
+    elsif ($in && !$n && /^\| /) { my $o = $_; eval $ENV{CODE}; $n++ if $_ ne $o }
+    print;
+    END { exit($n ? 0 : 3) }' "$1"
+}
+cases="$(only 'explain example.com' 'PARITY_SCENARIO=hotspot-lane proxy on --force' 'escape add new.example')"
+
+echo "R1. baseline: the recorded cli-diff passes on the cases below, untouched"
+if keep r-baseline env PARITY_CASES="$cases" "$P" cli-diff; then ok "recorded cli-diff passes unmutated"
+else bad "recorded cli-diff already fails before any mutation (its report: $kept/r-baseline.log)"; fi
+
+# r_cli <step> <case> <section> <perl> <what the report must name>
+r_cli() {
+  local rec; rec="$(rrec "$2")"
+  cp "$rec" "$rec.orig"
+  if ! rmut "$rec" "$3" "$4"; then
+    bad "$1: could not change $3 in the recording of '$2'"
+  else
+    local got; got="$(PARITY_CASES="$cases" "$P" cli-diff 2>&1 || true)"
+    case "$got" in
+      *"DIFFERS:"*"$5"*) ok "$1: cli-diff caught a changed $5" ;;
+      *) bad "$1: cli-diff did not report $5 after its recording changed" ;;
+    esac
+  fi
+  mv -f "$rec.orig" "$rec"
+}
+r_cli R2 'explain example.com' out.n 's/ESCAPE/CORP/' stdout
+r_cli R3 'PARITY_SCENARIO=hotspot-lane proxy on --force' rc 's/^\| (\d+)$/"| " . ($1 + 1)/e' rc
+r_cli R4 'PARITY_SCENARIO=hotspot-lane proxy on --force' trace.n 's/^\| (\S+)/| $1-not/' trace
+r_cli R5 'escape add new.example' fsstate.n 's/^\| (\d+) (.*escape-domains\.txt)$/"| " . ($1 + 1) . " $2"/e' fsstate
+r_cli R6 'escape add new.example' audit.n 's/BEGIN/BEGUN/' audit
+
+echo "R7. a case with no recording is a failure, not a pass"
+rec="$(rrec 'explain example.com')"; mv "$rec" "$rec.away"
+got="$(PARITY_CASES="$cases" "$P" cli-diff 2>&1 || true)"
+case "$got" in *"NO RECORDING"*) ok "a missing recording is reported" ;; *) bad "cli-diff passed a case it had no recording for" ;; esac
+mv "$rec.away" "$rec"
+
+echo "R8. a recording no case reads fails a whole run"
+# A whole run is one case here: the copy's case list is cut to it.
+cp "$tmp/tests/parity/cli-cases.txt" "$tmp/cli-cases.full"
+echo 'explain example.com' > "$tmp/tests/parity/cli-cases.txt"
+got="$("$P" cli-diff 2>&1 || true)"
+case "$got" in *"recordings no case reads"*) ok "unread recordings are reported over a whole run" ;; *) bad "a whole run said nothing of recordings no case reads" ;; esac
+mv -f "$tmp/cli-cases.full" "$tmp/tests/parity/cli-cases.txt"
+
+# r_gate <step> <gate recording> <section regex> <perl> <gate and args…>
+r_gate() {
+  local step="$1" rec="$R/$2.rec" sec="$3" code="$4"; shift 4
+  if ! keep "r-$step" "$P" "$@"; then
+    bad "$step: '$*' already fails on its recording (its report: $kept/r-$step.log)"; return 0
+  fi
+  cp "$rec" "$rec.orig"
+  local got
+  if ! rmut "$rec" "$sec" "$code"; then
+    bad "$step: could not change a $sec section of $2.rec"
+  elif got="$("$P" "$@" 2>&1)"; then
+    bad "$step: '$*' passed with its recording changed"
+  else
+    # Failing is not enough: it has to fail on the comparison, not on a
+    # recording it could not read or a binary it could not find.
+    case "$got" in
+      *DIFFERS*) ok "$step: '$*' caught a changed recording" ;;
+      *) bad "$step: '$*' failed, but not on a difference: $(printf '%s' "$got" | tail -2 | tr '\n' ' ')" ;;
+    esac
+  fi
+  mv -f "$rec.orig" "$rec"
+}
+k_default="$("$P" rec-key defaults)"
+r_gate R9  render-matrix   "$k_default/host\\.json" 's/"domain_resolver"/"domain_resolved"/' render-diff
+r_gate R10 classify-matrix "$k_default/verdicts\\.tsv" 's/\t(ESCAPE|CORP|DIRECT|BLOCK)\t/\tWRONG\t/' classify-diff
+r_gate R11 lanes-diff      '[^/]+/escape-domains\.txt' 's/example/exemple/' lanes-diff
+r_gate R12 watch-diff      '[^/]+/actions' 's/^\| log /| log not /' watch-diff
+r_gate R13 watch-shadow    "$("$P" rec-key 'ROWT_METRICS=off ROWT_AUTO_FOLLOW=0 PARITY_SCENARIO=watch-upgrade-woke ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick')/watch\\.log" 's/reloading/restarting/' watch-shadow upgrade-woke
+r_gate R14 platform-diff   '[^/]+/trace' 's/^\| (\S+)/| $1-not/' platform-diff
+r_gate R15 vless-diff      'case\d+/rc' 's/^\| (\d+)$/"| " . ($1 + 1)/e' vless-diff
+r_gate R16 merge-diff      'case\d+/into\.json' 's/$/ /' merge-diff
+r_gate R17 foreign-diff    'case\d+/errn' 's/$/ /' foreign-diff
+r_gate R18 sr-diff         'case\d+/out' 's/$/ /' sr-diff
+r_gate R19 netdetect-diff  'case\d+/out' 's/$/ /' netdetect-diff
+r_gate R20 reconcile-diff  'case\d+/out' 's/$/ /' reconcile-diff
+r_gate R21 geosite-diff    'case\d+/tree' 's/^\| (\d+)/"| " . ($1 + 1)/e' geosite-diff
+r_gate R22 splitter-diff   'case\d+/lane-escape\.log' 's/$/ /' splitter-diff
+
+echo "R23. a generator that drifted fails as one sentence"
+g="$tmp/tests/parity/bin/gen-reconcile-cases.py"
+cp "$g" "$g.orig"
+perl -pi -e 's/random\.Random\(20260809\)/random.Random(20260808)/' "$g"
+if cmp -s "$g" "$g.orig"; then bad "could not change the reconcile generator's seed (moved?)"
+else
+  got="$("$P" reconcile-diff 2>&1 || true)"
+  case "$got" in *"not the one recorded"*) ok "a drifted corpus is named, not compared" ;; *) bad "reconcile-diff did not notice its corpus changed" ;; esac
+fi
+mv -f "$g.orig" "$g"
+
+echo "R24. no recording names this rowt's version: it is spelled <VER>"
+v="$(sed -n 's/^ROWT_VERSION="\(.*\)"$/\1/p' "$tmp/bin/rowt" | head -1)"
+# As the version, the way normalize masks it: `13.12.0` or `10.3.12.0` is not it.
+vre="$(printf '%s' "$v" | sed 's/\./\\./g')"
+if [ -n "$v" ] && ! LC_ALL=C grep -rqE "(^|[^0-9.])$vre([^0-9.]|\.[^0-9]|\$)" "$R"; then ok "the recordings outlive a version bump"
+else bad "a recording holds the literal version $v, so the next bump fails it"; fi
+
+echo "R25. the recorded gates run with no shell and no Python helpers"
+# What #s125 leaves: bin/rowt only declares the version, and config/ holds no
+# .py. Every recorded gate must still pass, and nothing may run the stub.
+cp "$tmp/bin/rowt" "$tmp/rowt.full"
+printf '#!/usr/bin/env bash\nROWT_VERSION="%s"\necho "$*" >> "%s/stub-ran"\nexit 99\n' "$v" "$tmp" > "$tmp/bin/rowt"
+mkdir -p "$tmp/config.py"; mv "$tmp"/config/*.py "$tmp/config.py/"
+r25=""
+# cli-diff over the first case of every command, not the whole sweep: each
+# arm is reached once, which is the question here, in a few minutes.
+LC_ALL=C awk '/^[[:space:]]*(#|$)/ { next }
+  { l = $0; while (match(l, /^[A-Z_]+=[^ ]* /)) l = substr(l, RLENGTH + 1)
+    split(l, w, " "); if (!(w[1] in s)) { s[w[1]] = 1; print } }' "$tmp/tests/parity/cli-cases.txt" > "$tmp/r25-cases.txt"
+for g in "cli-diff" lanes-diff render-matrix classify-matrix platform-diff watch-diff "watch-shadow upgrade-woke" \
+         vless-diff merge-diff foreign-diff sr-diff netdetect-diff reconcile-diff geosite-diff splitter-diff golden live-fixtures; do
+  # shellcheck disable=SC2086 — a gate and its arguments
+  if [ "$g" = cli-diff ]; then keep r25-cli env PARITY_CASES="$tmp/r25-cases.txt" "$P" cli-diff || r25="$r25 $g"
+  else keep "r25-${g%% *}" "$P" $g || r25="$r25 $g"; fi
+done
+if [ -f "$tmp/stub-ran" ]; then bad "a recorded gate ran bin/rowt: $(head -3 "$tmp/stub-ran" | tr '\n' ';')"
+elif [ -n "$r25" ]; then bad "with no shell and no Python helpers, these failed:$r25 (reports in $kept)"
+else ok "every recorded gate passes with no shell body and no config/*.py ($(grep -c . "$tmp/r25-cases.txt" | tr -d ' ') cli cases, one per command)"; fi
+mv "$tmp/config.py"/*.py "$tmp/config/"; mv -f "$tmp/rowt.full" "$tmp/bin/rowt"
+
+# The record runs below need the shell and the Pythons, which R25 has just
+# put back. reconcile-diff is the smallest corpus.
+echo "R26. a record run that fails leaves its recording as it was"
+cp "$R/reconcile-diff.rec" "$tmp/reconcile.before"
+if PARITY_RUST_RECONCILE=/usr/bin/false "$P" record reconcile-diff >/dev/null 2>&1; then
+  bad "a record run passed with rowt-rs answering nothing"
+elif cmp -s "$R/reconcile-diff.rec" "$tmp/reconcile.before"; then
+  ok "a record run with every case failing wrote nothing"
+else
+  bad "a failing record run rewrote reconcile-diff.rec"
+fi
+cp "$tmp/reconcile.before" "$R/reconcile-diff.rec"
+
+echo "R27. a record with no count keeps the recorded corpus, and remakes the recording byte for byte"
+if ! keep r27 "$P" record reconcile-diff; then
+  bad "re-recording reconcile-diff failed (its report: $kept/r27.log)"
+elif cmp -s "$R/reconcile-diff.rec" "$tmp/reconcile.before"; then
+  ok "re-recorded with no count: the same recording"
+else
+  bad "re-recording reconcile-diff with no count changed it: $(diff "$tmp/reconcile.before" "$R/reconcile-diff.rec" | head -4 | tr '\n' ' ')"
+fi
+cp "$tmp/reconcile.before" "$R/reconcile-diff.rec"
+got="$("$P" record reconcile-diff 10 2>&1 || true)"
+case "$got" in
+  *"never shrinks"*)
+    if cmp -s "$R/reconcile-diff.rec" "$tmp/reconcile.before"; then ok "a smaller count is refused and writes nothing"
+    else bad "a refused smaller count still rewrote the recording"; fi ;;
+  *) bad "record reconcile-diff 10 did not refuse to shrink the corpus" ;;
+esac
+cp "$tmp/reconcile.before" "$R/reconcile-diff.rec"
+
+echo "R28. cli-diff records no case that both sides were cut off on"
+# `escape log` is `tail -f`: both sides run until the alarm. Its case line
+# asks for that with PARITY_TIMEOUT; this one does not, so the alarm (made
+# short here) cutting both off is a hang on both sides, not an agreement.
+printf 'escape log\n' > "$tmp/r28.txt"
+k="$(rrec 'escape log')"
+got="$(PARITY_TIMEOUT=3 PARITY_CASES="$tmp/r28.txt" "$P" record cli-diff 2>&1 || true)"
+case "$got" in
+  *"DID NOT FINISH on either side"*)
+    if [ -e "$k" ]; then bad "an alarm on both sides was recorded anyway"; rm -f "${k:?}"
+    else ok "an alarm on both sides fails the case and records nothing"; fi ;;
+  *) bad "cli-diff did not refuse a case both sides were cut off on: $(printf '%s' "$got" | tail -2 | tr '\n' ' ')" ;;
+esac
+
+echo "R29. watch-shadow compares a tick's effects and the config tree it left, not only its log"
+k_woke="$("$P" rec-key 'ROWT_METRICS=off ROWT_AUTO_FOLLOW=0 PARITY_SCENARIO=watch-upgrade-woke ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick')"
+r_gate R29a watch-shadow "$k_woke/effects" 's/^\| (\S+)/| $1-not/' watch-shadow upgrade-woke
+r_gate R29b watch-shadow "$k_woke/fsstate\\.n" 's/^\| (\d+)/"| " . ($1 + 1)/e' watch-shadow upgrade-woke
+# Every tick that acts records what it did: a filter that kept nothing would
+# pass every case.
+n_eff="$(perl -ne 'if (/^#### (.*)\/effects/) { $c = $1; next } if (/^#### /) { $c = ""; next } $h{$c} = 1 if $c ne "" && /^\| /; END { print scalar(keys %h) }' "$R/watch-shadow.rec")"
+if [ "${n_eff:-0}" -ge 3 ]; then ok "$n_eff ticks record effects"
+else bad "only ${n_eff:-0} ticks record any effect: the effect filter keeps too little"; fi
+
+echo "R30. a whole recorded run reads every case its recording holds, and every line of it"
+cp "$R/lanes-diff.rec" "$tmp/lanes.before"
+printf '#### no-such-case/out\n| x\n' >> "$R/lanes-diff.rec"
+got="$("$P" lanes-diff 2>&1 || true)"
+case "$got" in
+  *"recorded cases no case reads"*no-such-case*) ok "a recorded case no case reads fails the run, by name" ;;
+  *) bad "lanes-diff said nothing of a recorded case no case reads" ;;
+esac
+cp "$tmp/lanes.before" "$R/lanes-diff.rec"
+printf 'a stray line\n' >> "$R/lanes-diff.rec"
+got="$("$P" lanes-diff 2>&1 || true)"
+case "$got" in
+  *"is not part of a section"*) ok "a line outside any section fails the read, by line" ;;
+  *) bad "lanes-diff read past a line outside any section" ;;
+esac
+cp "$tmp/lanes.before" "$R/lanes-diff.rec"
+
+echo "R31. the harness sorts and compares lists as bytes, whatever the caller's locale"
+bare="$(perl -ne 'next if /^\s*#/; print "$. " if /(?<!LC_ALL=C )\b(sort|comm)\b(?=\s|$|\))/' "$SELF/parity")"
+if [ -z "$bare" ]; then ok "every sort and comm in parity runs under LC_ALL=C"
+else bad "parity sorts in the caller's locale at line(s): $bare"; fi
+fi # the R steps
 
 echo
 echo "selftest: $pass passed, $fail failed"

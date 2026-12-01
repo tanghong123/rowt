@@ -1,3 +1,6 @@
-The checker's verdict dated 2001-09-09: far older than ROWT_CORP_HEALTH_STALE
-(300 s), so the `corp lane` line must treat it as no opinion — "unknown — …last
-verdict (ok) is N d old" — and not pass the old `ok` off as current.
+The checker's verdict ten and a quarter days old (`@NOW-885600@`): far older
+than ROWT_CORP_HEALTH_STALE (300 s), so the `corp lane` line must treat it as
+no opinion — "unknown — …last verdict (ok) is 10 d old" — and not pass the old
+`ok` off as current. Seeded relative to the sandbox's clock, and away from a
+day's edge, so the age it prints is the same on every day it is replayed; a
+fixed date (it was 2001-09-09) put one more day in it every day.

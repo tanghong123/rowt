@@ -48,6 +48,20 @@ s#/var/folders/[^ ]*/T/*[A-Za-z0-9._-]*#<TMP>#g
 /^curl .* -- http:\/\/127\.0\.0\.1:9\//d
 
 # host.running (PR #5) is `cksum < host.json`, and host.json names the config
-# dir, so the CRC is the sandbox's own; the byte count is the same on both
-# sides and stays. Only that file is a bare "<number> <number>" line.
-s/^[0-9]\{1,10\} \([0-9]\{1,\}\)$/<CRC> \1/
+# dir, so the CRC is the sandbox's own, and so is the byte count: the sandbox's
+# path is as long as the Mac's TMPDIR makes it, and a recording is compared on
+# other Macs (found replaying on a second one). host.json itself is compared
+# in the config tree. Only that file is a bare "<number> <number>" line.
+s/^[0-9]\{1,10\} [0-9]\{1,\}$/<CRC> <LEN>/
+
+# The rest is what differs from Mac to Mac rather than run to run, so a
+# recording made on one compares on another.
+#
+# The user's launchd domain is the Mac's own uid, as a path
+# (`launchctl print gui/<uid>/…`) or a word (`launchctl bootstrap gui/<uid> …`).
+s#gui/[0-9][0-9]*\([/ ]\)#gui/<UID>\1#g
+s#gui/[0-9][0-9]*$#gui/<UID>#
+# `report` and `doctor` write the Mac's macOS version, architecture and login
+# shell, none of which the sandbox stands in for. Each still has to be there.
+s#^macOS:     [0-9][0-9.]*  [a-z0-9_]*  shell=/[^ ]*$#macOS:     <OS>  <ARCH>  shell=<SHELL>#
+s#^system   macOS [0-9][0-9.]* .* · brew \(.*\) · shell [^ ]*$#system   macOS <OS> <ARCH> · brew \1 · shell <SHELL>#

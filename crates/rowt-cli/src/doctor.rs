@@ -14,9 +14,10 @@
 //! selftest 52 misspells one FLAG in the shell to prove the comparison sees it.
 //!
 //! Read-only: no sudo beyond `sudo -n -l` (a listing), no brew update, every
-//! network wait bounded by curl's `-m`, and the three probes that are not
-//! shimmed in the sandbox (`lsof`, `ps`, `nc`) read the real machine on both
-//! sides. Every shimmed command is called with the shell's argv, in the shell's
+//! network wait bounded by curl's `-m`. In the sandbox the three probes that
+//! leave no trace (`lsof`, `ps`, `nc`) are stand-ins answering for the
+//! scenario's Mac, never the real one, so a recording does not keep the
+//! recording Mac's ports and apps. Every shimmed command is called with the shell's argv, in the shell's
 //! branches, so the trace matches too; the seven curl probes run concurrently
 //! on both sides, which is why the cases carry `PARITY_UNORDERED=1`.
 

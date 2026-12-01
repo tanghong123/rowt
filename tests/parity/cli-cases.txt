@@ -995,7 +995,7 @@ PARITY_SCENARIO=render-ports-local explain pub.example
 PARITY_SCENARIO=render-ports port list
 # `port` itself, answered by rowt-rs since #s73. Every refusal is a `die`, so
 # its words reach the audit log; `list` is read-only and writes none. A new
-# port cannot be added here: lsof and the connect see this machine, and the
+# port cannot be added here: the connect sees this machine, and the
 # sandbox's engine exits before it binds, so the last check refuses — which
 # pins that refusal. What CAN be reached is everything around it: the same row
 # again (no write, the apply still renders), a removal (the table rewritten
@@ -1216,8 +1216,11 @@ PARITY_SCENARIO=lanes-empty onboard
 # so every row and flag is compared byte for byte; selftest 52 misspells one in
 # the shell and requires the firewalled case to differ. The seven curl probes run
 # concurrently on both sides, hence PARITY_UNORDERED. What the sandbox decides:
-# curl is a shim (no canned answer = `fail(0)` = NET_DOWN), lsof/ps/nc read the
-# real machine on both sides, `brew` is always a shim (so NO_BREW, INTEL_MAC and
+# curl is a shim (no canned answer = `fail(0)` = NET_DOWN), lsof/ps/nc are the
+# stand-ins (nothing listens and no app runs unless the scenario says so: rowt
+# holds both ports under firewalled; under clash-verge its mihomo holds the
+# proxy port, an owner lsof cannot see the controller port, and Clash runs;
+# Tailscale runs under vpn-default), `brew` is always a shim (so NO_BREW, INTEL_MAC and
 # ROWT_OUTDATED cannot be reached here — the version compare has unit tests),
 # sudo's listing is empty (NO_SUDO_RULE every time). The scenarios answer the
 # probes: online (OPEN_INTERNET), firewalled (GITHUB_BLOCKED, the API refused

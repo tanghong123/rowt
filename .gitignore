@@ -4,6 +4,10 @@ diag-*.txt
 __pycache__/
 *.pyc
 bin/sing-box
+# The parity gates' stand-in collector and who holds it, there only while a
+# gate runs (tests/parity/bin/parity).
+/bin/rowt-collector
+/bin/.parity-collector.*
 
 # macOS junk
 .DS_Store

@@ -57,6 +57,13 @@ SELF="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="$(cd -P "$SELF/.." && pwd)"                 # tests/parity
 ROOT="$(cd -P "$DIR/../.." && pwd)"              # repo root
 ROWT="${PARITY_ROWT:-$ROOT/bin/rowt}"
+# This rowt's version, as bin/rowt declares it. normalize spells it <VER>, so a
+# recording made at one version still compares at the next; cli-diff checks
+# the version itself, unmasked, against rowt-rs before it starts.
+# `|| true`: with no bin/rowt to read, pipefail would end the harness here
+# without a word; the gates that need the version say so themselves.
+VER="$(sed -n 's/^ROWT_VERSION="\(.*\)"$/\1/p' "$ROWT" 2>/dev/null | head -1 || true)"
+VER_RE="$(printf '%s' "$VER" | sed 's/\./\\./g')"
 MATRIX="$DIR/commands.txt"
 NORMALIZE="$DIR/normalize.sed"
 TIMEOUT="${PARITY_TIMEOUT:-25}"
@@ -66,6 +73,11 @@ TIMEOUT="${PARITY_TIMEOUT:-25}"
 SHIMS="sudo networksetup launchctl limactl scutil ipconfig ifconfig route netstat ping
 sysctl dscacheutil dig curl open brew tailscale pkill killall softwareupdate
 system_profiler security osascript defaults sing-box openssl"
+# The commands that only read who runs on this Mac (who holds a port, what a
+# process is called, which apps are up). They change nothing, so they stay out
+# of the trace, but a recording must not keep the recording Mac's answers:
+# shims/_standin answers them for the sandbox's Mac instead.
+STANDINS="lsof nc ps"
 
 die() { echo "parity: $*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -87,7 +99,27 @@ stop_routers() {
   done < "$ROUTER_PIDS"
   rm -f "${ROUTER_PIDS:?}"
 }
-trap stop_routers EXIT
+
+# The metrics collector is found beside rowt: <here>/bin first, then a
+# rowt-monitor build in the checkout, then PATH; a reload, restart or down
+# stops it by that path. Whether this checkout has built rowt-monitor is not
+# something a recording may depend on (one made where it has not, replayed
+# where it has, differs by a `pkill` line), so for the length of a run bin/
+# holds a stand-in, which both implementations look at first. Every checkout
+# then answers as a brew install does, where libexec/bin holds the collector.
+# Nothing in a sandbox starts it for real, and it does nothing if something
+# did. A collector that is really there, or a link where one would be, is left
+# alone. Only a gate puts it there (see the dispatch at the end), not `list` or
+# `rec-key`. Runs at once in one checkout share it: each is written down in
+# bin/.parity-collector.users while it runs, and the last one out removes the
+# stand-in, all under a mkdir lock. place_collector_stub is below rust_root.
+COLLECTOR_MARK="parity stand-in collector"
+COLLECTOR_HELD=()
+parity_exit() {
+  stop_routers
+  release_collector_stubs
+}
+trap parity_exit EXIT
 
 # Time-box a case AND take down what it spawned, in a session it cannot escape.
 # Used as: perl -e "$TMO" <seconds> <cmd> [args…]
@@ -255,7 +287,11 @@ make_sandbox() { # $1=outdir  [$2=scenario]
   # when it is built: the two runs of a case are built moments apart, so each
   # sees the same distances from its own now.
   local _now _ver _f
-  _now="$(date +%s)"; _ver="$(sed -n 's/^ROWT_VERSION="\(.*\)"$/\1/p' "$ROWT" | head -1)"
+  _now="$(date +%s)"; _ver="$VER"
+  # Kept beside the sandbox (not in it) for snap_norm: a seeded stamp is
+  # written back relative to this, so a recording made weeks ago still
+  # compares (see "Recordings").
+  echo "$_now" > "$out/.now"
   # `|| true`: under pipefail, a scenario with no template (most of them) is a
   # grep that matched nothing, and would end the harness without a word.
   { grep -rlE '@NOW-[0-9]+@|@ROWT_VERSION@' "$cfg" "$out/env" 2>/dev/null || true; } | while IFS= read -r _f; do
@@ -295,6 +331,7 @@ make_sandbox() { # $1=outdir  [$2=scenario]
   chmod +x "$cfg/bin/sing-box"
   local s
   for s in $SHIMS; do ln -sf "$DIR/shims/_recorder" "$out/shims/$s"; done
+  for s in $STANDINS; do ln -sf "$DIR/shims/_standin" "$out/shims/$s"; done
 }
 
 scenario_of() { # echo the PARITY_SCENARIO value out of a VAR=VALUE list
@@ -328,10 +365,13 @@ run_in() {       # $1=outdir (sandbox already built)  rest=rowt args — stdout 
   # (a render, an explain, a lane edit take seconds), so the alarm is only
   # there for a hang. At 25 s it cut a render off half-written on a busy box,
   # and render-matrix read that as "no host.json" (rowt #s116).
+  # _rs: as for run_one, the caller's opt-in to run rowt-rs instead.
+  local -a who=(bash "$ROWT") impl=(ROWT_IMPL="${PARITY_BASH_IMPL:-bash}")
+  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=(); fi
   env -i \
     ROWT_CAPTIVE_RETRY= \
     ROWT_CORP_HEALTH="$out/env/corp-health" \
-    ROWT_IMPL="${PARITY_BASH_IMPL:-bash}" \
+    ${impl[@]+"${impl[@]}"} \
     ${ENVS[@]+"${ENVS[@]}"} \
     HOME="$out/home" \
     XDG_CONFIG_HOME="$out/home" \
@@ -340,7 +380,17 @@ run_in() {       # $1=outdir (sandbox already built)  rest=rowt args — stdout 
     PARITY_TRACE="$out/trace" \
     PARITY_ENV="$out/env" \
     perl -e "$TMO" "$STALL_CAP" \
-    bash "$ROWT" "$@" 2>/dev/null || true
+    "${who[@]}" "$@" 2>/dev/null || true
+}
+
+# The commands that characterize ONE implementation (run, mask, golden,
+# live-fixtures) characterize rowt-rs unless the shell is asked for: it is the
+# one that will be left. Their callers say `local _rs; _rs="$(char_rs)"`.
+char_rs() {
+  [ "$PARITY_REF" = recorded ] || return 0
+  local rs="${PARITY_RUST_CLI:-$ROOT/target/release/rowt-rs}"
+  [ -x "$rs" ] || die "no rust cli at $rs — cargo build --release -p rowt-cli"
+  printf '%s' "$rs"
 }
 
 run_one() {      # $1=outdir  rest=rowt args
@@ -363,10 +413,14 @@ run_one() {      # $1=outdir  rest=rowt args
   # _stall: the caller's opt-in to `$TMO_STALL` (see there).
   local -a tmo=(perl -e "$TMO" "$TIMEOUT")
   [ "${_stall:-0}" = 1 ] && tmo=(perl -e "$TMO_STALL" "$STALL_CAP" "$TIMEOUT" "$out/trace")
+  # _rs: the caller's opt-in to run that rowt-rs binary instead of the shell
+  # (watch-shadow's other side), with no ROWT_IMPL of the shell's.
+  local -a who=(bash "$ROWT") impl=(ROWT_IMPL="${PARITY_BASH_IMPL:-bash}")
+  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=(); fi
   env -i \
     ROWT_CAPTIVE_RETRY= \
     ROWT_CORP_HEALTH="$out/env/corp-health" \
-    ROWT_IMPL="${PARITY_BASH_IMPL:-bash}" \
+    ${impl[@]+"${impl[@]}"} \
     ${ENVS[@]+"${ENVS[@]}"} \
     HOME="$out/home" \
     XDG_CONFIG_HOME="$out/home" \
@@ -375,7 +429,7 @@ run_one() {      # $1=outdir  rest=rowt args
     PARITY_TRACE="$out/trace" \
     PARITY_ENV="$out/env" \
     "${tmo[@]}" \
-    bash "$ROWT" "$@" >"$out/stdout" 2>"$out/stderr" || rc=$?
+    "${who[@]}" "$@" >"$out/stdout" 2>"$out/stderr" || rc=$?
   echo "$rc" > "$out/rc"
   [ -f "$out/trace" ] || : > "$out/trace"   # exists even when nothing was shimmed
   snapshot_fs "$out"
@@ -383,17 +437,27 @@ run_one() {      # $1=outdir  rest=rowt args
 
 # The spin heal's records (#s105) carry the sandbox's own clock and stand-in
 # router: `watch.cpu` is "epoch cpusecs pid bytes", `watch.cpuheal` the epoch
-# of the last heal and `watch.restart` that of the last recovery (#s106), and
+# of the last heal, `watch.restart` that of the last recovery (#s106) and
+# `watch.netchange` that of the last network change the tick saw, and
 # the two runs of a case are seconds apart with two different `sleep`s. So the pid is masked, and an epoch only when it is this
 # run's own stamp (within five minutes of now): a value the tick should have
 # kept (a 2100 heal) or replaced (a seed ten minutes old) still compares. The
 # scenarios seed nonzero CPU and byte counts, which a fresh sample of the
 # stand-in never has, so a side that leaves the sample unwritten still fails.
 snap_norm() { # $1=file (relative, from snapshot_fs) $2=outdir
-  local near='function near(x) { return x ~ /^[0-9]+$/ && x - now <= 300 && now - x <= 300 }'
+  # The sandbox's build time (.now) splits the two: a stamp the run wrote is
+  # at or after it (and at most five minutes past now, the furthest a tick
+  # looks ahead) and masked; a stamp a scenario seeded as @NOW-<n>@ is before
+  # it and written back as <NOW-n>. Live, both sides were built seconds apart
+  # and agreed on the epoch itself, but a recording is compared weeks later.
+  # Any other number (a 2100 latch) stays as it is.
+  local near='function near(x) { return x ~ /^[0-9]+$/ && x >= built && x - now <= 300 }
+    function seeded(x) { return x ~ /^[0-9]+$/ && x < built && built - x < 31536000 }
+    function stamp(x) { return near(x) ? "<EPOCH>" : seeded(x) ? "<NOW-" (built - x) ">" : x }'
+  local built; built="$(cat "$2/.now" 2>/dev/null || date +%s)"
   case "$1" in
-    ./watch.cpu)     normalize "$1" "$2" | awk -v now="$(date +%s)" "$near"' near($1) { $1 = "<EPOCH>" } $3 ~ /^[0-9]+$/ { $3 = "<PID>" } { print }' ;;
-    ./watch.cpuheal|./watch.restart) normalize "$1" "$2" | awk -v now="$(date +%s)" "$near"' near($1) { $1 = "<EPOCH>" } { print }' ;;
+    ./watch.cpu)     normalize "$1" "$2" | awk -v now="$(date +%s)" -v built="$built" "$near"' { s = stamp($1); if (s != $1) $1 = s } $3 ~ /^[0-9]+$/ { $3 = "<PID>" } { print }' ;;
+    ./watch.cpuheal|./watch.restart|./watch.netchange) normalize "$1" "$2" | awk -v now="$(date +%s)" -v built="$built" "$near"' { s = stamp($1); if (s != $1) $1 = s } { print }' ;;
     *)               normalize "$1" "$2" ;;
   esac
 }
@@ -403,7 +467,7 @@ snapshot_fs() {  # $1=outdir — the config tree, minus what is volatile by desi
   ( cd "$cfg" 2>/dev/null || exit 0
     find . -type f \
       ! -path './log/*' ! -name '*.pid' ! -path './cache/*' ! -path './bin/*' \
-      | sort | while read -r f; do
+      | LC_ALL=C sort | while read -r f; do
           # Checksum the NORMALIZED content: a file whose body carries a
           # timestamp (rowt report's saved diag) would otherwise differ on every
           # run and drown out the real on-disk-format signal.
@@ -421,7 +485,7 @@ snapshot_fs() {  # $1=outdir — the config tree, minus what is volatile by desi
     # Its target is recorded as written, the sandbox's own root spelled @OUT@.
     find . -type l \
       ! -path './log/*' ! -path './cache/*' ! -path './bin/*' \
-      | sort | while read -r f; do
+      | LC_ALL=C sort | while read -r f; do
           t="$(readlink "$f")"
           case "$t" in "$out"/*) t="@OUT@/${t#"$out"/}" ;; esac
           printf 'link %s  %s\n' "$t" "$f"
@@ -435,7 +499,7 @@ snapshot_fs() {  # $1=outdir — the config tree, minus what is volatile by desi
   # is not walked a second time; named `~/x` so a divergence reads as the
   # dotfile it is.
   ( cd "$out/home" 2>/dev/null || exit 0
-    find . -maxdepth 1 -type f | sort | while read -r f; do
+    find . -maxdepth 1 -type f | LC_ALL=C sort | while read -r f; do
         printf '%s %s  ~%s\n' \
           "$(normalize "$f" "$out" | cksum | awk '{print $1}')" \
           "$(stat -f %Lp "$f" 2>/dev/null || stat -c %a "$f" 2>/dev/null || echo '?')" \
@@ -448,7 +512,7 @@ snapshot_fs() {  # $1=outdir — the config tree, minus what is volatile by desi
   # DIFFERENT <string> for Program (the shell its own path, rowt-rs its own
   # executable). Same blind spot the rc files needed covering for; task #51.
   ( cd "$out/home/Library/LaunchAgents" 2>/dev/null || exit 0
-    find . -type f | sort | while read -r f; do
+    find . -type f | LC_ALL=C sort | while read -r f; do
         printf '%s %s  ~/Library/LaunchAgents/%s\n' \
           "$(normalize "$f" "$out" | cksum | awk '{print $1}')" \
           "$(stat -f %Lp "$f" 2>/dev/null || stat -c %a "$f" 2>/dev/null || echo '?')" \
@@ -470,6 +534,78 @@ rust_root() {
   ( cd -P "$(dirname "$b")/../.." 2>/dev/null && pwd ) || true
 }
 
+# The stand-in collector (see COLLECTOR_MARK above), in each tree a side finds
+# its sidecars from: $ROOT for the shell, and the tree rowt-rs was built in,
+# which selftest's copy does not share.
+collector_lock() { # $1=bin dir; held only while the holders are counted
+  local l="$1/.parity-collector.lock" n=0
+  until mkdir "$l" 2>/dev/null; do
+    n=$((n + 1))
+    # Nobody holds it longer than a few file operations, so one still there
+    # after ten seconds was left by a run killed inside them.
+    if [ "$n" -ge 50 ]; then rmdir "$l" 2>/dev/null || true; n=0; fi
+    sleep 0.2
+  done
+}
+collector_unlock() { rmdir "$1/.parity-collector.lock" 2>/dev/null || true; }
+place_collector_stub() {
+  local d b f
+  for d in "$ROOT" "$(rust_root)"; do
+    if [ -z "$d" ] || [ ! -d "$d/bin" ]; then continue; fi
+    b="$d/bin"; f="$b/rowt-collector"
+    case " ${COLLECTOR_HELD[*]-} " in *" $b "*) continue ;; esac
+    # A link is never written through, even a dangling one.
+    if [ -L "$f" ]; then continue; fi
+    if [ -e "$f" ] && ! grep -qF "$COLLECTOR_MARK" "$f" 2>/dev/null; then continue; fi
+    collector_lock "$b"
+    mkdir -p "$b/.parity-collector.users"
+    : > "$b/.parity-collector.users/$$"
+    if [ ! -e "$f" ] && [ ! -L "$f" ]; then
+      printf '#!/bin/sh\n# %s: tests/parity/bin/parity puts it here for a run and removes it after\nexit 0\n' \
+        "$COLLECTOR_MARK" > "$f.$$" && chmod +x "$f.$$" && mv -f "$f.$$" "$f"
+    fi
+    collector_unlock "$b"
+    COLLECTOR_HELD+=("$b")
+  done
+}
+release_collector_stubs() {
+  local b f u left
+  for b in ${COLLECTOR_HELD[@]+"${COLLECTOR_HELD[@]}"}; do
+    f="$b/rowt-collector"
+    collector_lock "$b"
+    rm -f "$b/.parity-collector.users/$$"
+    # A holder killed before its EXIT trap ran holds nothing.
+    left=""
+    for u in "$b/.parity-collector.users"/*; do
+      [ -f "$u" ] || continue
+      if kill -0 "${u##*/}" 2>/dev/null; then left=1; else rm -f "${u:?}"; fi
+    done
+    if [ -z "$left" ]; then
+      if [ ! -L "$f" ] && grep -qF "$COLLECTOR_MARK" "$f" 2>/dev/null; then rm -f "${f:?}"; fi
+      rmdir "$b/.parity-collector.users" 2>/dev/null || true
+    fi
+    collector_unlock "$b"
+  done
+  COLLECTOR_HELD=()
+}
+
+# This rowt's version is <VER> only where it stands as a version: no digit or
+# `.` just before it, and no digit or `.digit` just after (so `3.12.0` in
+# `13.12.0`, `3.12.01`, `3.12.0.1` or the address `10.3.12.0` stays as it is,
+# while `v3.12.0`, `3.12.0.` and `3.12.0.tar.gz` are masked). BSD sed's basic
+# expressions have no alternation, so the line is fenced with a \001 at each
+# end for the two edges, and a loop masks one occurrence a pass: a `g` would
+# consume the byte between two adjacent ones.
+VER_SED=()
+if [ -n "$VER_RE" ]; then
+  _e=$'\001'
+  VER_SED=(-e "s/^/$_e/" -e "s/\$/$_e/" -e ':parity_ver'
+           -e "s#\([^0-9.]\)$VER_RE\([^0-9.]\)#\1<VER>\2#"
+           -e "s#\([^0-9.]\)$VER_RE\(\.[^0-9]\)#\1<VER>\2#"
+           -e 't parity_ver' -e "s/^$_e//" -e "s/$_e\$//")
+  unset _e
+fi
+
 normalize() {    # $1=file $2=outdir — strip everything that legitimately varies
   [ -f "$1" ] || { : ; return 0; }
   local rr; rr="$(rust_root)"
@@ -479,7 +615,270 @@ normalize() {    # $1=file $2=outdir — strip everything that legitimately vari
   LC_ALL=C sed -e "s#$2#<RUN>#g" \
       -e "s#$ROOT#<REPO>#g" \
       ${rr:+-e "s#$rr#<REPO>#g"} \
+      ${VER_SED[@]+"${VER_SED[@]}"} \
       -f "$NORMALIZE" "$1"
+}
+
+# ---------------------------------------------------------------- recordings
+#
+# The shell is being deleted (rowt #s122, Hong's word on #s121), and with it
+# the Pythons in config/. Every gate whose reference side ran one of them now
+# compares rowt-rs with what that reference printed and wrote, recorded under
+# tests/parity/recorded/ while it still existed. PARITY_REF says which:
+#
+#   recorded  the default: the reference is read from the recording, and
+#             neither bin/rowt's body nor a config/*.py runs
+#   shell     the reference runs live, as before (until the shell is gone)
+#   record    the reference runs live, is compared, AND rewrites the recording;
+#             `parity record <gate> [args]` is this
+#
+# What is recorded is what the gate compared, after its own normalization:
+# the streams, the exit status, the trace, the audit log, the config tree's
+# checksums, and the normalized content of each file the command changed (so a
+# failure still shows what the reference wrote, not just that a checksum
+# moved). The version is spelled <VER> and a seeded stamp <NOW-n>, so a
+# recording outlives a release and the day it was made.
+#
+# A recording changes only on purpose: a deliberate behaviour change re-records
+# the cases it reaches (`PARITY_CASES=… parity record cli-diff`), and the diff
+# of tests/parity/recorded/ is then part of the review. Once the shell is gone
+# the reference for a new recording is rowt-rs itself, so read that diff as
+# what the change does, line by line.
+REC_DIR="${PARITY_REC_DIR:-$DIR/recorded}"
+PARITY_REF="${PARITY_REF:-recorded}"
+case "$PARITY_REF" in recorded|shell|record) ;; *) die "PARITY_REF is recorded, shell or record (got: $PARITY_REF)" ;; esac
+
+rec_key() { # $1=case text -> a file name: a readable slug plus its checksum
+  local slug sum
+  # A leading `-` becomes `_`: a recording named `--help-…` reads as an
+  # option to every tool it is handed to.
+  slug="$(printf '%s' "$1" | LC_ALL=C tr -c 'A-Za-z0-9._=-' '_' | cut -c1-60 | sed 's/^-/_/')"
+  sum="$(printf '%s' "$1" | cksum | awk '{print $1}')"
+  printf '%s-%s' "$slug" "$sum"
+}
+
+# One text file per recording: a `#### <name>` header per section, then each
+# line of the section behind `| `, so a section can hold anything a line can
+# and a re-record diffs as text. `noeol` marks a section whose last line had
+# no newline. A file that does not exist gets no section at all, which is not
+# the same as an empty one.
+rec_pack() { # $1=recording  then name file pairs
+  local rec="$1" name f; shift
+  mkdir -p "$(dirname "$rec")"
+  { while [ "$#" -ge 2 ]; do
+      name="$1" f="$2"; shift 2
+      [ -f "$f" ] || continue
+      if [ -s "$f" ] && [ "$(tail -c1 "$f" | od -An -tx1 | tr -d ' \n')" != 0a ]; then
+        printf '#### %s noeol\n' "$name"
+      else
+        printf '#### %s\n' "$name"
+      fi
+      LC_ALL=C awk '{ print "| " $0 }' "$f"
+    done; } > "$rec.tmp"
+  mv -f "$rec.tmp" "$rec"
+}
+
+# A line that is neither a header nor a content line (a hand edit, a merge
+# conflict marker) fails the unpack, by name, rather than being dropped.
+rec_unpack() { # $1=recording  $2=dir: each section becomes $2/<name>
+  local rec="$1" dir="$2" f
+  [ -f "$rec" ] || return 1
+  LC_ALL=C awk -v dir="$dir" -v rec="$rec" '
+    /^#### / {
+      if (out != "") close(out)
+      name = substr($0, 6); ne = 0
+      if (name ~ / noeol$/) { ne = 1; name = substr(name, 1, length(name) - 6) }
+      out = dir "/" name; d = out; sub(/\/[^\/]*$/, "", d)
+      system("mkdir -p \"" d "\""); printf "" > out
+      if (ne) chomp[++n] = out
+      next
+    }
+    out != "" && /^\| / { print substr($0, 3) > out; next }
+    out != "" && /^\|$/ { print "" > out; next }
+    { printf "parity: %s line %d is not part of a section: re-record it\n", rec, NR > "/dev/stderr"; bad = 1; exit }
+    END { if (out != "") close(out); if (bad) exit 1; for (i = 1; i <= n; i++) print chomp[i] }
+  ' "$rec" | while IFS= read -r f; do perl -pi -e 'chomp if eof' "$f"; done
+}
+
+# The gates with a few dozen cases (or a generated corpus) keep ONE recording
+# each, tests/parity/recorded/<gate>.rec, its sections named <case>/<artifact>.
+# grec_begin unpacks it into $GREC_DIR; the gate reads the reference's side of
+# a case from there (recorded) or writes it there (record), and grec_end packs
+# the directory back. Starting from what is already recorded is what lets one
+# case be re-recorded without losing the rest; a whole run (full=1) starts
+# empty, so a case that is gone takes its recording with it.
+#
+# A record run writes only when every case passed (grec_end gets the gate's
+# failure count): a reference the alarm cut short, or one that is simply
+# wrong, would otherwise become what every later run is held to. And a whole
+# recorded run reads every case its recording holds, or says which it did not.
+GREC="" GREC_DIR="" GREC_FULL=0
+grec_begin() { # $1=gate  $2=1 for a run over every case
+  GREC="$REC_DIR/$1.rec" GREC_FULL="${2:-0}"
+  GREC_DIR="$(mktemp -d "${TMPDIR:-/tmp}/parity-rec.XXXXXX")"
+  : > "$GREC_DIR.seen"
+  if [ "$PARITY_REF" = record ] && [ "$GREC_FULL" = 1 ]; then return 0; fi
+  if [ -f "$GREC" ]; then
+    rec_unpack "$GREC" "$GREC_DIR" || die "cannot read $GREC"
+  elif [ "$PARITY_REF" = recorded ]; then
+    die "no recording at $GREC — make it with: parity record $1"
+  fi
+}
+grec_put() { # $1=case  $2=artifact  $3=file: the reference's, when recording
+  [ "$PARITY_REF" = record ] || return 0
+  [ -f "$3" ] || return 0
+  mkdir -p "$GREC_DIR/$1"
+  cp "$3" "$GREC_DIR/$1/$2"
+}
+# The reference's artifact for a case, recorded: copied to $3, or fails when
+# the recording has no such case (the caller reports it).
+grec_get() { # $1=case  $2=artifact  $3=destination
+  [ -d "$GREC_DIR/$1" ] || return 1
+  printf '%s\n' "$1" >> "$GREC_DIR.seen"
+  if [ -f "$GREC_DIR/$1/$2" ]; then cp "$GREC_DIR/$1/$2" "$3"; else rm -f "$3"; fi
+}
+# Fails (1) only for recorded cases a whole run never read; callers say
+# `grec_end "$fails" || fails=$((fails + 1))`.
+grec_end() { # $1=the gate's failures so far
+  local rc=0
+  if [ "$PARITY_REF" = record ]; then
+    if [ "${1:-0}" -gt 0 ]; then
+      echo "not recorded: $1 case(s) failed, so $(basename "$GREC") keeps what it held"
+    else
+      local -a parts=(); local f
+      while IFS= read -r f; do parts+=("${f#"$GREC_DIR"/}" "$f"); done \
+        < <(cd "$GREC_DIR" && find . -type f | LC_ALL=C sort | sed "s#^\./#$GREC_DIR/#")
+      rec_pack "$GREC" ${parts[@]+"${parts[@]}"}
+    fi
+  elif [ "$PARITY_REF" = recorded ] && [ "$GREC_FULL" = 1 ]; then
+    # corpus/ is the Python gates' count and fingerprint, not a case.
+    local orphans
+    orphans="$(cd "$GREC_DIR" && find . -mindepth 1 -maxdepth 1 -type d ! -name corpus | sed 's#^\./##' | LC_ALL=C sort \
+               | LC_ALL=C comm -23 - <(LC_ALL=C sort -u "$GREC_DIR.seen"))"
+    if [ -n "$orphans" ]; then
+      local g="${GREC##*/}"
+      echo "recorded cases no case reads (a case edited or removed; \`parity record ${g%.rec}\` clears them):"
+      printf '%s\n' "$orphans" | sed 's#^#    #'
+      rc=1
+    fi
+  fi
+  rm -rf "${GREC_DIR:?}"; rm -f "${GREC_DIR:?}.seen"; GREC="" GREC_DIR="" GREC_FULL=0
+  return "$rc"
+}
+
+# The Python-vs-Rust gates draw their cases from a generator with a fixed
+# seed, so a recording holds what the Python answered for each case, how many
+# cases were drawn, and a fingerprint of the inputs it answered: every file the
+# generator wrote, by name and content. A generator that has drifted then
+# fails as one sentence instead of as a thousand red cases.
+#
+# A case's inputs may name its own files (reconcile's `--seen <case>/seen`), so
+# each is fingerprinted with the work directory spelled <WORK>, as work_mask
+# spells it: the directory is a fresh mktemp every run, and the fingerprint is
+# of what the generator chose, not of where it put it. One perl reads them all.
+# A SQLite database (foreign-diff's V2Box stores) is hashed with the library
+# version in its header (bytes 96-99) blanked: Python 3.13 and 3.15 write the
+# same pages with two different SQLite versions stamped there, and which
+# Python made the corpus is not what the fingerprint asks.
+corpus_fingerprint() { # $1=work dir
+  local w="$1" wp ws
+  wp="$(cd -P "$w" && pwd)"; ws="$(printf '%s' "$w" | tr -s /)"
+  ( cd "$w" && find . -type f ! -name 'py.*' ! -name 'rs.*' | LC_ALL=C sort ) \
+    | W="$w" WP="$wp" WS="$ws" perl -MDigest::MD5=md5_hex -ne '
+        chomp; my $f = $_;
+        open(my $h, "<", "$ENV{W}/$f") or die "parity: $f: $!\n"; binmode $h;
+        my $c = do { local $/; <$h> }; close $h; $c = "" unless defined $c;
+        substr($c, 96, 4) = "\0\0\0\0" if length($c) >= 100 && substr($c, 0, 16) eq "SQLite format 3\0";
+        $c =~ s/\Q$ENV{WP}\E/<WORK>/g; $c =~ s/\Q$ENV{W}\E/<WORK>/g; $c =~ s/\Q$ENV{WS}\E/<WORK>/g;
+        print md5_hex($c), " $f\n"' \
+    | cksum | awk '{print $1}'
+}
+# The work directory, spelled <WORK>, in whichever form a case or a program
+# wrote it: its physical path first (/private/var/… on macOS, which contains
+# the others), then the path mktemp gave, then that path with its `//`
+# squeezed. A TMPDIR ending in `/` leaves `…/T//parity-x`, and a program that
+# tidies its paths prints `…/T/parity-x`, which neither of the first two is.
+work_mask() { # $1=work dir; stdin to stdout
+  local w="$1" wp ws
+  wp="$(cd -P "$w" && pwd)"; ws="$(printf '%s' "$w" | tr -s /)"
+  W="$w" WP="$wp" WS="$ws" perl -pe 's/\Q$ENV{WP}\E/<WORK>/g; s/\Q$ENV{W}\E/<WORK>/g; s/\Q$ENV{WS}\E/<WORK>/g'
+}
+# Opens the gate's recording and sets PY_N, the number of cases to draw: the
+# recorded number; live, the one asked for (else the default); and when
+# recording, the one asked for, else the number already recorded. A record
+# never shrinks a corpus: once the Pythons are gone nothing can grow it back.
+# To make one smaller on purpose, delete the recording first.
+py_corpus_begin() { # $1=gate  $2=count asked for  $3=default count
+  local had=""
+  if [ "$PARITY_REF" = record ] && [ -f "$REC_DIR/$1.rec" ]; then
+    had="$(LC_ALL=C awk '/^#### /{ s = ($0 == "#### corpus/count"); next } s && /^\| [0-9]+$/ { print substr($0, 3); exit }' "$REC_DIR/$1.rec")"
+  fi
+  grec_begin "$1" 1
+  if [ "$PARITY_REF" = recorded ]; then
+    PY_N="$(cat "$GREC_DIR/corpus/count" 2>/dev/null || true)"
+    [ -n "$PY_N" ] || die "the recording for $1 holds no corpus/count — parity record $1"
+    [ -z "$2" ] || [ "$2" = "$PY_N" ] || die "$1 is recorded over $PY_N cases; $2 needs a new recording (parity record $1 $2)"
+  else
+    PY_N="${2:-${had:-$3}}"
+    case "$PY_N" in ''|*[!0-9]*) die "$1: the count is a number (got: $PY_N)" ;; esac
+    if [ -n "$had" ] && [ "$PY_N" -lt "$had" ]; then
+      die "$1 is recorded over $had cases, and a record never shrinks a corpus (nothing can regrow it once the Pythons are gone); ask for $had or more, or delete $REC_DIR/$1.rec first"
+    fi
+    mkdir -p "$GREC_DIR/corpus"; echo "$PY_N" > "$GREC_DIR/corpus/count"
+  fi
+}
+# After the generator ran: records the fingerprint, or checks it.
+py_corpus_check() { # $1=gate  $2=work dir
+  local fp; fp="$(corpus_fingerprint "$2")"
+  if [ "$PARITY_REF" = recorded ]; then
+    [ "$fp" = "$(cat "$GREC_DIR/corpus/fingerprint" 2>/dev/null || true)" ] && return 0
+    echo "  the generated corpus is not the one recorded (its generator, or something it reads, changed) — re-record: parity record $1"
+    # Nothing was compared, so no recorded case is "unread".
+    GREC_FULL=0
+    return 1
+  fi
+  echo "$fp" > "$GREC_DIR/corpus/fingerprint"
+}
+# A corpus case can print where it ran (its HOME is under the work directory),
+# and a recording is compared from another one, so both sides spell that
+# directory <WORK>, in each of the forms work_mask knows.
+work_norm() { # $1=work dir  then files
+  local w="$1" f; shift
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    if work_mask "$w" < "$f" > "$f.wn"; then mv -f "$f.wn" "$f"; else rm -f "$f.wn"; fi
+  done
+  return 0
+}
+
+# The Python's side of one case: recorded, copied from the recording to the
+# paths named; otherwise the files the gate just wrote are recorded. Each
+# artifact is `name=path`.
+py_side() { # $1=case dir  then name=path …
+  local c; c="$(basename "$1")"; shift
+  local a
+  for a in "$@"; do
+    if [ "$PARITY_REF" = recorded ]; then
+      grec_get "$c" "${a%%=*}" "${a#*=}" || return 1
+    else
+      grec_put "$c" "${a%%=*}" "${a#*=}"
+    fi
+  done
+}
+
+# The normalized content of one entry of an fsstate listing, as snapshot_fs
+# names it: `./x` in the config tree, `~/x` beside it.
+fs_content() { # $1=outdir  $2=path as listed
+  case "$2" in
+    "~/"*) normalize "$1/home/${2#\~/}" "$1" ;;
+    *)     ( cd "$1/home/rowt" && snap_norm "$2" "$1" ) ;;
+  esac
+}
+
+# The paths whose line in $2 (an fsstate listing) is not in $1: what the
+# command created or changed, links aside.
+fs_changed() { # $1=before listing  $2=after listing
+  LC_ALL=C awk 'NR == FNR { seen[$0] = 1; next } !($0 in seen) && $1 != "link" { sub(/^[^ ]* [^ ]*  /, ""); print }' "$1" "$2"
 }
 
 # ---------------------------------------------------------------- commands
@@ -493,6 +892,7 @@ cmd_list() {
 
 cmd_run() {
   local id args out
+  local _rs; _rs="$(char_rs)"
   if [ "${1:-}" = "--" ]; then
     shift; args="$*"; id="adhoc"
   else
@@ -516,6 +916,7 @@ cmd_run() {
 # every future read-only diff cries wolf.
 cmd_mask() {
   local work only="${1:-}"
+  local _rs; _rs="$(char_rs)"
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-mask.XXXXXX")"
   matrix_rows | while IFS=$'\t' read -r id flags args; do
     [ -n "$only" ] && [ "$id" != "$only" ] && continue
@@ -569,7 +970,7 @@ subs_of() {      # $1=function name
       ' \
     | sed -n 's/^ *\([a-z"$][a-z0-9|_${}:-]*\)) .*/\1/p' \
     | tr '|' '\n' \
-    | grep -Ev '^\*$|^\$|^"|\{|^$' | sort -u
+    | grep -Ev '^\*$|^\$|^"|\{|^$' | LC_ALL=C sort -u
 }
 
 # Coverage is two-dimensional: the command, and the subcommand that decides
@@ -652,6 +1053,7 @@ cmd_ledger() {
 # make the gate too slow to run often, and a gate you skip is not a gate.
 cmd_corpus() {
   local out corpus
+  local _rs; _rs="$(char_rs)"
   corpus="$(mktemp "${TMPDIR:-/tmp}/parity-corpus.XXXXXX")"
   python3 "$SELF/gen-corpus.py" --lists "$DIR/fixtures/config" > "$corpus"
   out="$(mktemp -d "${TMPDIR:-/tmp}/parity-corpus-run.XXXXXX")"
@@ -685,13 +1087,26 @@ cmd_classify_diff() {   # [VAR=VALUE …]
   while [ "$#" -gt 0 ]; do
     case "$1" in [A-Z_]*=*) ENVS+=("$1"); shift ;; *) break ;; esac
   done
-  local out corpus
+  local out corpus opened="" key rc=0
   out="$(mktemp -d "${TMPDIR:-/tmp}/parity-classify.XXXXXX")"
   make_sandbox "$out" "$(scenario_of ${ENVS[@]+"${ENVS[@]}"})"
   corpus="$out/corpus.tsv"
   python3 "$SELF/gen-corpus.py" --lists "$out/home/rowt" > "$corpus"
+  if [ -z "$GREC" ]; then grec_begin classify-matrix 0; opened=1; fi
+  key="$(rec_key "${ENVS[*]:-defaults}")"
 
-  # bash: one explain per destination, reusing the sandbox
+  # bash: one explain per destination, reusing the sandbox. Recorded, the
+  # verdicts come with the corpus they answered: the destinations are drawn
+  # from the lane lists, so a fixture edit changes the corpus, and the
+  # comparison then says so rather than reporting every verdict different.
+  if [ "$PARITY_REF" = recorded ]; then
+    grec_get "$key" verdicts.tsv "$out/bash.tsv" || die "no recorded verdicts for '${ENVS[*]:-defaults}' — parity record classify-matrix"
+    if ! cut -f1 "$out/bash.tsv" | diff -q - <(cut -f1 "$corpus") >/dev/null; then
+      echo "  the corpus is not the one recorded (a lane fixture or gen-corpus.py changed) — re-record: parity record classify-matrix"
+      { diff <(cut -f1 "$out/bash.tsv") <(cut -f1 "$corpus") || true; } | sed 's/^/    /' | head -10
+      rc=1
+    fi
+  else
   : > "$out/bash.tsv"
   local dest lane reason verdict
   while IFS=$'\t' read -r dest _; do
@@ -701,20 +1116,27 @@ cmd_classify_diff() {   # [VAR=VALUE …]
     reason="$(printf '%s' "$verdict" | sed -n 's/^ *matched: *//p' | head -1)"
     printf '%s\t%s\t%s\n' "$dest" "${lane:-?}" "${reason:-?}" >> "$out/bash.tsv"
   done < "$corpus"
-
-  env ${ENVS[@]+"${ENVS[@]}"} "$rust" --config-dir "$out/home/rowt" --corpus "$corpus" \
-    > "$out/rust.tsv" 2>"$out/rust.err" || { echo "  rust explain failed:"; sed 's/^/    /' "$out/rust.err"; return 1; }
-
-  if diff -u "$out/bash.tsv" "$out/rust.tsv" > "$out/diff"; then
-    echo "  $(wc -l < "$out/bash.tsv" | tr -d ' ') verdicts: identical (lane + reason)"
-    rm -rf "$out"; return 0
+  grec_put "$key" verdicts.tsv "$out/bash.tsv"
   fi
-  echo "  DIFFERS:"; sed 's/^/    /' "$out/diff" | head -30
-  echo "  artifacts: $out"; return 1
+  if [ "$rc" = 0 ]; then
+    if ! env ${ENVS[@]+"${ENVS[@]}"} "$rust" --config-dir "$out/home/rowt" --corpus "$corpus" \
+         > "$out/rust.tsv" 2>"$out/rust.err"; then
+      echo "  rust explain failed:"; sed 's/^/    /' "$out/rust.err"; rc=1
+    elif diff -u "$out/bash.tsv" "$out/rust.tsv" > "$out/diff"; then
+      echo "  $(wc -l < "$out/bash.tsv" | tr -d ' ') verdicts: identical (lane + reason)"
+    else
+      echo "  DIFFERS:"; sed 's/^/    /' "$out/diff" | head -30 || true; rc=1
+    fi
+  fi
+  # Closed after the comparison, so a record of one failing case writes nothing.
+  if [ -n "$opened" ]; then grec_end "$rc" || rc=1; fi
+  if [ "$rc" = 0 ]; then rm -rf "$out"; else echo "  artifacts: $out"; fi
+  return "$rc"
 }
 
 cmd_classify_matrix() {
   local fails=0 total=0 id rest
+  grec_begin classify-matrix 1
   while read -r id rest; do
     case "$id" in ''|'#'*) continue ;; esac
     total=$((total + 1))
@@ -722,6 +1144,7 @@ cmd_classify_matrix() {
     # shellcheck disable=SC2086
     cmd_classify_diff $rest || fails=$((fails + 1))
   done < "$DIR/classify-cases.txt"
+  grec_end "$fails" || fails=$((fails + 1))
   echo
   echo "classifier matrix: $((total - fails))/$total cases identical"
   [ "$fails" -eq 0 ]
@@ -736,16 +1159,23 @@ cmd_reconcile_diff() { # [count]
   [ -x "$rust" ] || die "no rust reconcile at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-reconcile.XXXXXX")"
-  n="$(python3 "$SELF/gen-reconcile-cases.py" "$work" "${1:-200}")"
+  py_corpus_begin reconcile-diff "${1:-}" 200
+  n="$(python3 "$SELF/gen-reconcile-cases.py" "$work" "$PY_N")"
+  py_corpus_check reconcile-diff "$work" || { grec_end 1 || true; return 1; }
   for d in "$work"/case*; do
     local a="$d/active" h="$d/handadded" b="$d/block" p="$d/private"
     # Rules 2 and 3 change the argv, so a case may carry extra flags in `opts`
     # (empty for every case written before they existed).
     local opts=""; [ -f "$d/opts" ] && opts="$(cat "$d/opts")"
+    if [ "$PARITY_REF" != recorded ]; then
     # shellcheck disable=SC2086 — the opts line is intentionally word-split
     python3 "$py" --active "$a" --handadded "$h" --block "$b" --private "$p" $opts > "$d/py.out" 2>"$d/py.err" || true
+    work_norm "$work" "$d/py.out"
+    fi
+    py_side "$d" out="$d/py.out" || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
     # shellcheck disable=SC2086
     "$rust"       --active "$a" --handadded "$h" --block "$b" --private "$p" $opts > "$d/rs.out" 2>"$d/rs.err" || true
+    work_norm "$work" "$d/rs.out"
     if ! diff -q "$d/py.out" "$d/rs.out" >/dev/null 2>&1; then
       fails=$((fails + 1))
       if [ "$fails" -le 3 ]; then
@@ -757,6 +1187,7 @@ cmd_reconcile_diff() { # [count]
       fi
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n reconcile cases: identical"
     rm -rf "$work"; return 0
@@ -774,10 +1205,17 @@ cmd_netdetect_diff() { # [count]
   [ -x "$rust" ] || die "no rust netdetect at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-netdetect.XXXXXX")"
-  n="$(python3 "$SELF/gen-scutil-cases.py" "$work" "${1:-200}")"
+  py_corpus_begin netdetect-diff "${1:-}" 200
+  n="$(python3 "$SELF/gen-scutil-cases.py" "$work" "$PY_N")"
+  py_corpus_check netdetect-diff "$work" || { grec_end 1 || true; return 1; }
   for d in "$work"/case*; do
+    if [ "$PARITY_REF" != recorded ]; then
     python3 "$py" --input "$d/scutil" > "$d/py.out" 2>"$d/py.err" || true
+    work_norm "$work" "$d/py.out"
+    fi
+    py_side "$d" out="$d/py.out" || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
     "$rust"       --input "$d/scutil" > "$d/rs.out" 2>"$d/rs.err" || true
+    work_norm "$work" "$d/rs.out"
     if ! diff -q "$d/py.out" "$d/rs.out" >/dev/null 2>&1; then
       fails=$((fails + 1))
       if [ "$fails" -le 3 ]; then
@@ -786,6 +1224,7 @@ cmd_netdetect_diff() { # [count]
       fi
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n net-detect cases: identical"
     rm -rf "$work"; return 0
@@ -828,7 +1267,29 @@ cmd_vless_diff() { # [count]
     END { if (t == 1) { n = last; sub(/:.*$/, "", n); print "<EXC:" n ">" } }
   '
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-vless.XXXXXX")"
-  n="$(python3 "$SELF/gen-link-cases.py" "$work" "${1:-400}")"
+  py_corpus_begin vless-diff "${1:-}" 400
+  # This corpus is RECORDED with its inputs, not regenerated: gen-link-cases
+  # draws its --links outbounds from vless-parse.py itself, which goes with
+  # the shell. So the cases come out of the recording, and the generator runs
+  # only when recording. A --sub case also carries the `body` its file:// URL
+  # names, and its argv names it under <WORK>, which becomes this run's work
+  # directory again here.
+  local c cw
+  if [ "$PARITY_REF" = recorded ]; then
+    n=0
+    for c in "$GREC_DIR"/case*; do
+      [ -d "$c" ] || continue
+      cw="$work/$(basename "$c")"
+      mkdir -p "$cw"
+      W="$work" perl -pe 's/<WORK>/$ENV{W}/g' "$c/argv" > "$cw/argv"
+      cp "$c/stdin" "$cw/"
+      if [ -f "$c/body" ]; then cp "$c/body" "$cw/"; fi
+      n=$((n + 1))
+    done
+    [ "$n" = "$PY_N" ] || die "vless-diff's recording holds $n cases, not the $PY_N it says — parity record vless-diff"
+  else
+    n="$(python3 "$SELF/gen-link-cases.py" "$work" "$PY_N")"
+  fi
   for d in "$work"/case*; do
     local args=() line rc
     while IFS= read -r line; do args+=("$line"); done < "$d/argv"
@@ -838,17 +1299,26 @@ cmd_vless_diff() { # [count]
     # on stdout raw, and under an ASCII locale that is a UnicodeEncodeError the
     # Rust side has no equivalent of — a gate that only passes for whoever
     # invoked it is not a gate.
+    if [ "$PARITY_REF" = recorded ]; then
+      py_side "$d" out="$d/py.out" errn="$d/py.errn" rc="$d/py.rc" \
+        || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
+    else
     rc=0
     COLUMNS=80 PYTHONUTF8=1 python3 "$py" ${args[@]+"${args[@]}"} < "$d/stdin" \
       > "$d/py.out" 2> "$d/py.err" || rc=$?
     echo "$rc" > "$d/py.rc"
+    awk "$squash" "$d/py.err" > "$d/py.errn"
+    work_norm "$work" "$d/py.out" "$d/py.errn"
+    work_mask "$work" < "$d/argv" > "$d/argv.rec"
+    py_side "$d" argv="$d/argv.rec" stdin="$d/stdin" body="$d/body" out="$d/py.out" errn="$d/py.errn" rc="$d/py.rc"
+    fi
     rc=0
     COLUMNS=80 "$rust" ${args[@]+"${args[@]}"} < "$d/stdin" \
       > "$d/rs.out" 2> "$d/rs.err" || rc=$?
     echo "$rc" > "$d/rs.rc"
-    awk "$squash" "$d/py.err" > "$d/py.errn"
     awk "$squash" "$d/rs.err" > "$d/rs.errn"
-    cmp -s "$d/py.err" "$d/py.errn" || squashed=$((squashed + 1))
+    work_norm "$work" "$d/rs.out" "$d/rs.errn"
+    if grep -qE "^<EXC:|\(<json-error>\)$" "$d/py.errn" 2>/dev/null; then squashed=$((squashed + 1)); fi
     local bad="" f
     for f in out errn rc; do
       diff -q "$d/py.$f" "$d/rs.$f" >/dev/null 2>&1 || bad="$bad $f"
@@ -866,6 +1336,7 @@ cmd_vless_diff() { # [count]
       fi
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n share-link cases: identical (stdout, stderr, status)"
     echo "  ($squashed of them had a traceback or JSONDecodeError normalized)"
@@ -892,15 +1363,26 @@ cmd_merge_diff() { # [count]
   [ -x "$rust" ] || die "no rust merger at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-merge.XXXXXX")"
-  n="$(python3 "$SELF/gen-merge-cases.py" "$work" "${1:-400}")"
+  py_corpus_begin merge-diff "${1:-}" 400
+  n="$(python3 "$SELF/gen-merge-cases.py" "$work" "$PY_N")"
+  py_corpus_check merge-diff "$work" || { grec_end 1 || true; return 1; }
   for d in "$work"/case*; do
     local args=() line rc
     while IFS= read -r line; do args+=("$line"); done < "$d/argv"
     cp -R "$d" "$d.a"; cp -R "$d" "$d.b"
+    # The Python's review file and streams. Recorded, the copy starts as the
+    # case's own input and takes the recorded files over it; an into.json the
+    # Python did not leave is removed, since its absence is compared too.
+    if [ "$PARITY_REF" = recorded ]; then
+      py_side "$d" out="$d.a/out" err="$d.a/err" rc="$d.a/rc" into.json="$d.a/into.json" \
+        || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
+    else
     rc=0
     ( cd "$d.a" && COLUMNS=80 PYTHONUTF8=1 python3 "$py" ${args[@]+"${args[@]}"} < stdin \
       > out 2> err ) || rc=$?
     echo "$rc" > "$d.a/rc"
+    py_side "$d" out="$d.a/out" err="$d.a/err" rc="$d.a/rc" into.json="$d.a/into.json"
+    fi
     rc=0
     ( cd "$d.b" && COLUMNS=80 "$rust" ${args[@]+"${args[@]}"} < stdin \
       > out 2> err ) || rc=$?
@@ -933,6 +1415,7 @@ cmd_merge_diff() { # [count]
       rm -rf "$d.a" "$d.b"
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n accumulation cases: identical (review file, stdout, stderr, status)"
     rm -rf "$work"; return 0
@@ -963,7 +1446,19 @@ cmd_foreign_diff() { # [count]
     END { if (t == 1) { n = last; sub(/:.*$/, "", n); print "<EXC:" n ">" } }
   '
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-foreign.XXXXXX")"
-  n="$(python3 "$SELF/gen-foreign-cases.py" "$work" "${1:-300}")"
+  py_corpus_begin foreign-diff "${1:-}" 300
+  n="$(python3 "$SELF/gen-foreign-cases.py" "$work" "$PY_N")"
+  py_corpus_check foreign-diff "$work" || { grec_end 1 || true; return 1; }
+  # The `real` cases run this machine's own yq, so a recording also says which
+  # yq answered it. A different one is named here rather than failed: what yq
+  # turns a profile into is the input, and it is the importer under test.
+  local yqv; yqv="$(yq --version 2>/dev/null || echo 'no yq')"
+  if [ "$PARITY_REF" = recorded ]; then
+    [ "$yqv" = "$(cat "$GREC_DIR/corpus/yq" 2>/dev/null || true)" ] \
+      || echo "  note: recorded with '$(cat "$GREC_DIR/corpus/yq" 2>/dev/null || echo '?')', this machine has '$yqv' (the yq=real cases)"
+  else
+    echo "$yqv" > "$GREC_DIR/corpus/yq"
+  fi
   for d in "$work"/case*; do
     local args=() line rc mode p
     while IFS= read -r line; do args+=("$line"); done < "$d/argv"
@@ -971,17 +1466,25 @@ cmd_foreign_diff() { # [count]
     # `real` is the machine's own PATH (and its own yq); the others are stub
     # directories carrying python3 and a yq that misbehaves in one way.
     case "$mode" in real) p="$PATH" ;; *) p="$work/bin-$mode" ;; esac
+    if [ "$PARITY_REF" = recorded ]; then
+      py_side "$d" out="$d/py.out" errn="$d/py.errn" rc="$d/py.rc" \
+        || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
+    else
     rc=0
     ( cd "$d" && export HOME="$d/home" PATH="$p" COLUMNS=80 PYTHONUTF8=1
       python3 "$py" ${args[@]+"${args[@]}"} < stdin > py.out 2> py.err ) || rc=$?
     echo "$rc" > "$d/py.rc"
+    awk "$squash" "$d/py.err" > "$d/py.errn"
+    work_norm "$work" "$d/py.out" "$d/py.errn"
+    py_side "$d" out="$d/py.out" errn="$d/py.errn" rc="$d/py.rc"
+    fi
     rc=0
     ( cd "$d" && export HOME="$d/home" PATH="$p" COLUMNS=80
       "$rust" ${args[@]+"${args[@]}"} < stdin > rs.out 2> rs.err ) || rc=$?
     echo "$rc" > "$d/rs.rc"
-    awk "$squash" "$d/py.err" > "$d/py.errn"
     awk "$squash" "$d/rs.err" > "$d/rs.errn"
-    cmp -s "$d/py.err" "$d/py.errn" || squashed=$((squashed + 1))
+    work_norm "$work" "$d/rs.out" "$d/rs.errn"
+    if grep -q "^<EXC:" "$d/py.errn" 2>/dev/null; then squashed=$((squashed + 1)); fi
     local bad="" f
     for f in out errn rc; do
       cmp -s "$d/py.$f" "$d/rs.$f" || bad="$bad $f"
@@ -997,6 +1500,7 @@ cmd_foreign_diff() { # [count]
       fi
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n client-tree cases: identical (stdout, stderr, status)"
     echo "  ($squashed of them ended in a traceback, normalized to its type)"
@@ -1025,21 +1529,31 @@ cmd_sr_diff() { # [count]
     END { if (t == 1) { n = last; sub(/:.*$/, "", n); print "<EXC:" n ">" } }
   '
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-sr.XXXXXX")"
-  n="$(python3 "$SELF/gen-sr-cases.py" "$work" "${1:-300}")"
+  py_corpus_begin sr-diff "${1:-}" 300
+  n="$(python3 "$SELF/gen-sr-cases.py" "$work" "$PY_N")"
+  py_corpus_check sr-diff "$work" || { grec_end 1 || true; return 1; }
   for d in "$work"/case*; do
     local args=() line rc
     while IFS= read -r line; do args+=("$line"); done < "$d/argv"
+    if [ "$PARITY_REF" = recorded ]; then
+      py_side "$d" out="$d/py.out" errn="$d/py.errn" rc="$d/py.rc" \
+        || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
+    else
     rc=0
     ( cd "$d" && export HOME="$d/home" COLUMNS=80 PYTHONUTF8=1
       python3 "$py" ${args[@]+"${args[@]}"} < stdin > py.out 2> py.err ) || rc=$?
     echo "$rc" > "$d/py.rc"
+    awk "$squash" "$d/py.err" > "$d/py.errn"
+    work_norm "$work" "$d/py.out" "$d/py.errn"
+    py_side "$d" out="$d/py.out" errn="$d/py.errn" rc="$d/py.rc"
+    fi
     rc=0
     ( cd "$d" && export HOME="$d/home" COLUMNS=80
       "$rust" ${args[@]+"${args[@]}"} < stdin > rs.out 2> rs.err ) || rc=$?
     echo "$rc" > "$d/rs.rc"
-    awk "$squash" "$d/py.err" > "$d/py.errn"
     awk "$squash" "$d/rs.err" > "$d/rs.errn"
-    cmp -s "$d/py.err" "$d/py.errn" || squashed=$((squashed + 1))
+    work_norm "$work" "$d/rs.out" "$d/rs.errn"
+    if grep -q "^<EXC:" "$d/py.errn" 2>/dev/null; then squashed=$((squashed + 1)); fi
     local bad="" f
     for f in out errn rc; do
       cmp -s "$d/py.$f" "$d/rs.$f" || bad="$bad $f"
@@ -1055,6 +1569,7 @@ cmd_sr_diff() { # [count]
       fi
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n Shadowrocket cases: identical (stdout, stderr, status)"
     echo "  ($squashed of them ended in a traceback, normalized to its type)"
@@ -1081,13 +1596,22 @@ cmd_geosite_diff() { # [count]
   [ -x "$rust" ] || die "no rust geosite at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-geosite.XXXXXX")"
-  n="$(python3 "$SELF/gen-geosite-cases.py" "$work" "${1:-120}")"
+  py_corpus_begin geosite-diff "${1:-}" 120
+  n="$(python3 "$SELF/gen-geosite-cases.py" "$work" "$PY_N")"
+  py_corpus_check geosite-diff "$work" || { grec_end 1 || true; return 1; }
   for d in "$work"/case*; do
     local args=() line
     while IFS= read -r line; do args+=("$line"); done < "$d/argv"
-    local side cmd base
+    local side cmd base sides="py rs"
     base="$(cat "$d/base")"
-    for side in py rs; do
+    # Recorded, the Python's streams and the cache it left come from the
+    # recording, and only rowt-rs runs.
+    if [ "$PARITY_REF" = recorded ]; then
+      py_side "$d" out="$d/py.out" err="$d/py.err" rc="$d/py.rc" tree="$d/py.tree" \
+        || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
+      sides=rs
+    fi
+    for side in $sides; do
       rm -rf "$d/$side-cache"; cp -R "$d/seed" "$d/$side-cache"
       if [ "$side" = py ]; then cmd=(python3 "$py"); else cmd=("$rust"); fi
       local rc=0
@@ -1113,6 +1637,10 @@ cmd_geosite_diff() { # [count]
       ( cd "$d/$side-cache" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do
           printf '%s %s\n' "$(wc -c < "$f" | tr -d ' ')" "$f"
         done ) > "$d/$side.tree"
+      work_norm "$work" "$d/$side.out" "$d/$side.err"
+      if [ "$side" = py ]; then
+        py_side "$d" out="$d/py.out" err="$d/py.err" rc="$d/py.rc" tree="$d/py.tree"
+      fi
     done
     local bad="" f
     for f in out err rc tree; do
@@ -1129,6 +1657,7 @@ cmd_geosite_diff() { # [count]
       fi
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n geosite-hint cases: identical (stdout, stderr, status, cache tree)"
     rm -rf "$work"; return 0
@@ -1153,12 +1682,27 @@ cmd_splitter_diff() { # [count]
   [ -x "$rs" ] || die "no rust cli at $rs — cargo build --release -p rowt-cli"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-splitter.XXXXXX")"
-  awk '/^read -r -d .. SPLITTER_PY <</{f=1;next} f&&/^PY$/{exit} f' "$ROWT" > "$work/splitter.py"
-  [ -s "$work/splitter.py" ] || die "could not extract SPLITTER_PY from $ROWT (heredoc moved?)"
-  n="$(python3 "$SELF/gen-splitter-cases.py" "$work" "${1:-120}")"
+  py_corpus_begin splitter-diff "${1:-}" 120
+  n="$(python3 "$SELF/gen-splitter-cases.py" "$work" "$PY_N")"
+  py_corpus_check splitter-diff "$work" || { grec_end 1 || true; return 1; }
+  # The Python is the shell's own heredoc, so it exists only while the shell
+  # does: recorded, its logs come from the recording. Taken out after the
+  # fingerprint, which is of the generated cases alone.
+  if [ "$PARITY_REF" != recorded ]; then
+    awk '/^read -r -d .. SPLITTER_PY <</{f=1;next} f&&/^PY$/{exit} f' "$ROWT" > "$work/splitter.py"
+    [ -s "$work/splitter.py" ] || die "could not extract SPLITTER_PY from $ROWT (heredoc moved?)"
+  fi
   for d in "$work"/case*; do
-    local side
-    for side in py rs; do
+    local side sides="py rs" f
+    if [ "$PARITY_REF" = recorded ]; then
+      mkdir -p "$d/py"
+      py_side "$d" tree="$d/py.tree" host.log="$d/py/host.log" \
+        lane-escape.log="$d/py/lane-escape.log" lane-block.log="$d/py/lane-block.log" \
+        lane-direct.log="$d/py/lane-direct.log" lane-corp.log="$d/py/lane-corp.log" \
+        || { fails=$((fails + 1)); echo "  NO RECORDING for $(basename "$d")"; continue; }
+      sides=rs
+    fi
+    for side in $sides; do
       rm -rf "$d/$side"; mkdir -p "$d/$side"
       if [ "$side" = py ]; then
         PYTHONUTF8=1 python3 "$work/splitter.py" "$d/py/host.log" "$d/py" \
@@ -1172,6 +1716,11 @@ cmd_splitter_diff() { # [count]
       ( cd "$d/$side" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do
           printf '%s %s\n' "$(wc -c < "$f" | tr -d ' ')" "$f"
         done ) > "$d/$side.tree"
+      if [ "$side" = py ]; then
+        py_side "$d" tree="$d/py.tree" host.log="$d/py/host.log" \
+          lane-escape.log="$d/py/lane-escape.log" lane-block.log="$d/py/lane-block.log" \
+          lane-direct.log="$d/py/lane-direct.log" lane-corp.log="$d/py/lane-corp.log"
+      fi
     done
     local bad=""
     cmp -s "$d/py.tree" "$d/rs.tree" || bad="tree"
@@ -1197,6 +1746,7 @@ cmd_splitter_diff() { # [count]
       fi
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   if [ "$fails" -eq 0 ]; then
     echo "  $n log-stream cases: identical (host.log and every lane log, byte for byte)"
     rm -rf "$work"; return 0
@@ -1212,19 +1762,38 @@ cmd_lanes_diff() {
   [ -x "$rust" ] || die "no rust lanes at $rust — cargo build --release -p rowt-core"
   local core='^  (added|already present|removed|not found|skipped|moved out of)|list cleared| \+= '
   local fails=0 total=0 line
+  grec_begin lanes-diff 1
   # Read the WHOLE line: the lane name is the first word of the command, not a
   # separate field. Splitting it off sent both sides `rowt add …`, which both
   # rejected identically — a false pass that looked like agreement.
   while IFS= read -r line; do
     case "$line" in ''|'#'*) continue ;; esac
     total=$((total + 1))
-    local A B
+    local A B key f
+    key="$(rec_key "$line")"
     A="$(mktemp -d "${TMPDIR:-/tmp}/parity-lanes-a.XXXXXX")"
     B="$(mktemp -d "${TMPDIR:-/tmp}/parity-lanes-b.XXXXXX")"
-    make_sandbox "$A"; make_sandbox "$B"
+    make_sandbox "$B"
+    if [ "$PARITY_REF" = recorded ]; then
+      # The shell's messages and the four lane files it left, as recorded.
+      if ! grec_get "$key" out "$A/out"; then
+        fails=$((fails + 1)); echo "[$line] NO RECORDING — parity record lanes-diff"
+        rm -rf "$A" "$B"; continue
+      fi
+      mkdir -p "$A/home/rowt"
+      for f in escape-domains.txt corp-domains.txt block-domains.txt direct-domains.txt; do
+        grec_get "$key" "$f" "$A/home/rowt/$f"
+      done
+    else
+    make_sandbox "$A"
     # shellcheck disable=SC2086 — the case line is intentionally word-split
     run_in "$A" $line > "$A/out.raw" 2>/dev/null || true
     grep -iE "$core" "$A/out.raw" > "$A/out" 2>/dev/null || : > "$A/out"
+    grec_put "$key" out "$A/out"
+    for f in escape-domains.txt corp-domains.txt block-domains.txt direct-domains.txt; do
+      grec_put "$key" "$f" "$A/home/rowt/$f"
+    done
+    fi
     # shellcheck disable=SC2086
     "$rust" --config-dir "$B/home/rowt" $line > "$B/out.raw" 2>/dev/null || true
     grep -iE "$core" "$B/out.raw" > "$B/out" 2>/dev/null || : > "$B/out"
@@ -1248,6 +1817,7 @@ cmd_lanes_diff() {
       rm -rf "$A" "$B"
     fi
   done < "$DIR/lanes-cases.txt"
+  grec_end "$fails" || fails=$((fails + 1))
   echo
   echo "lane edits: $((total - fails))/$total cases identical"
   [ "$fails" -eq 0 ]
@@ -1265,11 +1835,19 @@ cmd_watch_diff() {
   local rust="${PARITY_RUST_WATCH:-$ROOT/target/release/rowt-watch-tick}"
   [ -x "$rust" ] || die "no rust planner at $rust — cargo build --release -p rowt-core"
   local fails=0 total=0 case _stall=1
+  grec_begin watch-diff 1
   for case in "$DIR"/watch-cases/*.json; do
     total=$((total + 1))
     local name; name="$(basename "$case" .json)"
     local run; run="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["_run"])' "$case")"
     local out; out="$(mktemp -d "${TMPDIR:-/tmp}/parity-watch.XXXXXX")"
+    # The shell's decisions for this case, as recorded.
+    if [ "$PARITY_REF" = recorded ]; then
+      if ! grec_get "$name" actions "$out/bash.acts"; then
+        fails=$((fails + 1)); echo "[$name] NO RECORDING — parity record watch-diff"
+        rm -rf "$out"; continue
+      fi
+    else
     # shellcheck disable=SC2086 — the recorded invocation is intentionally split
     run_one "$out" $run
     # A tick the harness killed decided nothing anyone can compare; read as
@@ -1288,6 +1866,8 @@ cmd_watch_diff() {
       && echo "captive-proxy-off $(awk '/setsocksfirewallproxystate/{print $(NF-1)}' "$out/trace" | head -1)" >> "$out/bash.acts"
     grep -qE 'setsocksfirewallproxystate .* on' "$out/trace" 2>/dev/null \
       && echo "captive-proxy-on $(awk '/setsocksfirewallproxystate/{print $(NF-1)}' "$out/trace" | head -1)" >> "$out/bash.acts"
+    grec_put "$name" actions "$out/bash.acts"
+    fi
 
     # rust's decisions, as a plan — same vocabulary, minus what the shell does
     # not record (journal/audit go to other files, next is internal)
@@ -1302,6 +1882,7 @@ cmd_watch_diff() {
       echo "    artifacts: $out"
     fi
   done
+  grec_end "$fails" || fails=$((fails + 1))
   echo
   echo "watchdog tick: $((total - fails))/$total cases identical"
   [ "$fails" -eq 0 ]
@@ -1320,6 +1901,72 @@ cmd_watch_diff() {
 #
 # So this runs the REAL tick with the REAL shadow armed and asserts its verdict.
 # No projection, no second implementation of the comparison.
+# What a tick logged, without the clock it logged it by.
+# rowt-rs's tick is compared with the shell's across two runs, seconds apart
+# live and weeks apart from a recording, so what the clock writes is masked:
+# the spin heal's evidence file is named by the wall clock, and an age taken
+# from a stamp a scenario seeded in the future (a 2100 latch, so a hold lands
+# on its line) is a huge negative that moves with now. Its sign and unit stay;
+# an ordinary age, from a stamp in the past, is compared as it is. The spin
+# heal's span ("0% cpu with 0 B/s over 604s") runs from a sample the scenario
+# seeded @NOW-600@, so it also counts the seconds between building the sandbox
+# and the tick, which a loaded box stretches: it is compared to the minute.
+watch_log_n() { # $1=outdir
+  sed -e 's/^[0-9-]* [0-9:]*  //' \
+      -e 's/spin-[0-9]\{8\}-[0-9]\{6\}\.txt/spin-<STAMP>.txt/g' \
+      -e 's/ -[0-9][0-9]*\([ms]\) ago/ -<N>\1 ago/g' \
+      "$1/home/rowt/log/watch.log" 2>/dev/null > "$1/watch.log.raw" || : > "$1/watch.log.raw"
+  perl -pi -e 's{ B/s over (\d+)s }{" B/s over <" . 10 * int($1 / 600) . "min+> "}ge' "$1/watch.log.raw"
+  normalize "$1/watch.log.raw" "$1"
+}
+
+# What a tick DID, out of its argv trace: the commands that change the
+# machine, in order. The reads are left out because the two implementations
+# make them at different moments by design (see PARITY_NOTRACE in cli-diff),
+# and the captive probes are counted by `probes=` instead. A `sudo` is an
+# effect unless it only asks whether sudo would work.
+WATCH_EFFECTS='^(sudo( -n)? )?(/usr/sbin/)?networksetup -(set|add|remove|create|delete|order|switch)'
+WATCH_EFFECTS="$WATCH_EFFECTS"'|^(sudo( -n)? )?(pkill|killall|kill) |^launchctl (bootstrap|bootout|kickstart|load|unload|enable|disable|kill|start|stop|remove|submit) '
+WATCH_EFFECTS="$WATCH_EFFECTS"'|^(open|osascript) |^dscacheutil -flushcache|^(sudo( -n)? )?(/sbin/)?route (add|delete|change|flush)'
+WATCH_EFFECTS="$WATCH_EFFECTS"'|^defaults (write|delete) |^sing-box run|^tailscale (up|down|set|serve|funnel)|^sudo '
+watch_effects() { # $1=outdir
+  normalize "$1/trace" "$1" | LC_ALL=C grep -E "$WATCH_EFFECTS" | LC_ALL=C grep -vE '^sudo -n (true|-l|-v)( |$)' || true
+}
+
+# Everything one tick is compared on, written beside its run: the log, the
+# effects, and the config tree it left (content and mode, as cli-diff reads it).
+# The shell's armed shadow keeps its own record in state (watch_shadow_sig,
+# so it reports a divergence once); that is the comparator's, not the tick's,
+# and goes before the tree is listed again.
+watch_sides() { # $1=outdir  $2=prefix for the three files  [$3=shadow]
+  if [ "${3:-}" = shadow ] && [ -f "$1/home/rowt/state" ]; then
+    perl -ni -e 'print unless /^watch_shadow_sig=/' "$1/home/rowt/state"
+    snapshot_fs "$1"
+  fi
+  watch_log_n "$1" > "$1/$2log"
+  watch_effects "$1" > "$1/$2effects"
+  normalize "$1/fsstate" "$1" > "$1/$2fsstate.n"
+}
+# Which of the three differ between two ticks, and how, indented.
+watch_cmp() { # $1=dir and prefix of one side  $2=of the other  ->  sets WATCH_BAD
+  local a="$1" b="$2" f
+  WATCH_BAD=""
+  for f in log effects fsstate.n; do
+    diff -q "${a}$f" "${b}$f" >/dev/null 2>&1 || WATCH_BAD="$WATCH_BAD $f"
+  done
+}
+watch_show() { # $1, $2 as watch_cmp
+  local f
+  for f in $WATCH_BAD; do
+    echo "    $f:"; { diff "${1}$f" "${2}$f" 2>/dev/null || true; } | sed 's/^/      /' | head -12 || true
+  done
+}
+
+# The watchdog's tick, end to end, on the machine states watch-shadow-cases.txt
+# lists. Live, the shell's tick runs with its shadow armed, and the shadow's own
+# verdict must be `identical`; that half goes with the shell. In every mode
+# rowt-rs's tick runs on the same state, must log what the shell's tick logged
+# (recorded, or just run), and must meet the case's expectation itself.
 cmd_watch_shadow() {
   local rust="${PARITY_RUST_WATCH:-$ROOT/target/release/rowt-watch-tick}"
   [ -x "$rust" ] || die "no rust planner at $rust — cargo build --release -p rowt-core"
@@ -1336,6 +1983,9 @@ cmd_watch_shadow() {
   # time and has no reason to pay for the whole list per mutation.
   local only="${1:-}"
   local fails=0 total=0 line _stall=1
+  local rs_cli="${PARITY_RUST_CLI:-$ROOT/target/release/rowt-rs}"
+  [ -x "$rs_cli" ] || die "no rust cli at $rs_cli — cargo build --release -p rowt-cli"
+  if [ -n "$only" ]; then grec_begin watch-shadow 0; else grec_begin watch-shadow 1; fi
   while IFS= read -r line; do
     case "$line" in ''|'#'*) continue ;; esac
     [ -n "$only" ] && case "$line" in *"$only"*) ;; *) continue ;; esac
@@ -1366,10 +2016,58 @@ cmd_watch_shadow() {
     local purl="http://captive.apple.com/hotspot-detect.html"
     case "$line" in *ROWT_CAPTIVE_URL=*) purl="${line##*ROWT_CAPTIVE_URL=}"; purl="${purl%% *}" ;; esac
     local out; out="$(mktemp -d "${TMPDIR:-/tmp}/parity-shadow.XXXXXX")"
-    # shellcheck disable=SC2086 — the case line is intentionally word-split
-    run_one "$out" ROWT_WATCH_SHADOW=1 $line
     local log="$out/home/rowt/log/parity.log"
     local id; id="$(printf '%s' "$line" | sed -e 's/ *watch tick$//' -e 's/[A-Z_]*=//g' -e 's|http://127.0.0.1:8099/||' -e 's|http://127.0.0.1:9/x|unreachable|' -e 's/  */-/g')"
+    local key; key="$(rec_key "$line")"
+    # rowt-rs's own tick, on the same machine state: what it logged must be
+    # what the shell's tick logged (recorded, or run below), and it must meet
+    # the case's own expectation, the same as the shell's had to.
+    local rsout; rsout="$(mktemp -d "${TMPDIR:-/tmp}/parity-shadow-rs.XXXXXX")"
+    # shellcheck disable=SC2086 — the case line is intentionally word-split
+    _rs="$rs_cli" run_one "$rsout" $line
+    watch_sides "$rsout" rs.
+    local rs_bad=""
+    if [ "$(cat "$rsout/rc" 2>/dev/null)" = 142 ]; then
+      rs_bad="rowt-rs's tick DID NOT FINISH"
+    elif [ -n "$probes" ] && [ "$(grep -c "^curl .* $purl\$" "$rsout/trace" 2>/dev/null || true)" != "$probes" ]; then
+      rs_bad="rowt-rs's tick probed $purl $(grep -c "^curl .* $purl\$" "$rsout/trace" 2>/dev/null || true) time(s), not $probes"
+    elif [ -n "$last" ] && ! grep -qx "result=$last" "$rsout/home/rowt/watch.last" 2>/dev/null; then
+      rs_bad="rowt-rs's watch.last does not record result=$last"
+    elif [ -n "$expect" ] && ! grep -qF "$expect" "$rsout/home/rowt/log/watch.log" 2>/dev/null; then
+      rs_bad="rowt-rs's tick never logged: $expect"
+    fi
+    if [ "$PARITY_REF" = recorded ]; then
+      if ! grec_get "$key" watch.log "$out/shell.log"; then
+        fails=$((fails + 1)); echo "[$id] NO RECORDING — parity record watch-shadow"
+        rm -rf "$out" "$rsout"; continue
+      fi
+      grec_get "$key" effects "$out/shell.effects"
+      grec_get "$key" fsstate.n "$out/shell.fsstate.n"
+      if [ ! -f "$out/shell.effects" ] || [ ! -f "$out/shell.fsstate.n" ]; then
+        fails=$((fails + 1)); echo "[$id] the recording holds the log but not the effects or config tree — parity record watch-shadow"
+        rm -rf "$out" "$rsout"; continue
+      fi
+      watch_cmp "$out/shell." "$rsout/rs."
+      if [ -n "$rs_bad" ]; then
+        fails=$((fails + 1)); echo "[$id] $rs_bad"
+        echo "    artifacts: $rsout"; rm -rf "$out"
+      elif [ -n "$WATCH_BAD" ]; then
+        fails=$((fails + 1)); echo "[$id] DIFFERS from the shell's recorded tick:$WATCH_BAD"
+        watch_show "$out/shell." "$rsout/rs."
+        echo "    artifacts: $rsout"; rm -rf "$out"
+      else
+        echo "[$id] identical"
+        rm -rf "$out" "$rsout"
+      fi
+      continue
+    fi
+    # shellcheck disable=SC2086 — the case line is intentionally word-split
+    run_one "$out" ROWT_WATCH_SHADOW=1 $line
+    watch_sides "$out" shell. shadow
+    grec_put "$key" watch.log "$out/shell.log"
+    grec_put "$key" effects "$out/shell.effects"
+    grec_put "$key" fsstate.n "$out/shell.fsstate.n"
+    watch_cmp "$out/shell." "$rsout/rs."
     if [ "$(cat "$out/rc" 2>/dev/null)" = 142 ]; then
       # Killed by the harness, not stopped by the shell: see watch-diff.
       fails=$((fails + 1)); echo "[$id] DID NOT FINISH — no progress for ${TIMEOUT}s, or past ${STALL_CAP}s in all"
@@ -1395,11 +2093,19 @@ cmd_watch_shadow() {
       echo "    expected the shell to log: $expect"
       echo "    it logged:"; sed 's/^/      /' "$out/home/rowt/log/watch.log" 2>/dev/null || echo "      (nothing)"
       echo "    artifacts: $out"
+    elif [ -n "$rs_bad" ]; then
+      fails=$((fails + 1)); echo "[$id] $rs_bad"
+      echo "    artifacts: $out $rsout"
+    elif [ -n "$WATCH_BAD" ]; then
+      fails=$((fails + 1)); echo "[$id] the shell's shadow agrees, but rowt-rs's own tick differs:$WATCH_BAD"
+      watch_show "$out/shell." "$rsout/rs."
+      echo "    artifacts: $out $rsout"
     else
       echo "[$id] identical"
-      rm -rf "$out"
+      rm -rf "$out" "$rsout"
     fi
   done < "$DIR/watch-shadow-cases.txt"
+  grec_end "$fails" || fails=$((fails + 1))
   [ -n "$linked" ] && rm -f "$linked"
   echo
   # A filter that matched nothing looks exactly like a gate that passed.
@@ -1415,6 +2121,7 @@ cmd_platform_diff() {
   local probe="${PARITY_RUST_PROBE:-$ROOT/target/release/rowt-probe}"
   [ -x "$probe" ] || die "no rust probe at $probe — cargo build --release -p rowt-platform"
   local fails=0 total=0 line
+  grec_begin platform-diff 1
   while IFS= read -r line; do
     case "$line" in ''|'#'*) continue ;; esac
     local id rest shell_expr probe_args
@@ -1426,7 +2133,15 @@ cmd_platform_diff() {
     local A B
     A="$(mktemp -d "${TMPDIR:-/tmp}/parity-plat-a.XXXXXX")"
     B="$(mktemp -d "${TMPDIR:-/tmp}/parity-plat-b.XXXXXX")"
-    make_sandbox "$A"; make_sandbox "$B"
+    make_sandbox "$B"
+    # The shell helper's argv, normalized, as recorded.
+    if [ "$PARITY_REF" = recorded ]; then
+      if ! grec_get "$id" trace "$A/trace.n"; then
+        fails=$((fails + 1)); echo "[$id] NO RECORDING — parity record platform-diff"
+        rm -rf "$A" "$B"; continue
+      fi
+    else
+    make_sandbox "$A"
     # Source rowt with `version` so main() is a cheap no-op, truncate the trace,
     # then call the helper itself. Running it through `rowt run` would exec a NEW
     # shell where rowt's functions do not exist — which silently compared two
@@ -1438,14 +2153,19 @@ cmd_platform_diff() {
         PARITY_TRACE="$A/trace" PARITY_ENV="$A/env" ROWT_IMPL=bash \
         bash -c 'source "$0" version >/dev/null 2>&1; : > "$PARITY_TRACE"; '"$shell_expr"' >/dev/null 2>&1 || true' \
         "$ROWT" || true
+    [ -f "$A/trace" ] || : > "$A/trace"
+    normalize "$A/trace" "$A" > "$A/trace.n"
+    grec_put "$id" trace "$A/trace.n"
+    fi
     # shellcheck disable=SC2086
     env -i HOME="$B/home" XDG_CONFIG_HOME="$B/home" \
         PATH="$B/shims:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb LC_ALL=C TZ=UTC \
         PARITY_TRACE="$B/trace" PARITY_ENV="$B/env" \
         "$probe" $probe_args >/dev/null 2>&1 || true
-    [ -f "$A/trace" ] || : > "$A/trace"; [ -f "$B/trace" ] || : > "$B/trace"
-    if diff -u "$A/trace" "$B/trace" > "$A/diff" 2>&1; then
-      echo "[$id] identical ($(grep -c . "$A/trace" | tr -d ' ') calls)"
+    [ -f "$B/trace" ] || : > "$B/trace"
+    normalize "$B/trace" "$B" > "$B/trace.n"
+    if diff -u "$A/trace.n" "$B/trace.n" > "$A/diff" 2>&1; then
+      echo "[$id] identical ($(grep -c . "$A/trace.n" | tr -d ' ') calls)"
       rm -rf "$A" "$B"
     else
       fails=$((fails + 1))
@@ -1453,9 +2173,90 @@ cmd_platform_diff() {
       echo "    artifacts: $A $B"
     fi
   done < "$DIR/platform-cases.txt"
+  grec_end "$fails" || fails=$((fails + 1))
   echo
   echo "platform argv: $((total - fails))/$total cases identical"
   [ "$fails" -eq 0 ]
+}
+
+# cli-diff's reading of one side once its command has run: each of the five
+# things it compares, normalized the way the comparison reads them.
+cli_norm() { # $1=outdir  $2=1 when the case's trace compares as a set
+  local d="$1"
+  # Normalised per side, like every other gate: each sandbox has its own
+  # mktemp path, and a command that prints where it looked (audit, config)
+  # would otherwise "differ" on nothing but that.
+  normalize "$d/out" "$d" > "$d/out.n"
+  # …and everything the command left on disk, content AND mode. This covers
+  # servers.json, manual.json, subs.txt, state, import-review.json. Without
+  # it, a pool command that prints the right summary and writes nothing
+  # passes: what `server add` and `sub rm` DO is write files, and their stdout
+  # is a courtesy. Normalized like every other stream, because the file NAMES
+  # are content here too: `report` writes diag-<date>-<time>.txt, and two runs
+  # seconds apart would otherwise "differ" on the clock.
+  snapshot_fs "$d"
+  normalize "$d/fsstate" "$d" > "$d/fsstate.n"
+  # The argv trace, which stdout cannot see. Half the remaining surface —
+  # fetch, ping, use, server, sub, watch — is a thin wrapper over something
+  # external: what it PRINTS is nearly nothing, what it RUNS is the whole
+  # behavior. Without this, "identical stdout" would certify an empty stub.
+  [ -f "$d/trace" ] || : > "$d/trace"
+  # The geosite HINT's rule-set fetches come out of the trace, and only those.
+  #
+  # They cannot be compared here, in either direction: the hint reaches the
+  # network through curl in Rust and through urllib in the Python, curl is
+  # shimmed and urllib is not, and cli-diff's default mode deliberately runs
+  # the Python on the bash side. So these lines record WHICH HTTP CLIENT ran
+  # rather than whether rowt tried to fetch — the same thing pool.rs says
+  # about subscriptions. What the fetch actually DID is compared by
+  # `geosite-diff`, which diffs the cache directory afterwards.
+  #
+  # Matched on the hint's exact argv shape. `fetch_geosite` — the explicit
+  # `<lane> add geosite:<name>` download — spells it
+  # `curl -fL -# --connect-timeout 12 …`, so it does not match this and stays
+  # fully compared.
+  local geo_fetch='/^curl -fsSL -o .*geosite-.*\.srs -- .*geosite-.*\.srs$/d'
+  normalize "$d/trace" "$d" | sed "$geo_fetch" > "$d/trace.n"
+  # A command that fans out (ping, probe) writes its trace from concurrent
+  # processes, so the ORDER is whatever the scheduler chose — on both sides.
+  # Marked cases compare the trace as a SET. Not the default: for the proxy
+  # plane the sequence IS the behavior, and sorting everything would retire a
+  # gate that has already caught a reordered protocol list.
+  if [ "$2" = 1 ]; then LC_ALL=C sort -o "$d/trace.n" "$d/trace.n"; fi
+  # And the audit log, so the BEGIN/END bracketing around mutating commands is
+  # proven rather than asserted. Volatile by construction: the clock, the two
+  # pids, and the elapsed seconds. The `by=` context field is NOT normalized
+  # away — it is the field the audit log exists for (hands-on vs watchdog), so
+  # it has to match.
+  sed -e 's/^[0-9-]* [0-9:]* [+-][0-9]*  //' -e 's/^pid=[0-9]* ppid=[0-9]* //' \
+      -e 's/ ([0-9]*s)$//' \
+      "$d/home/rowt/log/audit.log" 2>/dev/null > "$d/audit.raw" || : > "$d/audit.raw"
+  # …and then through `normalize`, like every other stream. An ABORT line
+  # quotes the message that caused it, and those name files — "no review file
+  # at <config>/import-review.json" is the same failure on both sides and two
+  # different strings without this.
+  normalize "$d/audit.raw" "$d" > "$d/audit.n"
+}
+
+# Write one case's recording from the reference side, once cli_norm has read
+# it: the five streams, plus the normalized content of each file the command
+# created or changed, found by listing a fresh sandbox of the same scenario.
+cli_record() { # $1=outdir  $2=scenario  $3=case line  $4=recording
+  local d="$1" seed="$1.seed" p
+  local -a parts=()
+  make_sandbox "$seed" "$2"
+  snapshot_fs "$seed"
+  normalize "$seed/fsstate" "$seed" > "$seed/fsstate.n"
+  printf '%s\n' "$3" > "$d/case"
+  parts=(case "$d/case" rc "$d/rc" out.n "$d/out.n" trace.n "$d/trace.n" audit.n "$d/audit.n" fsstate.n "$d/fsstate.n")
+  mkdir -p "$d/files"
+  while IFS= read -r p; do
+    mkdir -p "$(dirname "$d/files/${p#./}")"
+    fs_content "$d" "$p" > "$d/files/${p#./}"
+    parts+=("files/${p#./}" "$d/files/${p#./}")
+  done < <(fs_changed "$seed/fsstate.n" "$d/fsstate.n")
+  rec_pack "$4" "${parts[@]}"
+  rm -rf "${seed:?}"
 }
 
 # The CLI surface, command for command. rowt-rs is built alongside the shell,
@@ -1484,10 +2285,11 @@ cmd_cli_diff() {
   # sides now fail fast and identically.
   local DEAD_URL="http://127.0.0.1:1"
   local fails=0 total=0 line
+  local -a seen_recs=()
   while IFS= read -r line; do
     case "$line" in ''|'#'*) continue ;; esac
     total=$((total + 1))
-    local A B scen="" tmo="$TIMEOUT" unordered=0 notrace=0 cmdline="$line"
+    local A B scen="" tmo="$TIMEOUT" timed=0 unordered=0 notrace=0 cmdline="$line"
     local -a cenv=()
     # Leading KEY=VALUE tokens select the machine state (PARITY_SCENARIO) or the
     # alarm (PARITY_TIMEOUT). The second exists for the streaming commands:
@@ -1496,7 +2298,7 @@ cmd_cli_diff() {
     while :; do
       case "$cmdline" in
         PARITY_SCENARIO=*) scen="${cmdline%% *}"; scen="${scen#PARITY_SCENARIO=}"; cmdline="${cmdline#* }" ;;
-        PARITY_TIMEOUT=*)  tmo="${cmdline%% *}";  tmo="${tmo#PARITY_TIMEOUT=}";    cmdline="${cmdline#* }" ;;
+        PARITY_TIMEOUT=*)  tmo="${cmdline%% *}";  tmo="${tmo#PARITY_TIMEOUT=}";    cmdline="${cmdline#* }"; timed=1 ;;
         # The `=1` markers must match with a command AFTER them, which is how
         # every case is written. `PARITY_UNORDERED=1)` alone does not: a case
         # pattern without a wildcard matches the whole line, so for six cases
@@ -1534,8 +2336,28 @@ cmd_cli_diff() {
         *) break ;;
       esac
     done
+    local rec; rec="$REC_DIR/cli/$(rec_key "$line").rec"
+    seen_recs+=("$rec")
     A="$(mktemp -d "${TMPDIR:-/tmp}/parity-cli-a.XXXXXX")"
     B="$(mktemp -d "${TMPDIR:-/tmp}/parity-cli-b.XXXXXX")"
+    local arc=0 brc=0
+    if [ "$PARITY_REF" = recorded ]; then
+      # The reference side is the recording: what the shell printed, exited
+      # with, ran and left on disk, already normalized. Nothing runs here.
+      if ! rec_unpack "$rec" "$A"; then
+        fails=$((fails + 1))
+        echo "[$line] NO RECORDING — record it: PARITY_CASES=<a file holding this line> parity record cli-diff"
+        rm -rf "$A" "$B"; continue
+      fi
+      arc="$(cat "$A/rc" 2>/dev/null || true)"
+      case "$arc" in
+        ''|*[!0-9]*)
+          fails=$((fails + 1))
+          echo "[$line] the recording holds no exit status — re-record it: PARITY_CASES=<a file holding this line> parity record cli-diff"
+          rm -rf "$A" "$B"; continue ;;
+      esac
+      make_sandbox "$B" "$scen"
+    else
     make_sandbox "$A" "$scen"; make_sandbox "$B" "$scen"
     # Invoked directly rather than through run_in, which ends in `|| true` and so
     # reports success for everything — an exit status that is always 0 is not an
@@ -1549,7 +2371,6 @@ cmd_cli_diff() {
     # simply never reported — and it cost 26 of them before it was noticed. It
     # also makes the sandbox honest: a command that would prompt gets EOF here
     # rather than a mouthful of the test suite.
-    local arc=0 brc=0
     # `$TMO` for the same reason run_in has it: a case like `<lane> log` ends in
     # `tail -f`, and a gate that can wedge forever is a gate nobody runs. It
     # also puts the case in its own session, which is what makes a command that
@@ -1596,6 +2417,9 @@ cmd_cli_diff() {
         "${shell_side[@]}" \
         perl -e "$TMO" "$tmo" \
         bash "$ROWT" $cmdline > "$A/out" 2>/dev/null < /dev/null ) 2>/dev/null || arc=$?
+    echo "$arc" > "$A/rc"
+    cli_norm "$A" "$unordered"
+    fi
     # shellcheck disable=SC2086
     # Both sides stay wrapped in a subshell whose stderr is discarded. The
     # wrapper no longer dies of a signal, so the "Alarm clock" notice this was
@@ -1610,14 +2434,16 @@ cmd_cli_diff() {
         ${cenv[@]+"${cenv[@]}"} \
         perl -e "$TMO" "$tmo" \
         "$rs" $cmdline > "$B/out" 2>/dev/null < /dev/null ) 2>/dev/null || brc=$?
-    echo "$arc" > "$A/rc"; echo "$brc" > "$B/rc"
+    echo "$brc" > "$B/rc"
+    cli_norm "$B" "$unordered"
     local bad="" f
-    # Normalised per side, like every other gate: each sandbox has its own
-    # mktemp path, and a command that prints where it looked (audit, config)
-    # would otherwise "differ" on nothing but that.
-    normalize "$A/out" "$A" > "$A/out.n"; normalize "$B/out" "$B" > "$B/out.n"
     diff -q "$A/out.n" "$B/out.n" >/dev/null 2>&1 || bad="$bad stdout"
     [ "$arc" = "$brc" ] || bad="$bad rc($arc/$brc)"
+    # The lane files, raw, while the shell still runs live. A recording holds
+    # them in the config tree's listing below (and their content when the
+    # command changed them), so the recorded comparison loses nothing but the
+    # nicer name in the report.
+    if [ "$PARITY_REF" != recorded ]; then
     for f in escape-domains.txt corp-domains.txt block-domains.txt direct-domains.txt; do
       # `diff -q` on two ABSENT files exits 2, which reads here as "differs" —
       # and after `uninstall --purge` both sides are absent, which is agreement.
@@ -1626,48 +2452,8 @@ cmd_cli_diff() {
       [ -e "$A/home/rowt/$f" ] || [ -e "$B/home/rowt/$f" ] || continue
       diff -q "$A/home/rowt/$f" "$B/home/rowt/$f" >/dev/null 2>&1 || bad="$bad $f"
     done
-    # …and everything ELSE the command left on disk, content AND mode. The three
-    # lane files keep their own check because "escape-domains.txt differs" reads
-    # better than "fsstate differs"; this covers the rest — servers.json,
-    # manual.json, subs.txt, state, import-review.json. Without it, a pool
-    # command that prints the right summary and writes nothing passes: what
-    # `server add` and `sub rm` DO is write files, and their stdout is a
-    # courtesy. Normalized like every other stream, because the file NAMES are
-    # content here too: `report` writes diag-<date>-<time>.txt, and two runs
-    # seconds apart would otherwise "differ" on the clock.
-    snapshot_fs "$A"; snapshot_fs "$B"
-    normalize "$A/fsstate" "$A" > "$A/fsstate.n"; normalize "$B/fsstate" "$B" > "$B/fsstate.n"
-    diff -q "$A/fsstate.n" "$B/fsstate.n" >/dev/null 2>&1 || bad="$bad fsstate"
-    # The argv trace, which stdout cannot see. Half the remaining surface —
-    # fetch, ping, use, server, sub, watch — is a thin wrapper over something
-    # external: what it PRINTS is nearly nothing, what it RUNS is the whole
-    # behavior. Without this, "identical stdout" would certify an empty stub.
-    [ -f "$A/trace" ] || : > "$A/trace"; [ -f "$B/trace" ] || : > "$B/trace"
-    # The geosite HINT's rule-set fetches come out of the trace, and only those.
-    #
-    # They cannot be compared here, in either direction: the hint reaches the
-    # network through curl in Rust and through urllib in the Python, curl is
-    # shimmed and urllib is not, and cli-diff's default mode deliberately runs
-    # the Python on the bash side. So these lines record WHICH HTTP CLIENT ran
-    # rather than whether rowt tried to fetch — the same thing pool.rs says
-    # about subscriptions. What the fetch actually DID is compared by
-    # `geosite-diff`, which diffs the cache directory afterwards.
-    #
-    # Matched on the hint's exact argv shape. `fetch_geosite` — the explicit
-    # `<lane> add geosite:<name>` download — spells it
-    # `curl -fL -# --connect-timeout 12 …`, so it does not match this and stays
-    # fully compared.
-    _geo_fetch='/^curl -fsSL -o .*geosite-.*\.srs -- .*geosite-.*\.srs$/d'
-    normalize "$A/trace" "$A" | sed "$_geo_fetch" > "$A/trace.n"
-    normalize "$B/trace" "$B" | sed "$_geo_fetch" > "$B/trace.n"
-    # A command that fans out (ping, probe) writes its trace from concurrent
-    # processes, so the ORDER is whatever the scheduler chose — on both sides.
-    # Marked cases compare the trace as a SET. Not the default: for the proxy
-    # plane the sequence IS the behavior, and sorting everything would retire a
-    # gate that has already caught a reordered protocol list.
-    if [ "$unordered" = 1 ]; then
-      sort -o "$A/trace.n" "$A/trace.n"; sort -o "$B/trace.n" "$B/trace.n"
     fi
+    diff -q "$A/fsstate.n" "$B/fsstate.n" >/dev/null 2>&1 || bad="$bad fsstate"
     # A blanket exemption would rot into "make it green"; it is allowed for the
     # one command whose argv divergence is a recorded design decision, and the
     # harness refuses it anywhere else rather than trusting a convention.
@@ -1679,21 +2465,6 @@ cmd_cli_diff() {
     else
       diff -q "$A/trace.n" "$B/trace.n" >/dev/null 2>&1 || bad="$bad trace"
     fi
-    # And the audit log, so the BEGIN/END bracketing around mutating commands is
-    # proven rather than asserted. The elapsed seconds are wall clock, so they go.
-    # Volatile by construction: the clock, the two pids, and the elapsed seconds.
-    # The `by=` context field is NOT normalized away — it is the field the audit
-    # log exists for (hands-on vs watchdog), so it has to match.
-    for f in "$A" "$B"; do
-      sed -e 's/^[0-9-]* [0-9:]* [+-][0-9]*  //' -e 's/^pid=[0-9]* ppid=[0-9]* //' \
-          -e 's/ ([0-9]*s)$//' \
-          "$f/home/rowt/log/audit.log" 2>/dev/null > "$f/audit.raw" || : > "$f/audit.raw"
-      # …and then through `normalize`, like every other stream. An ABORT line
-      # quotes the message that caused it, and those name files — "no review
-      # file at <config>/import-review.json" is the same failure on both sides
-      # and two different strings without this.
-      normalize "$f/audit.raw" "$f" > "$f/audit.n"
-    done
     diff -q "$A/audit.n" "$B/audit.n" >/dev/null 2>&1 || bad="$bad audit"
     if [ -n "$bad" ]; then
       fails=$((fails + 1))
@@ -1708,19 +2479,43 @@ cmd_cli_diff() {
       # diverged and nothing about how, and the file is usually small JSON.
       case "$bad" in *fsstate*)
         { diff "$A/fsstate.n" "$B/fsstate.n" 2>/dev/null || true; } | sed 's/^/    F /' | head -8 || true
-        { diff "$A/fsstate" "$B/fsstate" 2>/dev/null || true; } \
-          | sed -n 's/^[<>] *[0-9]* *[0-9?]*  //p' | sort -u \
+        # The reference's side of each named file: live, the file itself; from
+        # a recording, the content recorded when the command changed it, or
+        # else the scenario's own seed (built here, only now it is needed).
+        if [ "$PARITY_REF" = recorded ]; then make_sandbox "$A/seed" "$scen"; fi
+        { diff "$A/fsstate.n" "$B/fsstate.n" 2>/dev/null || true; } \
+          | sed -n 's/^[<>] [^ ]* [0-9?]*  //p' | LC_ALL=C sort -u \
           | while IFS= read -r f; do
               # `~/.zshrc` names a file in $HOME, everything else one in the
               # config tree — the two roots snapshot_fs walks.
-              case "$f" in "~/"*) f="../${f#\~/}" ;; esac
-              { diff <(normalize "$A/home/rowt/$f" "$A") <(normalize "$B/home/rowt/$f" "$B") 2>/dev/null || true; } \
+              if [ "$PARITY_REF" != recorded ]; then
+                fs_content "$A" "$f" > "$A/left" 2>/dev/null || true
+              elif [ -f "$A/files/${f#./}" ]; then
+                cp "$A/files/${f#./}" "$A/left"
+              else
+                fs_content "$A/seed" "$f" > "$A/left" 2>/dev/null || true
+              fi
+              { diff "$A/left" <(fs_content "$B" "$f" 2>/dev/null) 2>/dev/null || true; } \
                 | sed "s#^#    F $f: #" | head -8 || true
             done ;;
       esac
       case "$bad" in *audit*)  { diff "$A/audit.n" "$B/audit.n" 2>/dev/null || true; } | sed 's/^/    A /' | head -6 || true ;; esac
+      if [ "$PARITY_REF" = record ]; then echo "    not recorded: the recording keeps what it held"; fi
+      echo "    artifacts: $A $B"
+    elif [ "$arc" = 142 ] && [ "$timed" = 0 ]; then
+      # Both sides cut off by the alarm agree on the alarm and nothing else:
+      # on a loaded box that is two hung commands, and recorded it would hold
+      # every later run to a hang. Only a case that asks for the alarm
+      # (PARITY_TIMEOUT, the streaming commands) may end on it.
+      fails=$((fails + 1))
+      echo "[$line] DID NOT FINISH on either side: the alarm (${tmo}s) cut both short, so nothing was compared"
+      if [ "$PARITY_REF" = record ]; then echo "    not recorded: the recording keeps what it held"; fi
       echo "    artifacts: $A $B"
     else
+      # Recorded only once the two sides agree. A shell side the alarm cut
+      # short on a loaded box, or one that is simply wrong, would otherwise
+      # become the reference every later run is held to.
+      if [ "$PARITY_REF" = record ]; then cli_record "$A" "$scen" "$line" "$rec"; fi
       echo "[$line] identical"
       rm -rf "$A" "$B"
     fi
@@ -1730,6 +2525,23 @@ cmd_cli_diff() {
   done < "${PARITY_CASES:-$DIR/cli-cases.txt}"
   echo
   echo "cli surface: $((total - fails))/$total commands identical"
+  # A recording no case reads is a case that was edited or removed. Over the
+  # whole list it is an error, and `record` clears it; a PARITY_CASES run
+  # cannot tell, so it says nothing.
+  if [ -z "${PARITY_CASES:-}" ] && [ -d "$REC_DIR/cli" ]; then
+    local orphans
+    orphans="$(find "$REC_DIR/cli" -name '*.rec' | LC_ALL=C sort | LC_ALL=C comm -23 - <(printf '%s\n' ${seen_recs[@]+"${seen_recs[@]}"} | LC_ALL=C sort))"
+    if [ -n "$orphans" ]; then
+      if [ "$PARITY_REF" = record ]; then
+        printf '%s\n' "$orphans" | while IFS= read -r f; do rm -f "${f:?}"; done
+        echo "removed $(printf '%s\n' "$orphans" | wc -l | tr -d ' ') recordings no case reads"
+      else
+        echo "recordings no case reads (a case edited or removed; \`parity record cli-diff\` clears them):"
+        printf '%s\n' "$orphans" | sed 's#^#    #'
+        fails=$((fails + 1))
+      fi
+    fi
+  fi
   [ "$fails" -eq 0 ]
 }
 
@@ -1803,7 +2615,7 @@ cmd_cli_ledger() {
   [ "$check" = 1 ] && out="$(mktemp "${TMPDIR:-/tmp}/parity-cli-ledger.XXXXXX")"
   local rs_src="$ROOT/crates/rowt-cli/src/main.rs"
   local arms impl gated c
-  arms="$(sed -n '/^run_command()/,/^}/p' "$ROWT" | sed -n 's/^ *\([a-z_|-]*\)) *cmd_.*/\1/p' | tr '|' '\n' | sort -u | grep -v '^$')"
+  arms="$(sed -n '/^run_command()/,/^}/p' "$ROWT" | sed -n 's/^ *\([a-z_|-]*\)) *cmd_.*/\1/p' | tr '|' '\n' | LC_ALL=C sort -u | grep -v '^$')"
   # Until rowt #s124, `native()` said which arms rowt-rs answered rather than
   # handing them to the shell, and this read it. Since then there is no
   # native(): rowt-rs answers every arm and hands nothing on, so every arm is
@@ -1813,7 +2625,7 @@ cmd_cli_ledger() {
   grep -q '^fn native(' "$rs_src" && has_native=1
   if [ "$has_native" = 1 ]; then
     impl="$(sed -n '/^fn native(/,/^}/p' "$rs_src" \
-            | grep -oE '"[a-z_-]+"' | tr -d '"' | sort -u)"
+            | grep -oE '"[a-z_-]+"' | tr -d '"' | LC_ALL=C sort -u)"
   else
     impl="$arms"
   fi
@@ -1937,19 +2749,33 @@ cmd_render_diff() {   # [VAR=VALUE …]
   while [ "$#" -gt 0 ]; do
     case "$1" in [A-Z_]*=*) ENVS+=("$1"); shift ;; *) break ;; esac
   done
-  local out rc=0
+  local out rc=0 opened="" key
   out="$(mktemp -d "${TMPDIR:-/tmp}/parity-render.XXXXXX")"
   make_sandbox "$out" "$(scenario_of ${ENVS[@]+"${ENVS[@]}"})"
   local cfg="$out/home/rowt"
+  # One recording for the matrix; a single render-diff reads (or re-records)
+  # its own case in it.
+  if [ -z "$GREC" ]; then grec_begin render-matrix 0; opened=1; fi
+  key="$(rec_key "${ENVS[*]:-defaults}")"
 
-  # bash writes host.json + vm.json as a side effect of `render`
-  run_in "$out" ${ENVS[@]+"${ENVS[@]}"} render >/dev/null 2>&1 || true
-  [ -s "$cfg/host.json" ] || die "bash render produced no host.json"
+  # bash writes host.json + vm.json as a side effect of `render`. Compared
+  # canonically (jq -S) and normalized, so the sandbox's own path, which the
+  # corp lane's rule-sets carry, is the same placeholder on both sides.
+  if [ "$PARITY_REF" = recorded ]; then
+    grec_get "$key" host.json "$out/bash-host.json" || die "no recorded render for '${ENVS[*]:-defaults}' — parity record render-matrix"
+    grec_get "$key" vm.json "$out/bash-vm.json"
+  else
+    run_in "$out" ${ENVS[@]+"${ENVS[@]}"} render >/dev/null 2>&1 || true
+    [ -s "$cfg/host.json" ] || die "bash render produced no host.json"
+    jq -S . "$cfg/host.json" > "$out/host.c" && normalize "$out/host.c" "$out" > "$out/bash-host.json"
+    if [ -f "$cfg/vm.json" ]; then jq -S . "$cfg/vm.json" > "$out/vm.c" && normalize "$out/vm.c" "$out" > "$out/bash-vm.json"; fi
+    grec_put "$key" host.json "$out/bash-host.json"
+    grec_put "$key" vm.json "$out/bash-vm.json"
+  fi
 
   local mode
   for mode in host vm; do
-    local bash_json="$cfg/host.json"
-    [ "$mode" = vm ] && bash_json="$cfg/vm.json"
+    local bash_json="$out/bash-$mode.json"
     # Both sides see the same knobs. The interface is bash's to discover
     # (platform seam), so the Rust side is handed the one the fixtures answer
     # with rather than left to guess.
@@ -1957,7 +2783,8 @@ cmd_render_diff() {   # [VAR=VALUE …]
       > "$out/rust-$mode.json" 2>"$out/rust-$mode.err" || {
       echo "  rust render ($mode) failed:"; sed 's/^/    /' "$out/rust-$mode.err"; rc=1; continue
     }
-    if diff -u <(jq -S . "$bash_json") <(jq -S . "$out/rust-$mode.json") > "$out/diff-$mode" 2>&1; then
+    jq -S . "$out/rust-$mode.json" > "$out/rust-$mode.c" 2>/dev/null || cp "$out/rust-$mode.json" "$out/rust-$mode.c"
+    if diff -u "$bash_json" <(normalize "$out/rust-$mode.c" "$out") > "$out/diff-$mode" 2>&1; then
       echo "  $mode: identical"
     else
       echo "  $mode: DIFFERS"
@@ -1965,6 +2792,7 @@ cmd_render_diff() {   # [VAR=VALUE …]
       rc=1
     fi
   done
+  if [ -n "$opened" ]; then grec_end "$rc" || rc=1; fi
   [ "$rc" = 0 ] && rm -rf "$out" || echo "  artifacts: $out"
   return "$rc"
 }
@@ -1982,6 +2810,7 @@ cmd_render_diff() {   # [VAR=VALUE …]
 # them from that render; read the diff it makes before committing it.
 cmd_live_fixtures() {   # [--update]
   local update=0; [ "${1:-}" = --update ] && update=1
+  local _rs; _rs="$(char_rs)"
   local d scen out cfg f rendered fails=0 total=0
   for d in "$DIR"/fixtures/scenarios/*/; do
     scen="$(basename "$d")"
@@ -2022,6 +2851,7 @@ cmd_live_fixtures() {   # [--update]
 # Every render case, so one green run means the whole matrix agreed.
 cmd_render_matrix() {
   local fails=0 total=0 id rest
+  grec_begin render-matrix 1
   while read -r id rest; do
     case "$id" in ''|'#'*) continue ;; esac
     total=$((total + 1))
@@ -2029,37 +2859,50 @@ cmd_render_matrix() {
     # shellcheck disable=SC2086
     cmd_render_diff $rest || fails=$((fails + 1))
   done < "$DIR/render-cases.txt"
+  grec_end "$fails" || fails=$((fails + 1))
   echo
   echo "render matrix: $((total - fails))/$total cases identical"
   [ "$fails" -eq 0 ]
 }
 
+# A gate that runs rowt in a sandbox gets the stand-in collector for its run
+# (see COLLECTOR_MARK); a command that only reads the harness does not.
+gate() { place_collector_stub; "$@"; }
+
 case "${1:-}" in
+  # The gate runs its reference live, compares as usual, and rewrites the
+  # recording from it (see "Recordings"). exec skips the EXIT trap, so this
+  # process's own router list goes first.
+  record) shift; [ "$#" -gt 0 ] || die "usage: parity record <gate> [args…]"
+          rm -f "${ROUTER_PIDS:?}"
+          PARITY_REF=record exec "$0" "$@" ;;
+  # The file name a case's recording has (selftest finds recordings by it).
+  rec-key) shift; rec_key "$*"; echo ;;
   list)   shift; cmd_list "$@" ;;
   corpus) shift; cmd_corpus "$@" ;;
-  golden) shift; cmd_golden "$@" ;;
-  render-diff)     shift; cmd_render_diff "$@" ;;
-  classify-diff)   shift; cmd_classify_diff "$@" ;;
-  classify-matrix) shift; cmd_classify_matrix "$@" ;;
-  reconcile-diff)  shift; cmd_reconcile_diff "$@" ;;
-  netdetect-diff)  shift; cmd_netdetect_diff "$@" ;;
-  vless-diff)      shift; cmd_vless_diff "$@" ;;
-  merge-diff)      shift; cmd_merge_diff "$@" ;;
-  foreign-diff)    shift; cmd_foreign_diff "$@" ;;
-  sr-diff)         shift; cmd_sr_diff "$@" ;;
-  geosite-diff)    shift; cmd_geosite_diff "$@" ;;
-  splitter-diff)   shift; cmd_splitter_diff "$@" ;;
-  lanes-diff)      shift; cmd_lanes_diff "$@" ;;
-  watch-diff)      shift; cmd_watch_diff "$@" ;;
-  watch-shadow)    shift; cmd_watch_shadow "$@" ;;
-  platform-diff)   shift; cmd_platform_diff "$@" ;;
-  cli-diff)        shift; cmd_cli_diff "$@" ;;
+  golden) shift; gate cmd_golden "$@" ;;
+  render-diff)     shift; gate cmd_render_diff "$@" ;;
+  classify-diff)   shift; gate cmd_classify_diff "$@" ;;
+  classify-matrix) shift; gate cmd_classify_matrix "$@" ;;
+  reconcile-diff)  shift; gate cmd_reconcile_diff "$@" ;;
+  netdetect-diff)  shift; gate cmd_netdetect_diff "$@" ;;
+  vless-diff)      shift; gate cmd_vless_diff "$@" ;;
+  merge-diff)      shift; gate cmd_merge_diff "$@" ;;
+  foreign-diff)    shift; gate cmd_foreign_diff "$@" ;;
+  sr-diff)         shift; gate cmd_sr_diff "$@" ;;
+  geosite-diff)    shift; gate cmd_geosite_diff "$@" ;;
+  splitter-diff)   shift; gate cmd_splitter_diff "$@" ;;
+  lanes-diff)      shift; gate cmd_lanes_diff "$@" ;;
+  watch-diff)      shift; gate cmd_watch_diff "$@" ;;
+  watch-shadow)    shift; gate cmd_watch_shadow "$@" ;;
+  platform-diff)   shift; gate cmd_platform_diff "$@" ;;
+  cli-diff)        shift; gate cmd_cli_diff "$@" ;;
   cli-ledger)      shift; cmd_cli_ledger "$@" ;;
-  replay-bundle)   shift; cmd_replay_bundle "$@" ;;
-  render-matrix)   shift; cmd_render_matrix "$@" ;;
-  live-fixtures)   shift; cmd_live_fixtures "$@" ;;
-  run)    shift; cmd_run "$@" ;;
-  mask)   shift; cmd_mask "$@" ;;
+  replay-bundle)   shift; gate cmd_replay_bundle "$@" ;;
+  render-matrix)   shift; gate cmd_render_matrix "$@" ;;
+  live-fixtures)   shift; gate cmd_live_fixtures "$@" ;;
+  run)    shift; gate cmd_run "$@" ;;
+  mask)   shift; gate cmd_mask "$@" ;;
   ledger) shift; cmd_ledger "$@" ;;
   # Ends on the last entry of the list rather than a fixed line number, which
   # had silently stopped printing the last four gates as the list grew.

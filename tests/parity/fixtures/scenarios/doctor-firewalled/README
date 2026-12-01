@@ -6,3 +6,8 @@ AGENT_API_NEEDS_TUNNEL, and then one of two: AGENT_VIA_VPN when the shell has no
 proxy variable, AGENT_VIA_PROXY_ENV when the case sets HTTPS_PROXY (rowt's own
 port follows rowt; another port stops with its app, and its `user:pass@` is
 masked). The cli-diff token for that variable exists for this scenario.
+
+rowt's router holds both its ports here: the stand-in `lsof` names pid 4242 for
+7890 and 9090, and `ps` gives that pid rowt's sing-box command line. So the
+ports row reads "rowt (4242)" twice, no PORT_BUSY, and doctor also probes
+through 127.0.0.1:7890.

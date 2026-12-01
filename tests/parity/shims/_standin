@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#
+# The stand-in for the commands that only READ who is running on this Mac:
+# `lsof` and `nc` (who holds a port) and `ps` (a process's name, or the list of
+# every process). `doctor` and `port add` ask them. They used to read the real
+# machine on both sides, which was harmless while both sides ran live, seconds
+# apart; but a recording keeps whatever the recording Mac had: its router's
+# pid, whether a router was up at all (doctor then probes through it), and the
+# names of the proxy and VPN apps it was running. So the recording depended on
+# that Mac's state, and leaked it into a public repo (rowt #s123).
+#
+# Unlike the recorder it writes nothing to the trace: these calls change
+# nothing, and every trace stays what it was. It answers from $PARITY_ENV under
+# the recorder's whole-argv key (`lsof -nP -iTCP:7890 -sTCP:LISTEN -t` is
+# `lsof_nP_iTCP_7890_sTCP_LISTEN_t`, with its exit status in `<key>.rc`), so a
+# scenario puts a port's owner on the sandbox's Mac. With no answer:
+#   lsof, nc   nothing listens (empty, exit 1): the sandbox never sees a port
+#              of the real Mac
+#   ps         a listing of the whole Mac (no `-p`) is empty; one process
+#              (`-p <pid>`) is asked of the real ps, since those pids are the
+#              sandbox's own (the caller's parent and tty, a router stand-in's
+#              CPU time). A scenario that gives lsof a pid answers the two
+#              `ps -o command=|comm= -p <pid>` calls for it too.
+set -uo pipefail
+
+name="$(basename "$0")"
+envdir="${PARITY_ENV:-}"
+slug() { printf '%s' "$*" | tr -c 'A-Za-z0-9' '_' | sed -e 's/__*/_/g' -e 's/^_//' -e 's/_$//'; }
+
+if [ -n "$envdir" ]; then
+  key="$(slug "$name" "$@")"
+  if [ -f "$envdir/$key" ]; then
+    cat "$envdir/$key"
+    exit "$(cat "$envdir/$key.rc" 2>/dev/null || echo 0)"
+  fi
+fi
+
+case "$name" in
+  lsof|nc) exit 1 ;;
+  ps)
+    for a in "$@"; do
+      case "$a" in
+        -p|-p*) for d in /bin /usr/bin; do [ -x "$d/ps" ] && exec "$d/ps" "$@"; done ;;
+      esac
+    done
+    exit 0 ;;
+esac
+echo "parity stand-in: no answer for $name" >&2
+exit 1
