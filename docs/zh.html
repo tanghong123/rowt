@@ -976,9 +976,8 @@ rowt skill status</div>
 <div class="row" style="--l:var(--direct)"><b>差分测试台</b><i style="width:23%"></i><span>4,266</span></div>
 <div class="row" style="--l:var(--block)"><b>文档 · markdown</b><i style="width:18%"></i><span>3,480</span></div>
 <div class="row" style="--l:var(--amber)"><b>Python · 遗留</b><i style="width:13%"></i><span>2,529</span></div></div>
-<p class="muted" style="margin-top:14px;font-size:13.5px">Python 正在退场：自 3.3.7 起
-<code>bin/rowt</code> 调用的已是 Rust 版助手，两种架构的安装包均不再依赖
-<code>python@3.12</code>。</p></div>
+<p class="muted" style="margin-top:14px;font-size:13.5px">以上为 3.12.0 之前的统计。3.12.0 已删除 shell 版与
+Python 助手，<code>bin/rowt</code> 现在只是 Rust 命令行的入口。</p></div>
 <div><h3>技术构成</h3>
 <dl class="kv"><dt>语言</dt><dd>Bash、Rust、少量 Python，以及最初用 jq 写的渲染</dd>
 <dt>运行时</dt><dd>sing-box · SQLite（内置）· TUI 基于 ratatui</dd>
@@ -994,7 +993,7 @@ rowt skill status</div>
 <span class="ph todo">5 · Linux 与 tun 模式</span></div>
 <p class="muted" style="margin-top:10px;font-size:13.5px">典型的<strong>绞杀式</strong>迁移：
 每个阶段单独发布、各自把关。Rust 版作为日常主力试用满十四天后，自 3.9.0 起默认由它处理每条命令；
-<code>ROWT_IMPL=bash</code> 可换回 shell 版。</p></div></div></div><div class="foot"><span>rowt</span><span>24 / 25</span><span class="rail"><i class="h" title="回到第一页"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="a "></i><i class=""></i></span></div></section>
+3.12.0 删除了 shell 版。</p></div></div></div><div class="foot"><span>rowt</span><span>24 / 25</span><span class="rail"><i class="h" title="回到第一页"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="a "></i><i class=""></i></span></div></section>
 <section class="slide" data-i="24"><div class="body"><div class="title-wrap">
 <div class="lanes3" style="margin:0 0 22px"><i style="background:var(--escape)"></i><i style="background:var(--corp)"></i><i style="background:var(--direct)"></i></div>
 <h2 style="font-size:clamp(28px,4.2vw,52px)">从这里开始</h2>

@@ -1,5 +1,5 @@
-"""`use <tag> --failover` (rowt #s36): the follower on a pinned preference, both
-CLIs, against a fake clash API.
+"""`use <tag> --failover` (rowt #s36): the follower on a pinned preference,
+against a fake clash API.
 
 A plain selector never tests its members, so the follower tests the pin itself
 each round (`GET /proxies/<pin>/delay`) and, off the pin, the server it is on.
@@ -118,92 +118,90 @@ class FakeSelector:
 
 class FailoverFollowTests(unittest.TestCase):
     def test_a_dead_pin_is_left_and_returned_to_and_a_plain_use_ends_it(self):
-        for implementation in ("bash", "rust"):
-            with self.subTest(implementation=implementation):
-                clash = FakeSelector({"alpha": 80, "beta": 120, "gamma": 150}, now="alpha")
-                try:
-                    with Sandbox(implementation) as box:
-                        box.env.update({
-                            "ROWT_AUTO_FOLLOW": "1",
-                            "ROWT_AUTO_FOLLOW_EVERY": "2",
-                            "ROWT_HEALTH_TIMEOUT": "2",
-                            "ROWT_CLASH_PORT": str(clash.port),
-                            "SUB_TEST_CLASH": str(clash.port),
-                        })
-                        # The sweep walks servers.json, so the pool has to name the
-                        # servers the fake answers for (the sandbox ships alpha alone).
-                        pool = box.cfg / "servers.json"
-                        alpha = json.loads(pool.read_text())[0]
-                        pool.write_text(json.dumps([
-                            alpha,
-                            {**alpha, "tag": "beta", "server": "203.0.113.11"},
-                            {**alpha, "tag": "gamma", "server": "203.0.113.12"},
-                        ]) + "\n")
-                        box.set_state("selected", "alpha")
-                        box.set_state("failover", "1")
-                        box.run("router", "up")
-                        pidfile = box.cfg / "follow.pid"
-                        self.assertTrue(wait_for(pidfile.exists, 10), "router up did not start the follower for a --failover pin")
-                        follower = int(pidfile.read_text())
-                        self.assertTrue(wait_for(lambda: "alpha" in clash.tests, 10), "the follower never tested the pin")
-                        self.assertEqual(clash.puts, [], "nothing moved while the pin answered")
+        clash = FakeSelector({"alpha": 80, "beta": 120, "gamma": 150}, now="alpha")
+        try:
+            with Sandbox() as box:
+                box.env.update({
+                    "ROWT_AUTO_FOLLOW": "1",
+                    "ROWT_AUTO_FOLLOW_EVERY": "2",
+                    "ROWT_HEALTH_TIMEOUT": "2",
+                    "ROWT_CLASH_PORT": str(clash.port),
+                    "SUB_TEST_CLASH": str(clash.port),
+                })
+                # The sweep walks servers.json, so the pool has to name the
+                # servers the fake answers for (the sandbox ships alpha alone).
+                pool = box.cfg / "servers.json"
+                alpha = json.loads(pool.read_text())[0]
+                pool.write_text(json.dumps([
+                    alpha,
+                    {**alpha, "tag": "beta", "server": "203.0.113.11"},
+                    {**alpha, "tag": "gamma", "server": "203.0.113.12"},
+                ]) + "\n")
+                box.set_state("selected", "alpha")
+                box.set_state("failover", "1")
+                box.run("router", "up")
+                pidfile = box.cfg / "follow.pid"
+                self.assertTrue(wait_for(pidfile.exists, 10), "router up did not start the follower for a --failover pin")
+                follower = int(pidfile.read_text())
+                self.assertTrue(wait_for(lambda: "alpha" in clash.tests, 10), "the follower never tested the pin")
+                self.assertEqual(clash.puts, [], "nothing moved while the pin answered")
 
-                        # The pin dies: the first other server that answers is taken, live.
-                        clash.kill("alpha")
-                        self.assertTrue(wait_for(lambda: clash.now == "beta", 60), "the follower never left the dead pin")
-                        log = box.cfg / "log/watch.log"
-                        self.assertTrue(wait_for(lambda: "failover: alpha stopped answering — moved to beta" in log.read_text(), 10))
-                        audit = box.cfg / "log/audit.log"
-                        self.assertTrue(wait_for(lambda: "watchdog failover: alpha stopped answering — moved to beta" in audit.read_text(), 10),
-                                        audit.read_text())
-                        state = box.cfg / "state"
+                # The pin dies: the first other server that answers is taken, live.
+                clash.kill("alpha")
+                self.assertTrue(wait_for(lambda: clash.now == "beta", 60), "the follower never left the dead pin")
+                log = box.cfg / "log/watch.log"
+                self.assertTrue(wait_for(lambda: "failover: alpha stopped answering — moved to beta" in log.read_text(), 10))
+                audit = box.cfg / "log/audit.log"
+                self.assertTrue(wait_for(lambda: "watchdog failover: alpha stopped answering — moved to beta" in audit.read_text(), 10),
+                                audit.read_text())
+                state = box.cfg / "state"
 
-                        def switch(line: str) -> bool:
-                            """The state's last move is `line` (the key is written a moment after the log line)."""
-                            return re.search(r"failover_switch=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d " + line + "\n", state.read_text()) is not None
+                def switch(line: str) -> bool:
+                    """The state's last move is `line` (the key is written a moment after the log line)."""
+                    return re.search(r"failover_switch=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d " + line + "\n", state.read_text()) is not None
 
-                        self.assertTrue(wait_for(lambda: switch("alpha -> beta"), 10), state.read_text())
-                        # rowt #s41: the round is on record for `rowt status` — the stand-in answered.
-                        record = box.cfg / "follow.last"
-                        self.assertTrue(wait_for(lambda: record.exists() and "target=beta\nresult=ok\n" in record.read_text(), 10),
-                                        record.read_text() if record.exists() else "no follow.last")
-                        self.assertIn("source=follower\n", record.read_text())
-                        status = box.run("status")
-                        self.assertIn("active:       beta", status)
-                        self.assertIn("failover:     prefers alpha; failover follower running (checks every 2s)", status)
-                        self.assertIn("              on beta — alpha is not answering; back on it when it does", status)
-                        self.assertIn("alpha -> beta", status)
+                self.assertTrue(wait_for(lambda: switch("alpha -> beta"), 10), state.read_text())
+                # rowt #s41: the round is on record for `rowt status` — the stand-in answered.
+                record = box.cfg / "follow.last"
+                self.assertTrue(wait_for(lambda: record.exists() and "target=beta\nresult=ok\n" in record.read_text(), 10),
+                                record.read_text() if record.exists() else "no follow.last")
+                self.assertIn("source=follower\n", record.read_text())
+                status = box.run("status")
+                self.assertIn("active:       beta", status)
+                self.assertIn("failover:     prefers alpha; failover follower running (checks every 2s)", status)
+                self.assertIn("              on beta — alpha is not answering; back on it when it does", status)
+                self.assertIn("alpha -> beta", status)
 
-                        # The stand-in dies too while the pin is still dead: the next
-                        # live server is taken, and the line says which died.
-                        clash.kill("beta")
-                        self.assertTrue(wait_for(lambda: clash.now == "gamma", 60), "the follower never left the dead stand-in")
-                        self.assertTrue(wait_for(lambda: "failover: beta stopped answering too (alpha still not answering) — moved to gamma" in log.read_text(), 10))
-                        self.assertTrue(wait_for(lambda: switch("beta -> gamma"), 10), state.read_text())
+                # The stand-in dies too while the pin is still dead: the next
+                # live server is taken, and the line says which died.
+                clash.kill("beta")
+                self.assertTrue(wait_for(lambda: clash.now == "gamma", 60), "the follower never left the dead stand-in")
+                self.assertTrue(wait_for(lambda: "failover: beta stopped answering too (alpha still not answering) — moved to gamma" in log.read_text(), 10))
+                self.assertTrue(wait_for(lambda: switch("beta -> gamma"), 10), state.read_text())
 
-                        # The pin answers again: back on it.
-                        clash.revive("alpha")
-                        self.assertTrue(wait_for(lambda: clash.now == "alpha", 60), "the follower never returned to the pin")
-                        self.assertTrue(wait_for(lambda: "failover: alpha answers again — back on it (was on gamma)" in log.read_text(), 10))
-                        self.assertTrue(wait_for(lambda: switch("gamma -> alpha"), 10), state.read_text())
-                        self.assertNotIn("is not answering", box.run("status"))
+                # The pin answers again: back on it.
+                clash.revive("alpha")
+                self.assertTrue(wait_for(lambda: clash.now == "alpha", 60), "the follower never returned to the pin")
+                self.assertTrue(wait_for(lambda: "failover: alpha answers again — back on it (was on gamma)" in log.read_text(), 10))
+                self.assertTrue(wait_for(lambda: switch("gamma -> alpha"), 10), state.read_text())
+                self.assertNotIn("is not answering", box.run("status"))
 
-                        # Everything dead: it says so and stays on the pin.
-                        clash.kill_all()
-                        self.assertTrue(wait_for(lambda: "failover: alpha stopped answering and no other server answered — staying on alpha"
-                                                 in log.read_text(), 60))
-                        self.assertEqual(clash.now, "alpha")
-                        self.assertTrue(wait_for(lambda: "result=fail\n" in record.read_text(), 10), record.read_text())
+                # Everything dead: it says so and stays on the pin.
+                clash.kill_all()
+                self.assertTrue(wait_for(lambda: "failover: alpha stopped answering and no other server answered — staying on alpha"
+                                         in log.read_text(), 60))
+                self.assertEqual(clash.now, "alpha")
+                self.assertTrue(wait_for(lambda: "result=fail\n" in record.read_text(), 10), record.read_text())
 
-                        # A plain `use alpha` ends the preference: the follower exits.
-                        out = box.run("use", "alpha")
-                        self.assertIn("failover off — the follower stops at its next look", out)
-                        self.assertTrue(wait_for(lambda: not alive(follower), 15), "the follower outlived the flag")
-                        self.assertNotIn("failover:", box.run("status"))
-                        box.run("router", "down")
-                        print(f"\n  {implementation}: left the dead pin, returned, held with all dead, stopped on a plain use")
-                finally:
-                    clash.close()
+                # A plain `use alpha` ends the preference: the follower exits.
+                out = box.run("use", "alpha")
+                self.assertIn("failover off — the follower stops at its next look", out)
+                self.assertTrue(wait_for(lambda: not alive(follower), 15), "the follower outlived the flag")
+                self.assertNotIn("failover:", box.run("status"))
+                box.run("router", "down")
+                print("\n  left the dead pin, returned, held with all dead, stopped on a plain use")
+        finally:
+            clash.close()
 
 
 if __name__ == "__main__":

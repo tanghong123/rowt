@@ -1,4 +1,4 @@
-"""`auto`'s failover follower, both CLIs, against a fake clash API.
+"""`auto`'s failover follower, against a fake clash API.
 
 The fake models what sing-box 1.13's urltest does (protocol/group/urltest.go):
 a failed connection through the pick deletes the pick's stored delay and
@@ -120,67 +120,65 @@ def wait_for(cond, timeout, step=0.2):
 
 class AutoFollowTests(unittest.TestCase):
     def test_a_dead_pick_is_left_within_a_minute_and_the_follower_stops_with_the_router(self):
-        for implementation in ("bash", "rust"):
-            with self.subTest(implementation=implementation):
-                clash = FakeClash({"alpha": 80, "beta": 120, "gamma": 150}, pick="alpha")
-                try:
-                    with Sandbox(implementation) as box:
-                        box.env.update({
-                            "ROWT_AUTO_FOLLOW": "1",
-                            "ROWT_CLASH_PORT": str(clash.port),
-                            "SUB_TEST_CLASH": str(clash.port),
-                        })
-                        box.set_state("selected", "auto")
-                        box.run("router", "up")
-                        pidfile = box.cfg / "follow.pid"
-                        self.assertTrue(wait_for(pidfile.exists, 10), "router up did not start the follower")
-                        follower = int(pidfile.read_text())
-                        # Its first look, then it sleeps: fail the pick now,
-                        # the way sing-box records a failed dial.
-                        self.assertTrue(wait_for(lambda: clash.looks >= 1, 10))
-                        failed_at = time.monotonic()
-                        clash.fail("alpha")
-                        self.assertTrue(wait_for(lambda: clash.pick == "beta", 60),
-                                        "the follower never moved auto off the dead pick")
-                        elapsed = clash.switched_at - failed_at
-                        self.assertLess(elapsed, 60)
-                        # The group has moved; the follower records it once its
-                        # re-test request returns and it reads the new pick —
-                        # watch.log, the audit log, then state, in that order.
-                        state = box.cfg / "state"
-                        self.assertTrue(wait_for(lambda: "auto_switch=" in state.read_text(), 10),
-                                        "the follower did not record the switch")
-                        self.assertRegex(state.read_text(),
-                                         r"auto_switch=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d alpha -> beta\n")
-                        # rowt #s41: the re-test is on record for `rowt status` (the group, not one server).
-                        record = box.cfg / "follow.last"
-                        self.assertTrue(wait_for(lambda: record.exists() and "target=auto\nresult=ok\n" in record.read_text(), 10),
-                                        record.read_text() if record.exists() else "no follow.last")
-                        self.assertIn("auto: alpha stopped answering — re-tested now and moved to beta",
-                                      (box.cfg / "log/watch.log").read_text())
-                        self.assertIn("watchdog auto: alpha stopped answering", (box.cfg / "log/audit.log").read_text())
-                        status = box.run("status")
-                        self.assertIn("active:       auto → beta (sing-box urltest's pick)", status)
-                        self.assertIn("failover follower running (checks every 15s)", status)
-                        self.assertIn("alpha -> beta", status)
+        clash = FakeClash({"alpha": 80, "beta": 120, "gamma": 150}, pick="alpha")
+        try:
+            with Sandbox() as box:
+                box.env.update({
+                    "ROWT_AUTO_FOLLOW": "1",
+                    "ROWT_CLASH_PORT": str(clash.port),
+                    "SUB_TEST_CLASH": str(clash.port),
+                })
+                box.set_state("selected", "auto")
+                box.run("router", "up")
+                pidfile = box.cfg / "follow.pid"
+                self.assertTrue(wait_for(pidfile.exists, 10), "router up did not start the follower")
+                follower = int(pidfile.read_text())
+                # Its first look, then it sleeps: fail the pick now,
+                # the way sing-box records a failed dial.
+                self.assertTrue(wait_for(lambda: clash.looks >= 1, 10))
+                failed_at = time.monotonic()
+                clash.fail("alpha")
+                self.assertTrue(wait_for(lambda: clash.pick == "beta", 60),
+                                "the follower never moved auto off the dead pick")
+                elapsed = clash.switched_at - failed_at
+                self.assertLess(elapsed, 60)
+                # The group has moved; the follower records it once its
+                # re-test request returns and it reads the new pick —
+                # watch.log, the audit log, then state, in that order.
+                state = box.cfg / "state"
+                self.assertTrue(wait_for(lambda: "auto_switch=" in state.read_text(), 10),
+                                "the follower did not record the switch")
+                self.assertRegex(state.read_text(),
+                                 r"auto_switch=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d alpha -> beta\n")
+                # rowt #s41: the re-test is on record for `rowt status` (the group, not one server).
+                record = box.cfg / "follow.last"
+                self.assertTrue(wait_for(lambda: record.exists() and "target=auto\nresult=ok\n" in record.read_text(), 10),
+                                record.read_text() if record.exists() else "no follow.last")
+                self.assertIn("auto: alpha stopped answering — re-tested now and moved to beta",
+                              (box.cfg / "log/watch.log").read_text())
+                self.assertIn("watchdog auto: alpha stopped answering", (box.cfg / "log/audit.log").read_text())
+                status = box.run("status")
+                self.assertIn("active:       auto → beta (sing-box urltest's pick)", status)
+                self.assertIn("failover follower running (checks every 15s)", status)
+                self.assertIn("alpha -> beta", status)
 
-                        # Every server dead: the re-test finds nothing live, the
-                        # follower says so and the group stays where it is.
-                        retests = clash.retests
-                        clash.fail("beta")
-                        clash.fail("gamma")
-                        self.assertTrue(wait_for(lambda: "no other server answered the re-test"
-                                                 in (box.cfg / "log/watch.log").read_text(), 30))
-                        self.assertEqual(clash.pick, "beta")
-                        self.assertEqual(clash.retests, retests + 1)
+                # Every server dead: the re-test finds nothing live, the
+                # follower says so and the group stays where it is.
+                retests = clash.retests
+                clash.fail("beta")
+                clash.fail("gamma")
+                self.assertTrue(wait_for(lambda: "no other server answered the re-test"
+                                         in (box.cfg / "log/watch.log").read_text(), 30))
+                self.assertEqual(clash.pick, "beta")
+                self.assertEqual(clash.retests, retests + 1)
 
-                        box.run("router", "down")
-                        self.assertFalse(pidfile.exists())
-                        gone = wait_for(lambda: not alive(follower), 10)
-                        self.assertTrue(gone, "router down left the follower running")
-                        print(f"\n  {implementation}: dead pick left after {elapsed:.1f}s")
-                finally:
-                    clash.close()
+                box.run("router", "down")
+                self.assertFalse(pidfile.exists())
+                gone = wait_for(lambda: not alive(follower), 10)
+                self.assertTrue(gone, "router down left the follower running")
+                print(f"\n  dead pick left after {elapsed:.1f}s")
+        finally:
+            clash.close()
 
 
 class Member:
@@ -209,18 +207,16 @@ class RealEngineDrill(unittest.TestCase):
 
     @unittest.skipUnless(find_singbox(), "no sing-box binary (set ROWT_TEST_SINGBOX)")
     def test_a_failed_dial_empties_the_picks_history_and_the_follower_moves_auto(self):
-        for implementation in ("bash", "rust"):
-            with self.subTest(implementation=implementation):
-                self.drill(implementation)
+        self.drill()
 
-    def drill(self, implementation):
+    def drill(self):
         web = ThreadingHTTPServer(("127.0.0.1", 0), Generate204)
         threading.Thread(target=web.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         url = f"http://127.0.0.1:{web.server_port}/generate_204"
         # Far enough apart that urltest's 50 ms tolerance cannot keep beta.
         alpha, beta = Member(0.02), Member(0.3)
         try:
-            with Sandbox(implementation) as box:
+            with Sandbox() as box:
                 secret = next(line.split("=", 1)[1] for line in (box.cfg / "state").read_text().splitlines()
                               if line.startswith("clash_secret="))
                 clash, mixed = free_port(), free_port()
@@ -306,7 +302,7 @@ class RealEngineDrill(unittest.TestCase):
                                              10))
                     self.assertIn("auto: alpha stopped answering — re-tested now and moved to beta",
                                   watch_log.read_text())
-                    print(f"\n  {implementation}: real sing-box — dead pick left after {elapsed:.1f}s")
+                    print(f"\n  real sing-box — dead pick left after {elapsed:.1f}s")
                 finally:
                     # Both by the pid this test started; the sandbox stops
                     # whatever is left of its own process groups after this.

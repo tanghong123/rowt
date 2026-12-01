@@ -2,7 +2,7 @@
 
 The feature rests on three claims, each tested here:
 
-1. rowt (both CLIs, one implementation behind them) asks EVERY DoH source,
+1. rowt asks EVERY DoH source,
    refuses what no public server answers with, and writes the answer
    sing-box gets to escape-hosts. When the sources disagree it takes no one
    source's word: the delay probe through the server itself settles it, else
@@ -101,8 +101,8 @@ esac
 
 
 class EscapeDnsTests(unittest.TestCase):
-    def sandbox(self, implementation, doh_a, doh_b, extra=""):
-        box = Sandbox(implementation)
+    def sandbox(self, doh_a, doh_b, extra=""):
+        box = Sandbox()
         (box.cfg / "escape-dns.txt").write_text(f"doh {doh_a.url} {doh_b.url}\n{extra}")
         box.env.update({"SUB_TEST_DOH": f"{doh_a.port} {doh_b.port}", "ROWT_ESCAPE_DNS_MAX_AGE": "0"})
         box.executable(box.cfg / "bin/sing-box", FAKE_ENGINE)
@@ -121,142 +121,136 @@ class EscapeDnsTests(unittest.TestCase):
         return events.read_text().splitlines().count("probe") if events.exists() else 0
 
     def test_refusal_agreement_and_a_moved_entry_followed_without_a_restart(self):
-        for implementation in ("bash", "rust"):
-            with self.subTest(implementation=implementation):
-                a, b = FakeDoH(), FakeDoH()
-                try:
-                    with self.sandbox(implementation, a, b) as box:
-                        passes = box.root / "probe-pass"
-                        # One source hands out a fake-IP address (refused by
-                        # category: no say), the other the truth. A fresh box:
-                        # the first answer is taken.
-                        a.answers["node.example"] = ["198.18.0.9"]
-                        b.answers["node.example"] = ["192.0.2.10"]
-                        box.run("render")
-                        self.assertEqual(self.row(box)[1:6],
-                                         ["ok", "192.0.2.10", b.label, f"198.18.0.9=fake-IP range@{a.label}", "-"])
-                        self.assertEqual(self.given(box), ["192.0.2.10"])
-                        host = json.loads((box.cfg / "host.json").read_text())
-                        member = next(o for o in host["outbounds"] if o.get("server") == "node.example")
-                        self.assertEqual(member["domain_resolver"],
-                                         {"server": "dns-escape", "strategy": "ipv4_only", "disable_cache": True})
-                        self.assertIn({"type": "hosts", "tag": "dns-escape", "path": [str(box.cfg / "escape-hosts")]},
-                                      host["dns"]["servers"])
+        a, b = FakeDoH(), FakeDoH()
+        try:
+            with self.sandbox(a, b) as box:
+                passes = box.root / "probe-pass"
+                # One source hands out a fake-IP address (refused by
+                # category: no say), the other the truth. A fresh box:
+                # the first answer is taken.
+                a.answers["node.example"] = ["198.18.0.9"]
+                b.answers["node.example"] = ["192.0.2.10"]
+                box.run("render")
+                self.assertEqual(self.row(box)[1:6],
+                                 ["ok", "192.0.2.10", b.label, f"198.18.0.9=fake-IP range@{a.label}", "-"])
+                self.assertEqual(self.given(box), ["192.0.2.10"])
+                host = json.loads((box.cfg / "host.json").read_text())
+                member = next(o for o in host["outbounds"] if o.get("server") == "node.example")
+                self.assertEqual(member["domain_resolver"],
+                                 {"server": "dns-escape", "strategy": "ipv4_only", "disable_cache": True})
+                self.assertIn({"type": "hosts", "tag": "dns-escape", "path": [str(box.cfg / "escape-hosts")]},
+                              host["dns"]["servers"])
 
-                        # The provider moves its entry and both sources agree.
-                        # It differs from the last good answer, so it passes the
-                        # probe first; a watchdog tick then follows it into
-                        # escape-hosts with no restart — sing-box reads the file
-                        # live. One probe for the move, none on the next tick.
-                        box.start_router()
-                        a.answers["node.example"] = b.answers["node.example"] = ["192.0.2.20"]
-                        passes.write_text("192.0.2.20\n")
-                        box.run("watch", "tick")
-                        self.assertEqual(self.row(box)[1:4], ["moved", "192.0.2.20", f"{a.label}+{b.label}"])
-                        self.assertEqual(self.given(box), ["192.0.2.20"])
-                        box.run("watch", "tick")
-                        self.assertEqual(self.row(box)[1:3], ["ok", "192.0.2.20"])
-                        self.assertEqual((box.starts(), self.probes(box)), (0, 1))
+                # The provider moves its entry and both sources agree.
+                # It differs from the last good answer, so it passes the
+                # probe first; a watchdog tick then follows it into
+                # escape-hosts with no restart — sing-box reads the file
+                # live. One probe for the move, none on the next tick.
+                box.start_router()
+                a.answers["node.example"] = b.answers["node.example"] = ["192.0.2.20"]
+                passes.write_text("192.0.2.20\n")
+                box.run("watch", "tick")
+                self.assertEqual(self.row(box)[1:4], ["moved", "192.0.2.20", f"{a.label}+{b.label}"])
+                self.assertEqual(self.given(box), ["192.0.2.20"])
+                box.run("watch", "tick")
+                self.assertEqual(self.row(box)[1:3], ["ok", "192.0.2.20"])
+                self.assertEqual((box.starts(), self.probes(box)), (0, 1))
 
-                        # One source unreachable and its answer new: not taken
-                        # on its word. It is held until it passes the probe.
-                        a.answers.pop("node.example")
-                        b.answers["node.example"] = ["192.0.2.21"]
-                        box.run("watch", "tick")
-                        self.assertEqual(self.row(box)[1:4], ["held", "192.0.2.20", "last good"])
-                        self.assertEqual(self.given(box), ["192.0.2.20"])
-                        passes.write_text("192.0.2.21\n")
-                        box.run("watch", "tick")
-                        self.assertEqual(self.row(box)[1:3], ["moved", "192.0.2.21"])
-                        self.assertEqual(self.given(box), ["192.0.2.21"])
-                        b.answers["node.example"] = ["127.0.0.1"]
-                        box.run("watch", "tick")
-                        self.assertEqual(self.row(box)[1:3], ["refused", "192.0.2.21"])
+                # One source unreachable and its answer new: not taken
+                # on its word. It is held until it passes the probe.
+                a.answers.pop("node.example")
+                b.answers["node.example"] = ["192.0.2.21"]
+                box.run("watch", "tick")
+                self.assertEqual(self.row(box)[1:4], ["held", "192.0.2.20", "last good"])
+                self.assertEqual(self.given(box), ["192.0.2.20"])
+                passes.write_text("192.0.2.21\n")
+                box.run("watch", "tick")
+                self.assertEqual(self.row(box)[1:3], ["moved", "192.0.2.21"])
+                self.assertEqual(self.given(box), ["192.0.2.21"])
+                b.answers["node.example"] = ["127.0.0.1"]
+                box.run("watch", "tick")
+                self.assertEqual(self.row(box)[1:3], ["refused", "192.0.2.21"])
 
-                        # Both poisoned by category: the last good address stays,
-                        # and status says so.
-                        a.answers["node.example"] = ["10.1.1.1"]
-                        box.run("watch", "tick")
-                        self.assertEqual(self.given(box), ["192.0.2.21"])
-                        status = box.run("status")
-                        self.assertIn(f"escape dns:   1 server name(s), each asked of {a.label} and {b.label}: 1 refused",
-                                      status)
-                        self.assertIn(f"node.example: REFUSED 10.1.1.1 (private, from {a.label}), 127.0.0.1 (loopback, "
-                                      f"from {b.label}) — still using 192.0.2.21, the last good answer", status)
-                        self.assertEqual(box.starts(), 0)
-                finally:
-                    a.close()
-                    b.close()
+                # Both poisoned by category: the last good address stays,
+                # and status says so.
+                a.answers["node.example"] = ["10.1.1.1"]
+                box.run("watch", "tick")
+                self.assertEqual(self.given(box), ["192.0.2.21"])
+                status = box.run("status")
+                self.assertIn(f"escape dns:   1 server name(s), each asked of {a.label} and {b.label}: 1 refused",
+                              status)
+                self.assertIn(f"node.example: REFUSED 10.1.1.1 (private, from {a.label}), 127.0.0.1 (loopback, "
+                              f"from {b.label}) — still using 192.0.2.21, the last good answer", status)
+                self.assertEqual(box.starts(), 0)
+        finally:
+            a.close()
+            b.close()
 
     def test_disagreeing_sources_are_settled_by_the_probe_or_keep_the_last_good_answer(self):
-        for implementation in ("bash", "rust"):
-            with self.subTest(implementation=implementation):
-                a, b = FakeDoH(), FakeDoH()
-                try:
-                    with self.sandbox(implementation, a, b) as box:
-                        # The incident: A repeats the hijack, B has the real
-                        # entry. A fresh box, so no last good answer — and only
-                        # B's address passes the probe through the server.
-                        a.answers["node.example"] = ["203.0.113.66"]
-                        b.answers["node.example"] = ["198.51.100.7"]
-                        (box.root / "probe-pass").write_text("198.51.100.7\n")
-                        out = box.run("render")
-                        self.assertEqual(self.row(box)[1:4], ["probed", "198.51.100.7", b.label])
-                        self.assertEqual(self.given(box), ["198.51.100.7"])
-                        self.assertEqual(self.probes(box), 2, "one probe per candidate")
-                        self.assertIn(f"warning: escape server node.example: DoH sources disagree (203.0.113.66 from "
-                                      f"{a.label}; 198.51.100.7 from {b.label}) — 198.51.100.7 (from {b.label}) "
-                                      f"answered the probe through the server, so it is used", out)
+        a, b = FakeDoH(), FakeDoH()
+        try:
+            with self.sandbox(a, b) as box:
+                # The incident: A repeats the hijack, B has the real
+                # entry. A fresh box, so no last good answer — and only
+                # B's address passes the probe through the server.
+                a.answers["node.example"] = ["203.0.113.66"]
+                b.answers["node.example"] = ["198.51.100.7"]
+                (box.root / "probe-pass").write_text("198.51.100.7\n")
+                out = box.run("render")
+                self.assertEqual(self.row(box)[1:4], ["probed", "198.51.100.7", b.label])
+                self.assertEqual(self.given(box), ["198.51.100.7"])
+                self.assertEqual(self.probes(box), 2, "one probe per candidate")
+                self.assertIn(f"warning: escape server node.example: DoH sources disagree (203.0.113.66 from "
+                              f"{a.label}; 198.51.100.7 from {b.label}) — 198.51.100.7 (from {b.label}) "
+                              f"answered the probe through the server, so it is used", out)
 
-                        # A new disagreement neither candidate passes: the last
-                        # good answer stays. One source's word never replaces it.
-                        b.answers["node.example"] = ["198.51.100.8"]
-                        (box.root / "probe-pass").write_text("")
-                        box.run("render")
-                        self.assertEqual(self.row(box)[1:4], ["disputed", "198.51.100.7", "last good"])
-                        self.assertEqual(self.given(box), ["198.51.100.7"])
-                        # …nor when both pass: still ambiguous.
-                        (box.root / "probe-pass").write_text("203.0.113.66\n198.51.100.8\n")
-                        box.run("render")
-                        self.assertEqual(self.given(box), ["198.51.100.7"])
-                        status = box.run("status")
-                        self.assertIn("1 disputed", status)
-                        self.assertIn("the probe did not settle it, so 198.51.100.7, the last good answer, stays", status)
+                # A new disagreement neither candidate passes: the last
+                # good answer stays. One source's word never replaces it.
+                b.answers["node.example"] = ["198.51.100.8"]
+                (box.root / "probe-pass").write_text("")
+                box.run("render")
+                self.assertEqual(self.row(box)[1:4], ["disputed", "198.51.100.7", "last good"])
+                self.assertEqual(self.given(box), ["198.51.100.7"])
+                # …nor when both pass: still ambiguous.
+                (box.root / "probe-pass").write_text("203.0.113.66\n198.51.100.8\n")
+                box.run("render")
+                self.assertEqual(self.given(box), ["198.51.100.7"])
+                status = box.run("status")
+                self.assertIn("1 disputed", status)
+                self.assertIn("the probe did not settle it, so 198.51.100.7, the last good answer, stays", status)
 
-                        # They agree again, on an answer that is not the last
-                        # good one: it passes the probe, so it moves.
-                        a.answers["node.example"] = ["198.51.100.8"]
-                        box.run("render")
-                        self.assertEqual(self.row(box)[1:3], ["moved", "198.51.100.8"])
-                finally:
-                    a.close()
-                    b.close()
+                # They agree again, on an answer that is not the last
+                # good one: it passes the probe, so it moves.
+                a.answers["node.example"] = ["198.51.100.8"]
+                box.run("render")
+                self.assertEqual(self.row(box)[1:3], ["moved", "198.51.100.8"])
+        finally:
+            a.close()
+            b.close()
 
     def test_a_system_resolver_tie_break_is_used_but_never_trusted(self):
-        for implementation in ("bash", "rust"):
-            with self.subTest(implementation=implementation):
-                a, b = FakeDoH(), FakeDoH()
-                try:
-                    with self.sandbox(implementation, a, b) as box:
-                        # A fresh box, the sources disagree, the probe fails both
-                        # (the server is down, say), and the system resolver
-                        # answers: its answer is used…
-                        a.answers["node.example"] = ["203.0.113.66"]
-                        b.answers["node.example"] = ["198.51.100.7"]
-                        dig = box.answers / "dig_short_time_2_tries_1_node_example_A"
-                        dig.write_text("203.0.113.66\n")
-                        box.run("render")
-                        self.assertEqual(self.row(box)[1:4], ["disputed", "203.0.113.66", "system resolver"])
-                        # …but on the next refresh it is not "the last good
-                        # answer": the system resolver is asked again, and with
-                        # no answer from it the server gets nothing.
-                        dig.unlink()
-                        box.run("render")
-                        self.assertEqual(self.row(box)[1:4], ["disputed", "-", "-"])
-                        self.assertEqual(self.given(box), [])
-                finally:
-                    a.close()
-                    b.close()
+        a, b = FakeDoH(), FakeDoH()
+        try:
+            with self.sandbox(a, b) as box:
+                # A fresh box, the sources disagree, the probe fails both
+                # (the server is down, say), and the system resolver
+                # answers: its answer is used…
+                a.answers["node.example"] = ["203.0.113.66"]
+                b.answers["node.example"] = ["198.51.100.7"]
+                dig = box.answers / "dig_short_time_2_tries_1_node_example_A"
+                dig.write_text("203.0.113.66\n")
+                box.run("render")
+                self.assertEqual(self.row(box)[1:4], ["disputed", "203.0.113.66", "system resolver"])
+                # …but on the next refresh it is not "the last good
+                # answer": the system resolver is asked again, and with
+                # no answer from it the server gets nothing.
+                dig.unlink()
+                box.run("render")
+                self.assertEqual(self.row(box)[1:4], ["disputed", "-", "-"])
+                self.assertEqual(self.given(box), [])
+        finally:
+            a.close()
+            b.close()
 
 
 def find_singbox():
@@ -428,52 +422,50 @@ class ProbeDrill(unittest.TestCase):
             self.skipTest(f"a listener on this Mac's own address {lan} gets no data, so the second "
                           "candidate cannot answer: is the application firewall on? "
                           "(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate)")
-        for implementation in ("bash", "rust"):
-            with self.subTest(implementation=implementation):
-                a, b = FakeDoH(), FakeDoH()
-                web = ThreadingHTTPServer(("127.0.0.1", 0), Generate204)
-                threading.Thread(target=web.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
-                port = free_port()
-                hole, server = Listener("127.0.0.1", port, sinkhole), Listener(lan, port, socks5)
-                try:
-                    with Sandbox(implementation) as box:
-                        real = box.root / "sing-box.real"
-                        shutil.copy(find_singbox(), real)
-                        box.executable(box.cfg / "bin/sing-box", FAKE_ENGINE.replace(
-                            "  tools)\n", f'  tools) exec "{real}" "$@" ;;\n  never)\n'))
-                        member = {"type": "socks", "tag": "entry", "server": "node.example",
-                                  "server_port": port, "version": "5"}
-                        (box.cfg / "servers.json").write_text(json.dumps([member]))
-                        # Both are this machine's own addresses, which no public
-                        # server has: allowed by name for the drill.
-                        (box.cfg / "escape-dns.txt").write_text(
-                            f"doh {a.url} {b.url}\nallow node.example 127.0.0.1/32 {lan}/32\n")
-                        box.env.update({
-                            "SUB_TEST_DOH": f"{a.port} {b.port}", "ROWT_ESCAPE_DNS_MAX_AGE": "0",
-                            # Twins bind the interface the router would; loopback here.
-                            "ROWT_IFACE": "lo0",
-                            "ROWT_HEALTH_URL": f"http://127.0.0.1:{web.server_port}/generate_204",
-                            "ROWT_HEALTH_TIMEOUT": "4",
-                        })
-                        a.answers["node.example"] = ["127.0.0.1"]  # the sinkhole
-                        b.answers["node.example"] = [lan]          # the server
-                        started = time.monotonic()
-                        box.run("render")
-                        took = time.monotonic() - started
-                        row = next(r.split("\t") for r in (box.cfg / "escape-dns.tsv").read_text().splitlines()
-                                   if r.startswith("node.example\t"))
-                        self.assertEqual(row[1:4], ["probed", lan, b.label])
-                        self.assertGreaterEqual(hole.accepted, 1, "the sinkhole never even got a connection")
-                        self.assertGreaterEqual(server.accepted, 1)
-                        print(f"\n  {implementation}: render with a disputed name took {took:.1f}s; "
-                              f"sinkhole accepted {hole.accepted}, server {server.accepted}")
-                finally:
-                    hole.close()
-                    server.close()
-                    web.shutdown()
-                    web.server_close()
-                    a.close()
-                    b.close()
+        a, b = FakeDoH(), FakeDoH()
+        web = ThreadingHTTPServer(("127.0.0.1", 0), Generate204)
+        threading.Thread(target=web.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        port = free_port()
+        hole, server = Listener("127.0.0.1", port, sinkhole), Listener(lan, port, socks5)
+        try:
+            with Sandbox() as box:
+                real = box.root / "sing-box.real"
+                shutil.copy(find_singbox(), real)
+                box.executable(box.cfg / "bin/sing-box", FAKE_ENGINE.replace(
+                    "  tools)\n", f'  tools) exec "{real}" "$@" ;;\n  never)\n'))
+                member = {"type": "socks", "tag": "entry", "server": "node.example",
+                          "server_port": port, "version": "5"}
+                (box.cfg / "servers.json").write_text(json.dumps([member]))
+                # Both are this machine's own addresses, which no public
+                # server has: allowed by name for the drill.
+                (box.cfg / "escape-dns.txt").write_text(
+                    f"doh {a.url} {b.url}\nallow node.example 127.0.0.1/32 {lan}/32\n")
+                box.env.update({
+                    "SUB_TEST_DOH": f"{a.port} {b.port}", "ROWT_ESCAPE_DNS_MAX_AGE": "0",
+                    # Twins bind the interface the router would; loopback here.
+                    "ROWT_IFACE": "lo0",
+                    "ROWT_HEALTH_URL": f"http://127.0.0.1:{web.server_port}/generate_204",
+                    "ROWT_HEALTH_TIMEOUT": "4",
+                })
+                a.answers["node.example"] = ["127.0.0.1"]  # the sinkhole
+                b.answers["node.example"] = [lan]          # the server
+                started = time.monotonic()
+                box.run("render")
+                took = time.monotonic() - started
+                row = next(r.split("\t") for r in (box.cfg / "escape-dns.tsv").read_text().splitlines()
+                           if r.startswith("node.example\t"))
+                self.assertEqual(row[1:4], ["probed", lan, b.label])
+                self.assertGreaterEqual(hole.accepted, 1, "the sinkhole never even got a connection")
+                self.assertGreaterEqual(server.accepted, 1)
+                print(f"\n  render with a disputed name took {took:.1f}s; "
+                      f"sinkhole accepted {hole.accepted}, server {server.accepted}")
+        finally:
+            hole.close()
+            server.close()
+            web.shutdown()
+            web.server_close()
+            a.close()
+            b.close()
 
 
 class HostsFollowDrill(unittest.TestCase):
@@ -530,87 +522,6 @@ class HostsFollowDrill(unittest.TestCase):
                 for p in (router, web):
                     p.terminate()
                     p.wait(timeout=10)
-
-
-# The shell asks its companion rowt-rs for the escape-name check. A companion
-# that does not answer the call — a build from before the arm existed, found
-# beside a newer bin/rowt, as a fleet that bundles its own binaries can end up
-# with — must cost the render the check, not the render (rowt #s33). Shaped
-# like the real thing: a rowt-rs 3.5.19 prints the error on stderr and its
-# usage page on stdout, and exits 1.
-OLD_COMPANION = """#!/bin/bash
-case "$1" in
-  version) echo 'rowt 3.5.19' ;;
-  *) echo "error: unknown command: $1" >&2
-     printf '\\nrowt — split traffic three ways from one local proxy (127.0.0.1:7890)\\n  escape  domains in escape-domains.txt\\n'
-     exit 1 ;;
-esac
-"""
-
-
-class CompanionTests(unittest.TestCase):
-    def tree(self, box, companion):
-        """bin/rowt in a tree of its own, so `_rust_cli` finds what this test put beside it."""
-        tree = box.root / "tree"
-        (tree / "bin").mkdir(parents=True)
-        (tree / "config").mkdir()
-        shutil.copy(ROOT / "bin/rowt", tree / "bin/rowt")
-        for f in (ROOT / "config").glob("*.txt"):
-            shutil.copy(f, tree / "config" / f.name)
-        if companion is not None:
-            box.executable(tree / "bin/rowt-rs", companion)
-        return tree
-
-    def render(self, box, tree, path=None):
-        env = dict(box.env)
-        if path is not None:
-            env["PATH"] = path
-        return subprocess.run(["bash", str(tree / "bin/rowt"), "render"], env=env,
-                              capture_output=True, text=True, timeout=120)
-
-    def dns_tags(self, box):
-        return [s["tag"] for s in json.loads((box.cfg / "host.json").read_text())["dns"]["servers"]]
-
-    def test_a_companion_without_the_arm_costs_the_check_not_the_render(self):
-        with Sandbox("bash") as box:
-            box.executable(box.cfg / "bin/sing-box", FAKE_ENGINE)
-            tree = self.tree(box, OLD_COMPANION)
-            r = self.render(box, tree)
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            # (No names to guard in this fixture, so a working companion gives
-            # the same host.json; the exit status and the lines below carry it.)
-            self.assertNotIn("dns-escape", self.dns_tags(box))
-            host = json.loads((box.cfg / "host.json").read_text())
-            self.assertFalse([o for o in host["outbounds"] if (o.get("domain_resolver") or {}).get("server") == "dns-escape"])
-            said = [line for line in r.stderr.splitlines() if "did not answer the escape-name check" in line]
-            self.assertEqual(len(said), 1, r.stderr)  # refresh and guarded both failed; one line
-            self.assertIn(str((tree / "bin/rowt-rs").resolve()), said[0])  # $HERE is cd -P resolved
-            self.assertIn("(rowt 3.5.19) did not answer the escape-name check (exit 1)", said[0])
-            self.assertNotIn("split traffic three ways", r.stdout)  # the usage page stays out of the render's output
-            self.assertNotIn("unknown command", r.stderr)  # and the companion's own complaint is dropped
-            self.assertNotIn("argjson", r.stderr)
-            # status says so in its own row instead of losing the line.
-            st = subprocess.run(["bash", str(tree / "bin/rowt"), "status"], env=box.env,
-                                capture_output=True, text=True, timeout=120)
-            rows = [line for line in st.stdout.splitlines() if line.startswith("escape dns:")]
-            self.assertEqual(len(rows), 1, st.stdout + st.stderr)
-            self.assertIn("not checked — rowt-rs at", rows[0])
-            self.assertIn("(rowt 3.5.19) did not answer (exit 1)", rows[0])
-
-    @unittest.skipUnless(shutil.which("jq"), "no jq on PATH")
-    def test_no_companion_at_all_renders_without_the_check(self):
-        with Sandbox("bash") as box:
-            box.executable(box.cfg / "bin/sing-box", FAKE_ENGINE)
-            tree = self.tree(box, None)
-            # No rowt-rust on PATH either: only the recorder shims, jq, and the OS.
-            tools = box.root / "tools"
-            tools.mkdir()
-            (tools / "jq").symlink_to(shutil.which("jq"))
-            path = os.pathsep.join([str(box.shims), str(tools), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])
-            r = self.render(box, tree, path)
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertNotIn("dns-escape", self.dns_tags(box))
-            self.assertNotIn("escape-name check", r.stderr)
 
 
 if __name__ == "__main__":

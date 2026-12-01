@@ -275,7 +275,7 @@ machine the corp lane mostly configures itself:
 Three properties keep it cheap and safe, and three rules bound what it can grow
 into:
 
-- **Superset reconcile, minimal reloads** (`config/corp-sync-reconcile.py`): the
+- **Superset reconcile, minimal reloads** (`crates/rowt-core/src/reconcile.rs`): the
   lane only has to *contain* every live route. While it does, nothing is
   rewritten and nothing reloads. When a live route is uncovered, the minimal
   edit restores the superset: add what's missing, drop kept CIDRs that overlap a
@@ -686,7 +686,7 @@ field and would fail the whole config.
   `WatchPaths` reload. Requires `rowt watch install`.
 
   Every tick that **finishes** stamps `~/.config/rowt/watch.tick` on its way
-  out (the shell's EXIT trap; the Rust tick's one `finish_tick`). That mtime is
+  out (the tick's one `finish_tick`). That mtime is
   the only liveness signal the agent has: `launchctl print gui/<uid>/<label>`
   says a job is *registered*, not that ticks complete; a quiet, healthy tick deliberately logs
   nothing to `watch.log`; and `watch.lock` exists only while a tick runs. `rowt
@@ -710,15 +710,16 @@ field and would fail the whole config.
   bootstraps into: `launchctl list <label>` answers for the caller's own
   session, so over SSH a running watchdog read as NOT loaded (rowt #s77).
 
-  The agent runs whichever rowt `rowt` itself runs: since 3.9.0 that is
-  rowt-rs, the Rust CLI. `ROWT_IMPL=bash rowt watch refresh` puts it on the
-  shell instead, and `ROWT_IMPL=rust` puts it back. The choice is kept in
-  `state` (`watch_impl`) and written into the plist as `ROWT_IMPL`, because
-  launchd starts the agent with no shell profile to read it from; with no
-  choice recorded the plist names none and the agent follows the default. Both
-  ticks carry the self-heal above. A change to the plist reaches an installed
-  agent only through it, so a tick without it would leave every upgraded Mac
-  on its old plist, shown as stale, for good.
+  The agent runs the front door, `rowt`, which runs rowt-rs. From 3.9.0 to
+  3.11.x `ROWT_IMPL=bash rowt watch refresh` could put it on the shell, kept
+  in `state` as `watch_impl` and written into the plist as `ROWT_IMPL`; 3.12.0
+  deleted the shell, and rowt-rs runs whatever either says. The plist no
+  longer names one, and the mark (`rowt-watch-plist v4`) was left as it was:
+  an old plist's `ROWT_IMPL=bash` is harmless, so a rewrite of every installed
+  agent would buy nothing, and the next refresh drops it. The self-heal above
+  is how any plist change reaches an installed agent, so the tick must keep
+  it, or every upgraded Mac would stay on its old plist, shown as stale, for
+  good.
 - **Captive portals (hotel/airport Wi-Fi).** Pre-login walled gardens make the
   login popup vanish and the portal page unloadable while the proxy is on. rowt
   handles this automatically — probe hosts on the proxy bypass so the popup
@@ -807,8 +808,8 @@ field and would fail the whole config.
   `geosite` set fetched since). The dry render cannot tell those apart, so the
   one reload applies them too; it is still bounded to once per version. The
   decision is `rowt_core::watch::upgrade_quiet` and `netcheck`'s
-  `upgrade_reload`; the shell's `_watch_upgrade` follows them, and `parity
-  watch-shadow` holds the two to it (`watch-upgrade-busy`, `-woke`, `-idle`).
+  `upgrade_reload`, and `parity watch-shadow` holds the tick to what the shell
+  did (`watch-upgrade-busy`, `-woke`, `-idle`).
 
 - **A lane that is reachable but far too slow (`rowt speed`).** Every other
   signal here is reachability — a small request completes or it does not — and
@@ -1087,7 +1088,7 @@ the manual dance is `rowt proxy off` → log in → `proxy on`.
 
 ### Re-verifying without an airport
 
-`config/fake-portal.py` serves the three portal behaviors on `127.0.0.1:8099`
+`tests/fake-portal.py` serves the three portal behaviors on `127.0.0.1:8099`
 (`/portal` = 200 login page, `/redirect` = 302, `/success` = the Apple body).
 The parity sandbox adds a fourth as a fixture pair, `/aruba` — a 200 whose only
 body URL is a query-carrying refresh back to the probe host, and the hop it
@@ -1097,8 +1098,8 @@ seconds**:
 
 | step | command (`ROWT_CAPTIVE_URL=…`) | expect |
 |---|---|---|
-| portal appears | `…8099/portal bash bin/rowt watch tick` | proxy drops, `captive=1` in `state`, watch.log + audit lines, `rowt status` shows `captive:`, **the browser opens the fake portal page** |
-| portal redirects | `…8099/redirect bash bin/rowt watch tick` (after a `…/success` tick) | as above, but the browser is sent to the redirect target (`http://portal.fake/login` — expect a DNS error there; the `open` is the point) |
+| portal appears | `…8099/portal rowt watch tick` | proxy drops, `captive=1` in `state`, watch.log + audit lines, `rowt status` shows `captive:`, **the browser opens the fake portal page** |
+| portal redirects | `…8099/redirect rowt watch tick` (after a `…/success` tick) | as above, but the browser is sent to the redirect target (`http://portal.fake/login` — expect a DNS error there; the `open` is the point) |
 | still captive | same again | exit 0, **zero** new log lines |
 | probe dies | `…127.0.0.1:9/x …watch tick` | hands-off: state and proxy unchanged |
 | login clears | `…8099/success …watch tick` | proxy restored, `captive=` empty, audit closes |

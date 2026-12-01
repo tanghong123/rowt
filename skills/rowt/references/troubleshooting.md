@@ -199,11 +199,10 @@ Check that the API host is in escape: `rowt explain api.anthropic.com`.
 old VPN on and run `rowt fetch host`. The sing-box engine itself is bundled; nothing
 is downloaded for it.
 
-**A command misbehaves since 3.9.0, and it did not before.** Since 3.9.0 `rowt`
-hands every command to its Rust CLI (rowt-rs); the shell it replaced still ships.
-Run the same command as `ROWT_IMPL=bash rowt <command>`. If only the Rust CLI gets
-it wrong, that is a bug to report, with both outputs. Until it is fixed, the user
-can stay on the shell: `export ROWT_IMPL=bash` in their shell profile, and
-`ROWT_IMPL=bash rowt watch refresh` for the watchdog, which never reads the
-profile and remembers the choice through upgrades. `ROWT_IMPL=rust rowt watch
-refresh` puts the watchdog back.
+**A command misbehaves since an upgrade, and it did not before.** That is a
+bug to report, with the command, its output and `rowt version`. Since 3.12.0
+there is no older implementation to fall back to: the shell that `ROWT_IMPL=bash`
+used to bring back was deleted, and `rowt` runs rowt-rs whatever the variable
+says. A terminal that still sets it gets a note saying it can go; the user
+can remove it from their shell profile. A watchdog installed with it keeps
+working and loses it at the next `rowt watch refresh`.

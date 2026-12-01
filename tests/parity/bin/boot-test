@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# boot-test — does the Rust-rendered configuration actually WORK?
+# boot-test — does the rendered configuration actually WORK?
 #
-# Every other gate compares two implementations. This one asks the only question
-# comparison cannot answer: sing-box is handed the Rust render, and real traffic
-# is pushed through each lane. Canonical equality says the two renders agree; it
-# does not say the thing they agree on boots and routes.
+# Every other gate compares rowt-rs with a recording. This one asks the only
+# question comparison cannot answer: sing-box is handed rowt's render, and real
+# traffic is pushed through each lane. A render that matches its recording may
+# still not boot and route.
 #
 #   tests/parity/bin/boot-test              # synthetic servers: direct + block
 #   tests/parity/bin/boot-test --server TAG # add a real escape server from your
@@ -20,19 +20,18 @@
 # `up`/`down`/`reload`/`restart`/`router down` all reach for it — `reload`
 # re-points it at this instance's port, and `router down` turns it off.
 #
-# Hence ROWT_NO_SYSPROXY=1, exported below. Both implementations funnel every
-# system-proxy write through one guarded function (`_ns_write` in the shell,
-# `sudo_networksetup` in rowt-platform), so with the guard set the whole
-# lifecycle is safe to exercise — which is the point: the interesting paths are
-# exactly the ones that used to be too dangerous to run.
+# Hence ROWT_NO_SYSPROXY=1, exported below. rowt funnels every system-proxy
+# write through one guarded function (`sudo_networksetup` in rowt-platform), so
+# with the guard set the whole lifecycle is safe to exercise — which is the
+# point: the interesting paths are exactly the ones that used to be too
+# dangerous to run.
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
 SELF="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="$(cd -P "$SELF/.." && pwd)"
 ROOT="$(cd -P "$DIR/../.." && pwd)"
-ROWT="$ROOT/bin/rowt"
-RENDER="${PARITY_RUST_RENDER:-$ROOT/target/release/rowt-render}"
+ROWT="$ROOT/bin/rowt"   # the front door: it runs this tree's rowt-rs
 PORT="${BOOT_PORT:-17890}"
 CLASH="${BOOT_CLASH:-19090}"
 REAL_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/rowt"
@@ -79,30 +78,20 @@ fi
 
 export XDG_CONFIG_HOME="$S" ROWT_PORT="$PORT" ROWT_CLASH_PORT="$CLASH"
 export ROWT_NO_SYSPROXY=1   # the whole reason the lifecycle below is safe
-# The shell, by name: rowt-rs is the front door's default (rowt #s92), and the
-# `source "$ROWT"` below would otherwise exec it before detect_iface ran.
-export ROWT_IMPL=bash
 
-echo "1. render, both implementations, and let sing-box judge them"
-bash "$ROWT" render >/dev/null 2>&1 || true
-[ -s "$S/rowt/host.json" ] && cp "$S/rowt/host.json" "$S/bash-host.json" || bad "shell produced no config"
-if [ -x "$RENDER" ]; then
-  "$RENDER" host --config-dir "$S/rowt" --iface "$(bash -c 'source '"$ROWT"' version >/dev/null 2>&1; detect_iface')" \
-    > "$S/rust-host.json" 2>/dev/null || true
-  if diff -q <(jq -S . "$S/bash-host.json") <(jq -S . "$S/rust-host.json") >/dev/null 2>&1; then
-    ok "the two renders agree canonically"
-  else
-    bad "renders differ"
-  fi
-  "$S/rowt/bin/sing-box" check -c "$S/rust-host.json" >/dev/null 2>&1 \
-    && ok "sing-box accepts the RUST render" || bad "sing-box rejects the rust render"
-  cp "$S/rust-host.json" "$S/rowt/host.json"   # boot the Rust one, not the shell's
+# Until 3.12.0 step 1 also rendered with the shell and required the two renders
+# to agree canonically; the shell is gone (rowt #s125).
+echo "1. render, and let sing-box judge it"
+"$ROWT" render >/dev/null 2>&1 || true
+if [ -s "$S/rowt/host.json" ]; then
+  "$S/rowt/bin/sing-box" check -c "$S/rowt/host.json" >/dev/null 2>&1 \
+    && ok "sing-box accepts the render" || bad "sing-box rejects the render"
 else
-  echo "  skip — no rust render built; booting the shell's"
+  bad "rowt render produced no config"
 fi
 
 echo "2. start the router (never 'up' — that would set the system proxy)"
-bash "$ROWT" router up </dev/null >"$S/up.log" 2>&1 || true
+"$ROWT" router up </dev/null >"$S/up.log" 2>&1 || true
 sleep 3
 pid="$(cat "$pidfile" 2>/dev/null || true)"
 if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then ok "router running (pid $pid) on 127.0.0.1:$PORT"
@@ -133,11 +122,11 @@ else
 fi
 
 echo "4. the lifecycle paths that touch the proxy plane — safe under the guard"
-bash "$ROWT" reload </dev/null >"$S/reload.log" 2>&1 && ok "reload completed" || bad "reload failed"
+"$ROWT" reload </dev/null >"$S/reload.log" 2>&1 && ok "reload completed" || bad "reload failed"
 sleep 2
 c="$(code https://www.baidu.com)"
 [ "$c" = 200 ] && ok "still serving after reload (HTTP $c)" || bad "after reload: HTTP $c"
-bash "$ROWT" router down </dev/null >"$S/rdown.log" 2>&1 && ok "router down completed" || bad "router down failed"
+"$ROWT" router down </dev/null >"$S/rdown.log" 2>&1 && ok "router down completed" || bad "router down failed"
 
 echo "5. the machine must be exactly as it was"
 proxy_after="$(networksetup -getsecurewebproxy Wi-Fi 2>/dev/null | tr '\n' ' ')"

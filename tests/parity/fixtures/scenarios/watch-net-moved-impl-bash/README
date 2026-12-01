@@ -1,0 +1,5 @@
+watch-net-moved, with state remembering watch_impl=bash: what a Mac whose
+watchdog was put back on the shell before 3.12.0 (rowt #s92) still holds
+after the upgrade. Nothing reads the key since the shell was deleted (rowt
+#s125), so its watch tick must run all the way through and decide exactly
+what watch-net-moved's does.

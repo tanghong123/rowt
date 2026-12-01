@@ -14,52 +14,44 @@
 #   parity list              show the command matrix
 #   parity run <id>          run one matrix entry, keep the artifacts
 #   parity run -- <args…>    run an ad-hoc rowt command line
-#   parity mask              bash-vs-bash over the matrix; report what still
-#                            differs after normalize.sed (the Phase 0 gate)
+#   parity mask              rowt-rs against itself over the matrix; report
+#                            what still differs after normalize.sed
 #   parity golden            classifier verdicts vs the committed golden
 #   parity corpus            replay the generated corpus through the classifier
-#   parity render-diff       one render case, bash vs Rust, compared canonically
-#   parity render-matrix     every render case (the Phase 1 gate)
+#   parity render-diff       one render case, compared canonically
+#   parity render-matrix     every render case
 #   parity live-fixtures     each scenario whose committed host.json is a render
 #                            of it (spelled @CFG@) still is one; --update rewrites
-#   parity classify-diff     one classifier case, bash vs Rust: lane AND reason
-#   parity classify-matrix   every classifier case (the Phase 2 gate)
-#   parity lanes-diff        lane-list edits, bash vs Rust: files + messages
-#   parity reconcile-diff    corp reconcile, Python vs Rust, over generated cases
-#   parity netdetect-diff    scutil --dns parser, Python vs Rust, over generated cases
-#   parity vless-diff        share-link parser, Python vs Rust: stdout+stderr+status
-#   parity merge-diff        import accumulation, Python vs Rust: the review FILE
-#   parity foreign-diff      other clients' config trees, Python vs Rust
-#   parity sr-diff           Shadowrocket's plist + rules, Python vs Rust
-#   parity geosite-diff      the `add` hint's category lookup, Python vs Rust
-#   parity splitter-diff     sing-box's log stream -> per-lane logs, Python vs Rust
-#   parity watch-diff        watchdog tick: bash's effects vs the FSM's plan
+#   parity classify-diff     one classifier case: lane AND reason
+#   parity classify-matrix   every classifier case
+#   parity lanes-diff        lane-list edits: files + messages
+#   parity reconcile-diff    corp reconcile, over generated cases
+#   parity netdetect-diff    scutil --dns parser, over generated cases
+#   parity vless-diff        share-link parser: stdout+stderr+status
+#   parity merge-diff        import accumulation: the review FILE
+#   parity foreign-diff      other clients' config trees
+#   parity sr-diff           Shadowrocket's plist + rules
+#   parity geosite-diff      the `add` hint's category lookup
+#   parity splitter-diff     sing-box's log stream -> per-lane logs
+#   parity watch-diff        watchdog tick: the effects vs the FSM's plan
+#   parity watch-shadow      watchdog tick, end to end: log, effects, config tree
 #   parity platform-diff     the platform layer, compared by the argv it produces
-#   parity cli-diff          whole commands through rowt-rs vs the shell
-#   parity cli-ledger        how much of the shell rowt-rs can stand in for
-#   parity replay-bundle     re-run a captured divergence against the machine
-#                            state that produced it
-#   parity ledger            regenerate LEDGER.md from bin/rowt
+#   parity cli-diff          whole commands through rowt-rs
 #
-# `mask` compares bash against itself — it characterizes, it does not compare
-# implementations. The cross-implementation gates are `render-diff`/`render-matrix`
-# today, and grow to the whole command surface as later phases port it.
+# Every gate compares rowt-rs with a recording under tests/parity/recorded/
+# (see PARITY_REF below). Until 3.12.0 they compared it, live, with the shell
+# and the config/*.py helpers it was ported from; rowt #s125 deleted both, so
+# "bash" and "Python" below name where a recording came from.
 set -euo pipefail
-
-# Python ≥3.13 colours its tracebacks (and 3.14 its argparse help) whenever
-# FORCE_COLOR is set, whatever stdout is, and terminals and agent harnesses do
-# export it. The Python-vs-Rust gates compare exception names and help text byte
-# for byte, so a coloured Python reads as a difference on every such case — sr-diff
-# reported 83/300 on nothing else. PYTHON_COLORS outranks FORCE_COLOR and NO_COLOR.
-export PYTHON_COLORS=0
 
 SELF="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="$(cd -P "$SELF/.." && pwd)"                 # tests/parity
 ROOT="$(cd -P "$DIR/../.." && pwd)"              # repo root
 ROWT="${PARITY_ROWT:-$ROOT/bin/rowt}"
-# This rowt's version, as bin/rowt declares it. normalize spells it <VER>, so a
-# recording made at one version still compares at the next; cli-diff checks
-# the version itself, unmasked, against rowt-rs before it starts.
+# This rowt's version, as bin/rowt (the front door) declares it. normalize
+# spells it <VER>, so a recording made at one version still compares at the
+# next; cli-diff checks the version itself, unmasked, against rowt-rs before
+# it starts. Nothing here runs bin/rowt: the gates run rowt-rs directly.
 # `|| true`: with no bin/rowt to read, pipefail would end the harness here
 # without a word; the gates that need the version say so themselves.
 VER="$(sed -n 's/^ROWT_VERSION="\(.*\)"$/\1/p' "$ROWT" 2>/dev/null | head -1 || true)"
@@ -372,25 +364,15 @@ run_in() {       # $1=outdir (sandbox already built)  rest=rowt args — stdout 
   # a status case would read this machine's live verdict — and its age, which
   # moves between the two runs. Inside the sandbox it exists only when the
   # scenario ships env/corp-health. Before ENVS, so a case can still override.
-  # ROWT_IMPL: this is the SHELL side, so it runs the shell unless asked. It
-  # used to inherit the caller's ROWT_IMPL, and a terminal with
-  # `export ROWT_IMPL=rust` (the everyday-rowt trial, README) then put rowt-rs
-  # on both sides of every gate built on this function — passing whatever
-  # rowt-rs did. PARITY_BASH_IMPL is the deliberate way in, as for cli-diff;
-  # a case's own ROWT_IMPL= still wins, being in ENVS after it. selftest 50.
   # Bounded by the cap, not PARITY_TIMEOUT: nothing run here waits on anything
   # (a render, an explain, a lane edit take seconds), so the alarm is only
   # there for a hang. At 25 s it cut a render off half-written on a busy box,
   # and render-matrix read that as "no host.json" (rowt #s116).
-  # _rs: as for run_one, the caller's opt-in to run rowt-rs instead. A record
-  # takes rowt-rs as the reference too (see REF_RS).
-  local -a who=(bash "$ROWT") impl=(ROWT_IMPL="${PARITY_BASH_IMPL:-bash}")
-  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=()
-  elif [ "$PARITY_REF" = record ]; then who=("$REF_RS"); impl=(); fi
+  # _rs: as for run_one, the caller's own rowt-rs; else this tree's (REF_RS).
+  local -a who=("${_rs:-$REF_RS}")
   env -i \
     ROWT_CAPTIVE_RETRY= \
     ROWT_CORP_HEALTH="$out/env/corp-health" \
-    ${impl[@]+"${impl[@]}"} \
     ${ENVS[@]+"${ENVS[@]}"} \
     HOME="$out/home" \
     XDG_CONFIG_HOME="$out/home" \
@@ -402,11 +384,10 @@ run_in() {       # $1=outdir (sandbox already built)  rest=rowt args — stdout 
     "${who[@]}" "$@" 2>/dev/null || true
 }
 
-# The commands that characterize ONE implementation (run, mask, golden,
-# live-fixtures) characterize rowt-rs unless the shell is asked for: it is the
-# one that will be left. Their callers say `local _rs; _rs="$(char_rs)"`.
+# The rowt-rs the commands that characterize rowt (run, mask, golden,
+# live-fixtures) run, checked to exist. Their callers say
+# `local _rs; _rs="$(char_rs)"`.
 char_rs() {
-  [ "$PARITY_REF" != shell ] || return 0
   local rs="${PARITY_RUST_CLI:-$ROOT/target/release/rowt-rs}"
   [ -x "$rs" ] || die "no rust cli at $rs — cargo build --release -p rowt-cli"
   printf '%s' "$rs"
@@ -428,20 +409,14 @@ run_one() {      # $1=outdir  rest=rowt args
   # a status case would read this machine's live verdict — and its age, which
   # moves between the two runs. Inside the sandbox it exists only when the
   # scenario ships env/corp-health. Before ENVS, so a case can still override.
-  # ROWT_IMPL: the shell unless asked, never the caller's — see run_in.
   # _stall: the caller's opt-in to `$TMO_STALL` (see there).
   local -a tmo=(perl -e "$TMO" "$TIMEOUT")
   [ "${_stall:-0}" = 1 ] && tmo=(perl -e "$TMO_STALL" "$STALL_CAP" "$TIMEOUT" "$out/trace")
-  # _rs: the caller's opt-in to run that rowt-rs binary instead of the shell
-  # (watch-shadow's other side), with no ROWT_IMPL of the shell's. A record
-  # takes rowt-rs as the reference too (see REF_RS).
-  local -a who=(bash "$ROWT") impl=(ROWT_IMPL="${PARITY_BASH_IMPL:-bash}")
-  if [ -n "${_rs:-}" ]; then who=("$_rs"); impl=()
-  elif [ "$PARITY_REF" = record ]; then who=("$REF_RS"); impl=(); fi
+  # _rs: the caller's own rowt-rs (watch-shadow names it); else this tree's.
+  local -a who=("${_rs:-$REF_RS}")
   env -i \
     ROWT_CAPTIVE_RETRY= \
     ROWT_CORP_HEALTH="$out/env/corp-health" \
-    ${impl[@]+"${impl[@]}"} \
     ${ENVS[@]+"${ENVS[@]}"} \
     HOME="$out/home" \
     XDG_CONFIG_HOME="$out/home" \
@@ -643,20 +618,20 @@ normalize() {    # $1=file $2=outdir — strip everything that legitimately vari
 
 # ---------------------------------------------------------------- recordings
 #
-# The shell is being deleted (rowt #s122, Hong's word on #s121), and with it
-# the Pythons in config/. Every gate whose reference side ran one of them now
+# The shell and the Pythons in config/ were deleted in 3.12.0 (rowt #s125, on
+# the owner's decision #s121). Every gate whose reference side ran one of them
 # compares rowt-rs with what that reference printed and wrote, recorded under
 # tests/parity/recorded/ while it still existed. PARITY_REF says which:
 #
-#   recorded  the default: the reference is read from the recording, and
-#             neither bin/rowt's body nor a config/*.py runs
-#   shell     the reference runs live, as before (until the shell is gone)
-#   record    the reference is rowt-rs (rowt #s125), run live, compared with
-#             rowt-rs again, AND written as the recording; `parity record
-#             <gate> [args]` is this. Where the shell ran, rowt-rs runs; where
-#             a config/*.py ran, the gate's own Rust side does. So a record
+#   recorded  the default: the reference is read from the recording
+#   record    the reference is rowt-rs, run live, compared with rowt-rs
+#             again, AND written as the recording; `parity record <gate>
+#             [args]` is this. Where the shell ran, rowt-rs runs; where a
+#             config/*.py ran, the gate's own Rust side does. So a record
 #             writes what rowt-rs does now, and two runs of it that disagree
 #             (something left unmasked) still refuse to be recorded.
+#
+# PARITY_REF=shell, the live comparison with the shell, went with it.
 #
 # What is recorded is what the gate compared, after its own normalization:
 # the streams, the exit status, the trace, the audit log, the config tree's
@@ -667,13 +642,17 @@ normalize() {    # $1=file $2=outdir — strip everything that legitimately vari
 #
 # A recording changes only on purpose: a deliberate behaviour change re-records
 # the cases it reaches (`PARITY_CASES=… parity record cli-diff`), and the diff
-# of tests/parity/recorded/ is then part of the review. Once the shell is gone
-# the reference for a new recording is rowt-rs itself, so read that diff as
-# what the change does, line by line.
+# of tests/parity/recorded/ is then part of the review. The reference for a
+# new recording is rowt-rs itself, so read that diff as what the change does,
+# line by line.
 REC_DIR="${PARITY_REC_DIR:-$DIR/recorded}"
 PARITY_REF="${PARITY_REF:-recorded}"
-case "$PARITY_REF" in recorded|shell|record) ;; *) die "PARITY_REF is recorded, shell or record (got: $PARITY_REF)" ;; esac
-# The reference a record runs where the shell ran.
+case "$PARITY_REF" in
+  recorded|record) ;;
+  shell) die "PARITY_REF=shell is gone with the shell (rowt #s125): the gates compare rowt-rs with tests/parity/recorded/" ;;
+  *) die "PARITY_REF is recorded or record (got: $PARITY_REF)" ;;
+esac
+# The rowt-rs the sandbox runs, and that a record takes as its reference.
 REF_RS="${PARITY_RUST_CLI:-$ROOT/target/release/rowt-rs}"
 
 rec_key() { # $1=case text -> a file name: a readable slug plus its checksum
@@ -978,102 +957,6 @@ cmd_mask() {
   echo "work dir: $work"
 }
 
-# LEDGER.md is generated so it cannot drift: the command surface comes out of
-# bin/rowt itself (run_command's case arms), not out of memory (§6.8).
-# Subcommands of one cmd_* function: the arms of the case block that dispatches
-# on the first argument. Finding that block matters — taking merely the FIRST
-# case picks up cmd_explain's `case "$lane"`, which would invent subcommands
-# ("explain block") that do not exist. So: match a case on $1 directly, or on
-# the local that was assigned from $1 (cmd_proxy's `action="${1:-status}"`).
-subs_of() {      # $1=function name
-  local body var
-  body="$(sed -n "/^$1()/,/^}/p" "$ROWT")"
-  var="$(printf '%s' "$body" \
-         | sed -n 's/.*[^a-zA-Z_]\([a-zA-Z_][a-zA-Z0-9_]*\)="\${\{0,1\}1[:}-].*/\1/p' | head -1)"
-  printf '%s' "$body" \
-    | awk -v v="$var" '
-        !seen && /case / && ($0 ~ /case +"?\$\{?1[:}"]/ || (v != "" && $0 ~ "case +\"?\\$" v "\"?")) { seen=1; next }
-        seen && /esac/ { exit }
-        seen
-      ' \
-    | sed -n 's/^ *\([a-z"$][a-z0-9|_${}:-]*\)) .*/\1/p' \
-    | tr '|' '\n' \
-    | grep -Ev '^\*$|^\$|^"|\{|^$' | LC_ALL=C sort -u
-}
-
-# Coverage is two-dimensional: the command, and the subcommand that decides
-# whether it mutates. Measuring only the first level would let `watch install`
-# and `router down` hide behind `watch status` and `router status` — precisely
-# the "commands I remembered to test" failure the ledger exists to prevent.
-# The check half of `ledger --check` / `cli-ledger --check`: regenerate into a
-# temp file and report whether the committed one still matches, WITHOUT touching
-# it. A --check that rewrote the file would pass by fixing the thing it was
-# asked to detect.
-#
-# These two tables are the only claim this harness makes about its own coverage,
-# and nothing rebuilt them: `speed` was a command arm for two releases while
-# CLI-LEDGER.md still read "37 of 37 command arms answered natively". A
-# generated file that nothing regenerates is a comment that ages into a lie —
-# and this one aged in the direction that OVER-reports, which is the unsafe one.
-_ledger_check() { # $1=freshly generated  $2=committed  $3=display name  $4=subcommand to rerun
-  local rc=0
-  if [ ! -f "$2" ]; then
-    echo "parity: $3 does not exist — generate it:  tests/parity/bin/parity $4"; rc=1
-  elif diff -u "$2" "$1"; then
-    echo "$3 is up to date"
-  else
-    echo
-    echo "parity: $3 is STALE — the diff above is what regenerating would change."
-    echo "        run:  tests/parity/bin/parity $4"
-    rc=1
-  fi
-  rm -f "$1"
-  return "$rc"
-}
-
-cmd_ledger() {
-  local check=0; [ "${1:-}" = "--check" ] && check=1
-  local pairs rows=0 miss=0 out="$DIR/LEDGER.md"
-  [ "$check" = 1 ] && out="$(mktemp "${TMPDIR:-/tmp}/parity-ledger.XXXXXX")"
-  pairs="$(sed -n '/^run_command()/,/^}/p' "$ROWT" \
-           | sed -n 's/^ *\([a-z_|-]*\)) *\(cmd_[a-z_]*\).*/\1 \2/p')"
-  {
-    echo "# Coverage ledger"
-    echo
-    echo "Generated by \`tests/parity/bin/parity ledger\` — do not hand-edit."
-    echo "Source of truth: \`run_command()\` in bin/rowt, expanded by the first"
-    echo "\`case\` block of each \`cmd_*\` function so subcommands are measured too."
-    echo
-    echo "A phase cannot be declared complete while a row in its scope is unchecked."
-    echo "Subcommands reached only through a \`*\` catch-all cannot be enumerated"
-    echo "from the source and are not listed."
-    echo
-    echo '| command | in matrix | covered by |'
-    echo '|---|---|---|'
-    local line arm func c sub hits target
-    printf '%s\n' "$pairs" | while read -r arm func; do
-      [ -n "$arm" ] || continue
-      for c in $(printf '%s' "$arm" | tr '|' ' '); do
-        local subs; subs="$(subs_of "$func" || true)"
-        if [ -z "$subs" ]; then
-          hits="$(matrix_rows | awk -F'\t' -v c="$c" '{n=split($3,a," "); for(i=1;i<=n;i++) if (a[i]!~/=/) {if (a[i]==c) printf "%s ", $1; break}}')"
-          [ -n "$hits" ] && printf '| `%s` | yes | %s|\n' "$c" "$hits" || printf '| `%s` | **no** | — |\n' "$c"
-        else
-          for sub in $subs; do
-            target="$c $sub"
-            hits="$(matrix_rows | awk -F'\t' -v t="$target" '{n=split($3,a," "); s=""; for(i=1;i<=n;i++) if (a[i]!~/=/) {s=a[i] " " a[i+1]; break} if (s==t) printf "%s ", $1}')"
-            [ -n "$hits" ] && printf '| `%s %s` | yes | %s|\n' "$c" "$sub" "$hits" || printf '| `%s %s` | **no** | — |\n' "$c" "$sub"
-          done
-        fi
-      done
-    done
-  } > "$out"
-  [ "$check" = 1 ] && { _ledger_check "$out" "$DIR/LEDGER.md" "LEDGER.md" "ledger"; return; }
-  rows="$(grep -c '^| `' "$out" || true)"
-  miss="$(grep -c '| \*\*no\*\* |' "$out" || true)"
-  echo "wrote $out — $rows rows, $miss uncovered"
-}
-
 # Replay the generated corpus through the classifier and emit one verdict per
 # destination. In Phase 2 this runs against both implementations and the two
 # outputs must be identical; today it produces the bash baseline. One sandbox is
@@ -1183,8 +1066,8 @@ cmd_classify_matrix() {
 # where a reimplementation goes wrong on inputs nobody thought to write down.
 cmd_reconcile_diff() { # [count]
   local rust="${PARITY_RUST_RECONCILE:-$ROOT/target/release/rowt-reconcile}"
-  local py="$ROOT/config/corp-sync-reconcile.py"
-  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
+  # A record's reference (config/corp-sync-reconcile.py until 3.12.0): this gate's own Rust side.
+  local -a ref=("$rust")
   [ -x "$rust" ] || die "no rust reconcile at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-reconcile.XXXXXX")"
@@ -1230,8 +1113,8 @@ cmd_reconcile_diff() { # [count]
 # order, and corp_suggest shows it to a human in that order).
 cmd_netdetect_diff() { # [count]
   local rust="${PARITY_RUST_NETDETECT:-$ROOT/target/release/rowt-netdetect}"
-  local py="$ROOT/config/net-detect.py"
-  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
+  # A record's reference (config/net-detect.py until 3.12.0): this gate's own Rust side.
+  local -a ref=("$rust")
   [ -x "$rust" ] || die "no rust netdetect at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-netdetect.XXXXXX")"
@@ -1282,8 +1165,8 @@ cmd_netdetect_diff() { # [count]
 # growing number of them is visible rather than silent.
 cmd_vless_diff() { # [count]
   local rust="${PARITY_RUST_VLESS:-$ROOT/target/release/rowt-vless}"
-  local py="$ROOT/config/vless-parse.py"
-  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
+  # A record's reference (config/vless-parse.py until 3.12.0): this gate's own Rust side.
+  local -a ref=("$rust")
   [ -x "$rust" ] || die "no rust parser at $rust — cargo build --release -p rowt-core"
   local work n fails=0 squashed=0 d
   # Two normalizations, both for the same reason — the part that is interpreter
@@ -1299,15 +1182,14 @@ cmd_vless_diff() { # [count]
   '
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-vless.XXXXXX")"
   py_corpus_begin vless-diff "${1:-}" 400
-  # This corpus is RECORDED with its inputs, not regenerated: gen-link-cases
-  # draws its --links outbounds from vless-parse.py itself, which goes with
-  # the shell. So the cases come out of the recording, and the generator runs
-  # only when recording. A --sub case also carries the `body` its file:// URL
-  # names, and its argv names it under <WORK>, which becomes this run's work
+  # This corpus is RECORDED with its inputs, not regenerated: its generator
+  # (gen-link-cases.py, deleted in 3.12.0) drew its --links outbounds from
+  # vless-parse.py itself, which went with the shell. So the cases come out of
+  # the recording. A --sub case also carries the `body` its file:// URL names,
+  # and its argv names it under <WORK>, which becomes this run's work
   # directory again here.
-  # A record takes rowt-rs as the reference (see REF_RS) and so cannot run the
-  # generator either: it takes the inputs from the recording it replaces, and
-  # rewrites only what the reference answered. The corpus keeps its size.
+  # A record takes the inputs from the recording it replaces, and rewrites
+  # only what the reference answered. The corpus keeps its size.
   local c cw src="$GREC_DIR" had
   if [ "$PARITY_REF" = record ]; then
     [ -f "$REC_DIR/vless-diff.rec" ] || die "vless-diff has no recording to take its inputs from (its generator needs vless-parse.py)"
@@ -1316,22 +1198,18 @@ cmd_vless_diff() { # [count]
     had="$(cat "$src/corpus/count" 2>/dev/null || true)"
     [ "$PY_N" = "$had" ] || die "vless-diff's inputs are the $had recorded cases, and nothing can draw more (its generator needs vless-parse.py) — record it with no count"
   fi
-  if [ "$PARITY_REF" != shell ]; then
-    n=0
-    for c in "$src"/case*; do
-      [ -d "$c" ] || continue
-      cw="$work/$(basename "$c")"
-      mkdir -p "$cw"
-      W="$work" perl -pe 's/<WORK>/$ENV{W}/g' "$c/argv" > "$cw/argv"
-      cp "$c/stdin" "$cw/"
-      if [ -f "$c/body" ]; then cp "$c/body" "$cw/"; fi
-      n=$((n + 1))
-    done
-    [ "$n" = "$PY_N" ] || die "vless-diff's recording holds $n cases, not the $PY_N it says — parity record vless-diff"
-    if [ "$src" != "$GREC_DIR" ]; then rm -rf "${src:?}"; fi
-  else
-    n="$(python3 "$SELF/gen-link-cases.py" "$work" "$PY_N")"
-  fi
+  n=0
+  for c in "$src"/case*; do
+    [ -d "$c" ] || continue
+    cw="$work/$(basename "$c")"
+    mkdir -p "$cw"
+    W="$work" perl -pe 's/<WORK>/$ENV{W}/g' "$c/argv" > "$cw/argv"
+    cp "$c/stdin" "$cw/"
+    if [ -f "$c/body" ]; then cp "$c/body" "$cw/"; fi
+    n=$((n + 1))
+  done
+  [ "$n" = "$PY_N" ] || die "vless-diff's recording holds $n cases, not the $PY_N it says — parity record vless-diff"
+  if [ "$src" != "$GREC_DIR" ]; then rm -rf "${src:?}"; fi
   for d in "$work"/case*; do
     local args=() line rc
     while IFS= read -r line; do args+=("$line"); done < "$d/argv"
@@ -1401,8 +1279,8 @@ cmd_vless_diff() { # [count]
 # there. The byte comparison is what keeps the two from being "unified".
 cmd_merge_diff() { # [count]
   local rust="${PARITY_RUST_MERGE:-$ROOT/target/release/rowt-import-merge}"
-  local py="$ROOT/config/import-merge.py"
-  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
+  # A record's reference (config/import-merge.py until 3.12.0): this gate's own Rust side.
+  local -a ref=("$rust")
   [ -x "$rust" ] || die "no rust merger at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-merge.XXXXXX")"
@@ -1479,8 +1357,8 @@ cmd_merge_diff() { # [count]
 # compares exactly, so the notes printed on the way to the crash are pinned.
 cmd_foreign_diff() { # [count]
   local rust="${PARITY_RUST_FOREIGN:-$ROOT/target/release/rowt-foreign-import}"
-  local py="$ROOT/config/foreign-import.py"
-  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
+  # A record's reference (config/foreign-import.py until 3.12.0): this gate's own Rust side.
+  local -a ref=("$rust")
   [ -x "$rust" ] || die "no rust importer at $rust — cargo build --release -p rowt-core"
   local work n fails=0 squashed=0 d
   local squash='
@@ -1563,8 +1441,8 @@ cmd_foreign_diff() { # [count]
 # matters while reproducing CPython's frame lines does not.
 cmd_sr_diff() { # [count]
   local rust="${PARITY_RUST_SR:-$ROOT/target/release/rowt-sr-import}"
-  local py="$ROOT/config/sr-import.py"
-  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
+  # A record's reference (config/sr-import.py until 3.12.0): this gate's own Rust side.
+  local -a ref=("$rust")
   [ -x "$rust" ] || die "no rust importer at $rust — cargo build --release -p rowt-core"
   local work n fails=0 squashed=0 d
   local squash='
@@ -1637,8 +1515,8 @@ cmd_sr_diff() { # [count]
 # what the second saw.
 cmd_geosite_diff() { # [count]
   local rust="${PARITY_RUST_GEOSITE:-$ROOT/target/release/rowt-geosite}"
-  local py="$ROOT/config/geosite-lookup.py"
-  local -a ref=(python3 "$py"); if [ "$PARITY_REF" = record ]; then ref=("$rust"); fi
+  # A record's reference (config/geosite-lookup.py until 3.12.0): this gate's own Rust side.
+  local -a ref=("$rust")
   [ -x "$rust" ] || die "no rust geosite at $rust — cargo build --release -p rowt-core"
   local work n fails=0 d
   work="$(mktemp -d "${TMPDIR:-/tmp}/parity-geosite.XXXXXX")"
@@ -1720,9 +1598,8 @@ cmd_geosite_diff() { # [count]
 # race — fed a file, each side reads to EOF and exits, and the logs are on disk
 # when it does.
 #
-# The Python half is extracted from bin/rowt rather than kept as a fixture: it
-# lives in a heredoc, and a copy would drift the first time someone edited the
-# original.
+# The reference was the Python splitter in bin/rowt's heredoc until 3.12.0;
+# its logs are the recording now, and a record's reference is rowt-rs's own.
 cmd_splitter_diff() { # [count]
   local rs="${PARITY_RUST_CLI:-$ROOT/target/release/rowt-rs}"
   [ -x "$rs" ] || die "no rust cli at $rs — cargo build --release -p rowt-cli"
@@ -1731,14 +1608,6 @@ cmd_splitter_diff() { # [count]
   py_corpus_begin splitter-diff "${1:-}" 120
   n="$(python3 "$SELF/gen-splitter-cases.py" "$work" "$PY_N")"
   py_corpus_check splitter-diff "$work" || { grec_end 1 || true; return 1; }
-  # The Python is the shell's own heredoc, so it exists only while the shell
-  # does: recorded, its logs come from the recording. Taken out after the
-  # fingerprint, which is of the generated cases alone.
-  # A record's reference is rowt-rs's own splitter (see REF_RS).
-  if [ "$PARITY_REF" = shell ]; then
-    awk '/^read -r -d .. SPLITTER_PY <</{f=1;next} f&&/^PY$/{exit} f' "$ROWT" > "$work/splitter.py"
-    [ -s "$work/splitter.py" ] || die "could not extract SPLITTER_PY from $ROWT (heredoc moved?)"
-  fi
   for d in "$work"/case*; do
     local side sides="py rs" f
     if [ "$PARITY_REF" = recorded ]; then
@@ -1751,11 +1620,8 @@ cmd_splitter_diff() { # [count]
     fi
     for side in $sides; do
       rm -rf "$d/$side"; mkdir -p "$d/$side"
-      if [ "$side" = py ] && [ "$PARITY_REF" = record ]; then
+      if [ "$side" = py ]; then
         "$rs" _splitter "$d/py/host.log" "$d/py" < "$d/stdin" > /dev/null 2>&1 || true
-      elif [ "$side" = py ]; then
-        PYTHONUTF8=1 python3 "$work/splitter.py" "$d/py/host.log" "$d/py" \
-          < "$d/stdin" > /dev/null 2>&1 || true
       else
         "$rs" _splitter "$d/rs/host.log" "$d/rs" < "$d/stdin" > /dev/null 2>&1 || true
       fi
@@ -2012,22 +1878,10 @@ watch_show() { # $1, $2 as watch_cmp
 }
 
 # The watchdog's tick, end to end, on the machine states watch-shadow-cases.txt
-# lists. Live, the shell's tick runs with its shadow armed, and the shadow's own
-# verdict must be `identical`; that half goes with the shell. In every mode
-# rowt-rs's tick runs on the same state, must log what the shell's tick logged
-# (recorded, or just run), and must meet the case's expectation itself.
+# lists. rowt-rs's tick must log, do and leave what the reference tick did
+# (the shell's, recorded with its shadow armed until 3.12.0; a record's is a
+# second rowt-rs tick), and must meet the case's expectation itself.
 cmd_watch_shadow() {
-  local rust="${PARITY_RUST_WATCH:-$ROOT/target/release/rowt-watch-tick}"
-  [ -x "$rust" ] || die "no rust planner at $rust — cargo build --release -p rowt-core"
-  # A planner the shell cannot FIND is not an error to the shell: `_watch_shadow`
-  # returns quietly and every case "passes". So resolve it the way `_watch_bin`
-  # does — `$HERE/bin`, then `$HERE/target/release` — and only link when neither
-  # holds it, which is the case when the caller is running from a repo copy that
-  # has no target/ (selftest).
-  local linked=""
-  if [ ! -x "$ROOT/bin/rowt-watch-tick" ] && [ ! -x "$ROOT/target/release/rowt-watch-tick" ]; then
-    ln -sf "$rust" "$ROOT/bin/rowt-watch-tick" && linked="$ROOT/bin/rowt-watch-tick"
-  fi
   # An optional substring picks one case — selftest mutates one decision at a
   # time and has no reason to pay for the whole list per mutation.
   local only="${1:-}"
@@ -2065,7 +1919,6 @@ cmd_watch_shadow() {
     local purl="http://captive.apple.com/hotspot-detect.html"
     case "$line" in *ROWT_CAPTIVE_URL=*) purl="${line##*ROWT_CAPTIVE_URL=}"; purl="${purl%% *}" ;; esac
     local out; out="$(mktemp -d "${TMPDIR:-/tmp}/parity-shadow.XXXXXX")"
-    local log="$out/home/rowt/log/parity.log"
     local id; id="$(printf '%s' "$line" | sed -e 's/ *watch tick$//' -e 's/[A-Z_]*=//g' -e 's|http://127.0.0.1:8099/||' -e 's|http://127.0.0.1:9/x|unreachable|' -e 's/  */-/g')"
     local key; key="$(rec_key "$line")"
     # rowt-rs's own tick, on the same machine state: what it logged must be
@@ -2137,52 +1990,8 @@ cmd_watch_shadow() {
       fi
       continue
     fi
-    # shellcheck disable=SC2086 — the case line is intentionally word-split
-    run_one "$out" ROWT_WATCH_SHADOW=1 $line
-    watch_sides "$out" shell. shadow
-    grec_put "$key" watch.log "$out/shell.log"
-    grec_put "$key" effects "$out/shell.effects"
-    grec_put "$key" fsstate.n "$out/shell.fsstate.n"
-    watch_cmp "$out/shell." "$rsout/rs."
-    if [ "$(cat "$out/rc" 2>/dev/null)" = 142 ]; then
-      # Killed by the harness, not stopped by the shell: see watch-diff.
-      fails=$((fails + 1)); echo "[$id] DID NOT FINISH — no progress for ${TIMEOUT}s, or past ${STALL_CAP}s in all"
-      echo "    artifacts: $out"
-    elif [ ! -s "$log" ]; then
-      # Silence is the failure mode this gate exists to catch: an unarmed shadow,
-      # a missing planner, a tick that exited before the comparator ran.
-      fails=$((fails + 1)); echo "[$id] NO VERDICT — the shadow never ran"
-      echo "    artifacts: $out"
-    elif grep -q DIVERGED "$log"; then
-      fails=$((fails + 1)); echo "[$id] DIVERGED"
-      sed 's/^/    /' "$log" | head -20
-      echo "    artifacts: $out"
-    elif [ -n "$probes" ] && [ "$(grep -c "^curl .* $purl\$" "$out/trace" 2>/dev/null || true)" != "$probes" ]; then
-      fails=$((fails + 1)); echo "[$id] identical, but the tick probed $purl $(grep -c "^curl .* $purl\$" "$out/trace" 2>/dev/null || true) time(s), not $probes"
-      echo "    artifacts: $out"
-    elif [ -n "$last" ] && ! grep -qx "result=$last" "$out/home/rowt/watch.last" 2>/dev/null; then
-      fails=$((fails + 1)); echo "[$id] identical, but watch.last does not record result=$last"
-      sed 's/^/      /' "$out/home/rowt/watch.last" 2>/dev/null || echo "      (no watch.last)"
-      echo "    artifacts: $out"
-    elif [ -n "$expect" ] && ! grep -qF "$expect" "$out/home/rowt/log/watch.log" 2>/dev/null; then
-      fails=$((fails + 1)); echo "[$id] identical, but the tick never reached what this case is for"
-      echo "    expected the shell to log: $expect"
-      echo "    it logged:"; sed 's/^/      /' "$out/home/rowt/log/watch.log" 2>/dev/null || echo "      (nothing)"
-      echo "    artifacts: $out"
-    elif [ -n "$rs_bad" ]; then
-      fails=$((fails + 1)); echo "[$id] $rs_bad"
-      echo "    artifacts: $out $rsout"
-    elif [ -n "$WATCH_BAD" ]; then
-      fails=$((fails + 1)); echo "[$id] the shell's shadow agrees, but rowt-rs's own tick differs:$WATCH_BAD"
-      watch_show "$out/shell." "$rsout/rs."
-      echo "    artifacts: $out $rsout"
-    else
-      echo "[$id] identical"
-      rm -rf "$out" "$rsout"
-    fi
   done < "$DIR/watch-shadow-cases.txt"
   grec_end "$fails" || fails=$((fails + 1))
-  [ -n "$linked" ] && rm -f "$linked"
   echo
   # A filter that matched nothing looks exactly like a gate that passed.
   [ "$total" -gt 0 ] || die "no shadow case matches '${only}'"
@@ -2200,10 +2009,9 @@ cmd_platform_diff() {
   grec_begin platform-diff 1
   while IFS= read -r line; do
     case "$line" in ''|'#'*) continue ;; esac
-    local id rest shell_expr probe_args
+    local id rest probe_args
     id="$(printf '%s' "${line%%|*}" | sed -e 's/ *$//')"
     rest="${line#*|}"
-    shell_expr="$(printf '%s' "${rest%%|*}" | sed -e 's/^ *//' -e 's/ *$//')"
     probe_args="$(printf '%s' "${rest#*|}" | sed -e 's/^ *//' -e 's/ *$//')"
     total=$((total + 1))
     local A B
@@ -2218,26 +2026,14 @@ cmd_platform_diff() {
       fi
     else
     make_sandbox "$A"
-    if [ "$PARITY_REF" = record ]; then
-    # A record's reference is rowt-rs (see REF_RS): its own probe, as below.
+    # A record's reference is rowt-rs's own probe, run as below. The case's
+    # middle column, the shell helper it was compared with until 3.12.0, is
+    # kept as a note of what each probe stands for.
     # shellcheck disable=SC2086
     env -i HOME="$A/home" XDG_CONFIG_HOME="$A/home" \
         PATH="$A/shims:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb LC_ALL=C TZ=UTC \
         PARITY_TRACE="$A/trace" PARITY_ENV="$A/env" \
         "$probe" $probe_args >/dev/null 2>&1 || true
-    else
-    # Source rowt with `version` so main() is a cheap no-op, truncate the trace,
-    # then call the helper itself. Running it through `rowt run` would exec a NEW
-    # shell where rowt's functions do not exist — which silently compared two
-    # unrelated traces the first time this was written. ROWT_IMPL=bash: since
-    # 3.9.0 main() hands every command to rowt-rs by default, and an exec there
-    # would replace this shell before the helper ran (rowt #s92).
-    env -i HOME="$A/home" XDG_CONFIG_HOME="$A/home" \
-        PATH="$A/shims:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb LC_ALL=C TZ=UTC \
-        PARITY_TRACE="$A/trace" PARITY_ENV="$A/env" ROWT_IMPL=bash \
-        bash -c 'source "$0" version >/dev/null 2>&1; : > "$PARITY_TRACE"; '"$shell_expr"' >/dev/null 2>&1 || true' \
-        "$ROWT" || true
-    fi
     [ -f "$A/trace" ] || : > "$A/trace"
     normalize "$A/trace" "$A" > "$A/trace.n"
     grec_put "$id" trace "$A/trace.n"
@@ -2290,9 +2086,10 @@ cli_norm() { # $1=outdir  $2=1 when the case's trace compares as a set
   #
   # They cannot be compared here, in either direction: the hint reaches the
   # network through curl in Rust and through urllib in the Python, curl is
-  # shimmed and urllib is not, and cli-diff's default mode deliberately runs
-  # the Python on the bash side. So these lines record WHICH HTTP CLIENT ran
-  # rather than whether rowt tried to fetch — the same thing pool.rs says
+  # shimmed and urllib is not, and until 3.12.0 cli-diff deliberately ran
+  # the Python on the shell's side, so the recordings cannot hold them. They
+  # record WHICH HTTP CLIENT ran rather than whether rowt tried to fetch — the
+  # same thing pool.rs says
   # about subscriptions. What the fetch actually DID is compared by
   # `geosite-diff`, which diffs the cache directory afterwards.
   #
@@ -2363,12 +2160,10 @@ cmd_cli_diff() {
   _rv="$("$rs" version 2>/dev/null | awk '{print $2}')"
   [ -z "$_sv" ] || [ -z "$_rv" ] || [ "$_sv" = "$_rv" ] || \
     die "rowt-rs is v$_rv but bin/rowt is v$_sv — rebuild (cargo build --release) or the audit lines will differ on every case"
-  # curl is shimmed in this sandbox and urllib is NOT, so with ROWT_PY=1 the
-  # bash side's geosite hint was making real requests to github.com — twelve
-  # umbrella categories per `<lane> add`, from a gate. Slow, non-hermetic, and
-  # it timed out `corp-synced escape add` often enough to look like a real
-  # divergence while passing on the retry. Nothing listens on port 1, so both
-  # sides now fail fast and identically.
+  # The geosite hint's downloads go nowhere: when the shell's side ran its
+  # Python helper, whose urllib this sandbox did not shim, it made real requests
+  # to github.com from a gate. Nothing listens on port 1, so a lookup fails
+  # fast and the same way every time.
   local DEAD_URL="http://127.0.0.1:1"
   local fails=0 total=0 line
   local -a seen_recs=()
@@ -2461,50 +2256,17 @@ cmd_cli_diff() {
     # `tail -f`, and a gate that can wedge forever is a gate nobody runs. It
     # also puts the case in its own session, which is what makes a command that
     # prompts on /dev/tty answerable here — see the wrapper.
+    # A record's reference is rowt-rs, the same binary as the side it is
+    # compared with, run twice (see REF_RS).
     # shellcheck disable=SC2086 — the case line is intentionally word-split
-    # PARITY_BASH_IMPL=rust puts §6.6's wrapper in the path on the BASH side, so
-    # the run compares rowt-rs against ITSELF through bin/rowt. That proves one
-    # thing only — that the front door is transparent — and it is worth being
-    # blunt that a green run here says nothing about whether anything was ported
-    # correctly: both sides are the same binary, so a wrong answer matches a
-    # wrong answer. What it can catch is a wrapper that drops an argument,
-    # mangles the exit status, doubles an audit line, or fails to exec at all.
-    # selftest 27 breaks the wrapper on purpose and requires this to notice.
-    #
-    # ROWT_PY=1 keeps the PYTHONS on the bash side. bin/rowt runs the Rust
-    # helpers now, and without this every import case would compare rowt-rs's
-    # extractor against rowt-rs's extractor — green, and about nothing. The
-    # dedicated gates (vless/merge/foreign/sr/netdetect/geosite-diff) replay the
-    # Pythons directly and are unaffected either way; what this preserves is the
-    # part only cli-diff sees, which is the extractor's output as it reaches the
-    # jq around it, the .tmp→mv, the 0600 and the audit line.
-    # PARITY_BASH_IMPL=rust deliberately wins over it: that mode is asking for
-    # the wrapper, and the wrapper execs a binary that has no Pythons to go back
-    # to. selftest 28 requires this to be the way round it is.
-    #
-    # ROWT_DELEGATED=1 holds this side on the shell whatever the front door
-    # would pick (rowt #s92: rowt-rs is the default, so an unset ROWT_IMPL no
-    # longer means the shell). Not ROWT_IMPL=bash: `watch install|refresh`
-    # writes an explicit ROWT_IMPL into state as watch_impl, so pinning it here
-    # would record bash on this side of every watch case while rowt-rs, run
-    # directly, records nothing — and the case every upgraded Mac takes, no
-    # choice made, would never be compared. The marker is what rowt-rs sets when
-    # it hands a command to the shell; the front door reads it as "already
-    # chosen" and nothing else in the shell reads it. selftest 54.
-    local -a shell_side=(ROWT_DELEGATED=1) py_side=(ROWT_PY="${PARITY_BASH_PY:-1}") ref=(bash "$ROWT")
-    [ -n "${PARITY_BASH_IMPL:-}" ] && shell_side=(ROWT_IMPL="$PARITY_BASH_IMPL")
-    # A record's reference is rowt-rs (see REF_RS), with nothing of the shell's.
-    if [ "$PARITY_REF" = record ]; then shell_side=(); py_side=(); ref=("$rs"); fi
     ( env -i HOME="$A/home" XDG_CONFIG_HOME="$A/home" \
         PATH="$A/shims:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb LC_ALL=C TZ=UTC \
         PARITY_TRACE="$A/trace" PARITY_ENV="$A/env" \
         ROWT_GEOSITE_BASE="$DEAD_URL" ROWT_CAPTIVE_RETRY= \
         ROWT_CORP_HEALTH="$A/env/corp-health" \
         ${cenv[@]+"${cenv[@]}"} \
-        ${py_side[@]+"${py_side[@]}"} \
-        ${shell_side[@]+"${shell_side[@]}"} \
         perl -e "$TMO" "$tmo" \
-        "${ref[@]}" $cmdline > "$A/out" 2>/dev/null < /dev/null ) 2>/dev/null || arc=$?
+        "$rs" $cmdline > "$A/out" 2>/dev/null < /dev/null ) 2>/dev/null || arc=$?
     echo "$arc" > "$A/rc"
     cli_norm "$A" "$unordered"
     fi
@@ -2528,7 +2290,7 @@ cmd_cli_diff() {
     local bad="" f
     diff -q "$A/out.n" "$B/out.n" >/dev/null 2>&1 || bad="$bad stdout"
     [ "$arc" = "$brc" ] || bad="$bad rc($arc/$brc)"
-    # The lane files, raw, while the shell still runs live. A recording holds
+    # The lane files, raw, when the reference runs live (a record). A recording holds
     # them in the config tree's listing below (and their content when the
     # command changed them), so the recorded comparison loses nothing but the
     # nicer name in the report.
@@ -2609,8 +2371,7 @@ cmd_cli_diff() {
       rm -rf "$A" "$B"
     fi
   # PARITY_CASES exists to iterate on ONE new case without paying for the
-  # whole sweep. The ledger reads cli-cases.txt directly, so a shortened list
-  # cannot quietly become the published coverage.
+  # whole sweep.
   done < "${PARITY_CASES:-$DIR/cli-cases.txt}"
   echo
   echo "cli surface: $((total - fails))/$total commands identical"
@@ -2632,177 +2393,6 @@ cmd_cli_diff() {
     fi
   fi
   [ "$fails" -eq 0 ]
-}
-
-# Replay a divergence bundle the shadow captured on a real machine.
-#
-# The bundle's env/ holds the RAW command output the observation was built from,
-# keyed the way the recorder shim expects — so dropping it into a sandbox makes
-# both implementations see exactly the machine that disagreed, offline and as
-# many times as you like. A divergence stops being a report and becomes a case.
-cmd_replay_bundle() {
-  local b="${1:?usage: parity replay-bundle <log/parity/DIR>}"
-  [ -d "$b/env" ] || die "no env/ in $b — not a divergence bundle"
-  local rust="${PARITY_RUST_WATCH:-$ROOT/target/release/rowt-watch-tick}"
-  local out; out="$(mktemp -d "${TMPDIR:-/tmp}/parity-replay.XXXXXX")"
-  make_sandbox "$out"
-  cp -R "$b/env/." "$out/env/" 2>/dev/null || true
-  [ -f "$b/state" ] && cat "$b/state" >> "$out/home/rowt/state"
-
-  echo "=== the machine as it was (captured outputs) ==="
-  local f
-  for f in "$b"/env/*; do
-    printf '  %s\n' "$(basename "$f")"
-  done
-
-  # Pin the captive verdict to what the bundle recorded. The shell re-probes on
-  # every tick, so without this the replay would classify the portal afresh and
-  # take a different branch than the one being debugged — a replay that answers
-  # a question you did not ask.
-  local cap url
-  cap="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["obs"].get("captive",""))' "$b/obs.json" 2>/dev/null || true)"
-  case "$cap" in
-    captive) url=http://127.0.0.1:8099/portal ;;
-    clear)   url=http://127.0.0.1:8099/success ;;
-    unknown) url=http://127.0.0.1:9/x ;;
-    *)       url="" ;;
-  esac
-  echo "=== shell, replayed against it (captive pinned to '${cap:-unrecorded}') ==="
-  run_in "$out" ${url:+ROWT_CAPTIVE_URL=$url} watch tick >/dev/null 2>&1 || true
-  sed -e 's/^[0-9-]* [0-9:]*  //' "$out/home/rowt/log/watch.log" 2>/dev/null | sed 's/^/  /' || echo "  (no decisions)"
-
-  echo "=== what the shell decided when it diverged ==="
-  sed 's/^/  /' "$b/actual" 2>/dev/null || echo "  (none)"
-
-  echo "=== rust plan, from the recorded observation ==="
-  if [ -x "$rust" ] && [ -f "$b/obs.json" ]; then
-    "$rust" --obs "$b/obs.json" 2>&1 | sed 's/^/  /'
-    # The guard observation carries no net_id, no bound_iface and no health —
-    # netcheck has its own, and replaying only the guard is how a netcheck
-    # divergence gets read as "the planner cannot see the network".
-    if [ -f "$b/obs-netcheck.json" ]; then
-      "$rust" --obs "$b/obs-netcheck.json" --phase netcheck 2>&1 | sed 's/^/  /'
-    else
-      echo "  (guard only — no obs-netcheck.json; bundle predates rowt 3.4.12"
-      echo "   or the tick stopped in the guard phase)"
-    fi
-  else
-    echo "  (no planner built, or no obs.json)"
-  fi
-  echo
-  echo "sandbox kept for poking at: $out"
-}
-
-# How much of the shell can rowt-rs actually stand in for? Generated from both
-# sides so the answer is measured, never estimated: the arms come out of
-# run_command(), the coverage out of rowt-rs's own dispatch, and the "gated"
-# column out of cli-cases.txt. A command that rowt-rs handles but nothing
-# compares is not ported — it is untested code that happens to exist.
-cmd_cli_ledger() {
-  local check=0; [ "${1:-}" = "--check" ] && check=1
-  local out="$DIR/CLI-LEDGER.md"
-  [ "$check" = 1 ] && out="$(mktemp "${TMPDIR:-/tmp}/parity-cli-ledger.XXXXXX")"
-  local rs_src="$ROOT/crates/rowt-cli/src/main.rs"
-  local arms impl gated c
-  arms="$(sed -n '/^run_command()/,/^}/p' "$ROWT" | sed -n 's/^ *\([a-z_|-]*\)) *cmd_.*/\1/p' | tr '|' '\n' | LC_ALL=C sort -u | grep -v '^$')"
-  # Until rowt #s124, `native()` said which arms rowt-rs answered rather than
-  # handing them to the shell, and this read it. Since then there is no
-  # native(): rowt-rs answers every arm and hands nothing on, so every arm is
-  # native. Asked first, because under pipefail a grep over an empty range ends
-  # the script. (This ledger goes with the shell, #s125.)
-  local has_native=0
-  grep -q '^fn native(' "$rs_src" && has_native=1
-  if [ "$has_native" = 1 ]; then
-    impl="$(sed -n '/^fn native(/,/^}/p' "$rs_src" \
-            | grep -oE '"[a-z_-]+"' | tr -d '"' | LC_ALL=C sort -u)"
-  else
-    impl="$arms"
-  fi
-  # The names in native() that are NOT command arms (help flags, the hidden
-  # splitter, lane sub-arm keywords) simply never match an arm below.
-  {
-    echo "# rowt-rs readiness"
-    echo
-    echo "Generated by \`parity cli-ledger\`. rowt-rs is built alongside the shell;"
-    echo "this is how much of it could stand in, and how much of that is proven."
-    echo
-    if [ "$has_native" = 1 ]; then
-      echo "Every arm RUNS through rowt-rs — the ones it does not answer itself are"
-      echo "handed to bin/rowt (PORTING.md §6.6), so the question this table answers"
-      echo "is not 'does it work' but 'whose code ran, and what proves it'."
-    else
-      echo "Every arm RUNS through rowt-rs, and since rowt #s124 rowt-rs answers"
-      echo "each one itself, handing nothing to bin/rowt; the question this table"
-      echo "answers is what proves each one."
-    fi
-    echo
-    echo "  native   rowt-rs answers it        legacy   falls through to the shell"
-    echo "  cli-diff byte-compared vs bash    boot-test exercised against real sing-box"
-    echo "  (passthrough) = bash vs bash: proves the front door is transparent,"
-    echo "                  not that anything was ported"
-    echo
-    echo '| command | runs in | proven by |'
-    echo '|---|---|---|'
-    local done_n=0 total=0
-    for c in $arms; do
-      total=$((total + 1))
-      local has="legacy" g="—"
-      # A here-string, not `printf | grep -q`: under pipefail, grep quitting at
-      # the match while printf still writes reads the match as a miss (#s115).
-      grep -qx "$c" <<<"$impl" && { has="**native**"; done_n=$((done_n + 1)); }
-      # The command must be the FIRST word of a case (after any leading
-      # VAR=VALUE), or `status` matches the line `proxy status` and reports
-      # itself covered by someone else's test.
-      #
-      # ALL of them, not just PARITY_SCENARIO — cmd_cli_diff strips three, and
-      # stripping one here reported `probe` as ungated while two cases for it
-      # sat in the file behind a PARITY_UNORDERED prefix. A coverage table that
-      # under-reports is the safer direction to be wrong in, and still wrong.
-      awk -v c="$c" '{ while ($1 ~ /^[A-Z_]+=/) { $1=""; sub(/^ +/,"") }
-                       if ($1==c) found=1 }
-                     END { exit !found }' "$DIR/cli-cases.txt" 2>/dev/null && g="cli-diff"
-      # For a legacy arm, cli-diff compares bash against bash — it proves the
-      # front door is TRANSPARENT, which is worth knowing and is not the same
-      # claim as "the port is correct". Say which one it is.
-      [ "$has" = "legacy" ] && [ "$g" = "cli-diff" ] && g="cli-diff (passthrough)"
-      # The lifecycle arms cannot be byte-compared — they start processes and
-      # dial the network. boot-test runs them against a real sing-box instead,
-      # which is weaker as a diff but stronger as evidence, and a bare "—" would
-      # read as untested.
-      case "$c" in
-        up|down|reload|restart|router|render)
-          [ "$has" = "legacy" ] || { [ "$g" = "—" ] && g="boot-test" || g="$g + boot-test"; } ;;
-      esac
-      printf '| `%s` | %s | %s |\n' "$c" "$has" "$g"
-    done
-    echo
-    echo "**$done_n of $total command arms answered natively**; the other $((total - done_n)) run in the shell."
-    # An arm is not a sub-arm. `escape` is native for its list edits and legacy
-    # for `errors`/`log`, and a table that says only "native" hides exactly the
-    # half that is not. The partial arms are the ones native() guards with a
-    # sub-command match, so they are read from there rather than listed by hand.
-    local partial=""
-    if [ "$has_native" = 1 ]; then
-      partial="$(sed -n '/^fn native(/,/^}/p' "$rs_src" | awk '/=> matches!/{print}' \
-                 | grep -oE '"[a-z_-]+"' | tr -d '"' | tr '\n' ' ')" || partial=""
-    fi
-    if [ -n "$partial" ]; then
-      echo
-      echo "Partial arms — native for some sub-commands, legacy for the rest."
-      echo "\`native()\` in crates/rowt-cli/src/main.rs is the authority:"
-      echo
-      # From the first arm to the end of the function. The previous form ended
-      # each chunk at the next line closing with `),`, which meant every arm
-      # BETWEEN two `matches!` arms was dropped — `"metrics" => true,` and the
-      # `direct|connections|conns` line were missing from a block this file
-      # calls the authority. It also left the braces unbalanced as soon as the
-      # last arm ended in `),`.
-      sed -n '/^fn native(/,/^}/p' "$rs_src" | sed -n '/=> matches!/,$p' | sed 's/^/    /'
-    fi
-  } > "$out"
-  [ "$check" = 1 ] && { _ledger_check "$out" "$DIR/CLI-LEDGER.md" "CLI-LEDGER.md" "cli-ledger"; return; }
-  tail -2 "$out"
-  echo "wrote $out"
 }
 
 # The committed classifier baseline. `parity golden` fails if today's verdicts
@@ -2986,14 +2576,16 @@ case "${1:-}" in
   watch-shadow)    shift; gate cmd_watch_shadow "$@" ;;
   platform-diff)   shift; gate cmd_platform_diff "$@" ;;
   cli-diff)        shift; gate cmd_cli_diff "$@" ;;
-  cli-ledger)      shift; cmd_cli_ledger "$@" ;;
-  replay-bundle)   shift; gate cmd_replay_bundle "$@" ;;
   render-matrix)   shift; gate cmd_render_matrix "$@" ;;
   live-fixtures)   shift; gate cmd_live_fixtures "$@" ;;
   run)    shift; gate cmd_run "$@" ;;
   mask)   shift; gate cmd_mask "$@" ;;
-  ledger) shift; cmd_ledger "$@" ;;
+  # The coverage ledgers (`ledger`, `cli-ledger`) measured how much of the
+  # shell rowt-rs stood in for, and `replay-bundle` replayed what the shell's
+  # watchdog shadow captured; they went with the shell (rowt #s125).
+  ledger|cli-ledger|replay-bundle)
+    die "parity $1 is gone with the shell (rowt #s125)" ;;
   # Ends on the last entry of the list rather than a fixed line number, which
   # had silently stopped printing the last four gates as the list grew.
-  *) sed -n '2,/^#   parity ledger/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,/^#   parity cli-diff/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

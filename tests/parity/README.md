@@ -1,11 +1,14 @@
 # The parity harness
 
 The differential harness for the port described in [PORTING.md](../../PORTING.md).
-It characterizes what the bash actually does, and holds `crates/rowt-core` to
-that behavior rather than to anyone's reading of the shell.
+It characterized what the bash actually did, and holds rowt-rs to that
+behavior rather than to anyone's reading of the shell.
 
-It also gave `bin/rowt` its first behavioral test suite, which is worth having
-whether or not the port ever finishes.
+The port finished, and 3.12.0 deleted the shell and its Python helpers (rowt
+#s125). What they answered is kept under `recorded/`, and every gate compares
+rowt-rs with it (see "The recordings" below). Where this file says what the
+shell or the Pythons do, read it as what they did, and what the recordings
+hold.
 
 ## Running it
 
@@ -15,10 +18,8 @@ tests/parity/bin/parity run status      # one command, in a sandbox
 tests/parity/bin/parity run -- explain example.com
 tests/parity/bin/parity mask            # every read-only command, twice, diffed
 tests/parity/bin/parity golden          # classifier verdicts vs the committed golden
-tests/parity/bin/parity ledger          # regenerate LEDGER.md from bin/rowt
-tests/parity/bin/parity ledger --check  # …or just fail if it is stale (same for cli-ledger)
 
-# cross-implementation gates (bash/Python vs Rust)
+# rowt-rs vs what the shell and the Pythons answered, recorded
 tests/parity/bin/parity render-matrix    # the rendered config, canonically
 tests/parity/bin/parity classify-matrix  # lane AND matched reason
 tests/parity/bin/parity lanes-diff       # lane-list edits: files + messages
@@ -29,22 +30,16 @@ tests/parity/bin/parity merge-diff       # import accumulation: the review file 
 tests/parity/bin/parity foreign-diff     # other clients' config trees, over generated cases
 tests/parity/bin/parity sr-diff          # Shadowrocket's plist + rules, over generated cases
 tests/parity/bin/parity watch-diff       # watchdog decisions
-tests/parity/bin/parity watch-shadow     # the real tick + the real shadow, end to end
+tests/parity/bin/parity watch-shadow     # the real tick, end to end: log, effects, config tree
 tests/parity/bin/parity platform-diff    # the argv the platform layer produces
-tests/parity/bin/parity cli-diff         # whole commands, rowt-rs vs the shell
+tests/parity/bin/parity cli-diff         # whole commands
 
 tests/parity/bin/selftest                # break each gate; every one must fire
 ```
 
-The shell side of every gate runs the shell, whatever `ROWT_IMPL` the calling
-terminal exports, and even though bin/rowt has handed every command to
-rowt-rs by default since 3.9.0. Either would otherwise put rowt-rs on both
-sides, and every gate would pass. `parity run` and the gates built on it pin `ROWT_IMPL=bash`;
-cli-diff holds its shell side with `ROWT_DELEGATED=1` instead, because
-`watch install|refresh` records an explicit `ROWT_IMPL` and rowt-rs, run
-directly, would record nothing (selftest 54). To run the shell side through
-the rowt-rs front door on purpose, say so: `PARITY_BASH_IMPL=rust parity …`
-for the whole run, or `parity run -- ROWT_IMPL=rust <args>` for one command.
+The gates run `target/release/rowt-rs` directly, never `bin/rowt`, the
+front door (selftest R25 swaps it for a stub that must not run).
+`tests/test_front_door.py` is what tests the front door.
 
 **Do not run `cargo` while a gate is running.** Every cross-implementation gate
 execs `target/release/rowt-rs`, and `cargo test` removes that binary while it
@@ -58,23 +53,23 @@ cargo build --release --workspace && tests/parity/bin/parity cli-diff
 
 ## The recordings: what the gates compare rowt-rs with
 
-The shell and the Python helpers are going away (rowt #s122). Every gate below
-was built to run them live, beside rowt-rs. Since rowt #s123 they compare
-rowt-rs with **recordings** of what the shell and the Pythons answered,
-committed under `tests/parity/recorded/`. A gate's reference side is chosen by
-`PARITY_REF`:
+Every gate below was built to run the shell and the Python helpers live,
+beside rowt-rs. Since rowt #s123 they compare rowt-rs with **recordings** of
+what the shell and the Pythons answered, committed under
+`tests/parity/recorded/`, and 3.12.0 deleted both (#s125). A gate's reference
+side is chosen by `PARITY_REF`:
 
 | `PARITY_REF` | the reference side | when |
 |---|---|---|
-| `recorded` (the default) | read from `recorded/` | every run; no shell, no Python |
-| `shell` | the shell and the Pythons, live, as before | until #s125 deletes them |
+| `recorded` (the default) | read from `recorded/` | every run |
 | `record` | rowt-rs, run twice, compared, and written to `recorded/` | `parity record <gate> [args]` |
+
+`PARITY_REF=shell`, the live comparison with the shell, went with it.
 
 ```sh
 tests/parity/bin/parity cli-diff                 # rowt-rs vs the recordings
 tests/parity/bin/parity record cli-diff          # re-record every case from rowt-rs
 PARITY_CASES=one.txt tests/parity/bin/parity record cli-diff   # …or only some
-PARITY_REF=shell tests/parity/bin/parity cli-diff   # the old live comparison
 ```
 
 **What a recording holds.** cli-diff keeps one file per case,
@@ -150,12 +145,12 @@ inputs: every file the generator wrote, by name and content, with the work
 directory masked, since a case may name its own files. A generator that
 drifts fails as one sentence, "not the one recorded" (selftest R23), rather
 than as hundreds of differences. vless-diff also keeps its inputs, a `--sub`
-case's body included, because its generator imports `config/vless-parse.py`
-as an oracle and could not run once the script is gone. foreign-diff notes the
-`yq` version it was recorded with, since its `yq=real` cases run the Mac's
-own. A record with no count keeps the count already recorded, and a smaller
-one is refused: once the Pythons are gone nothing can grow a corpus back. To
-shrink one on purpose, delete its recording first.
+case's body included, because its generator imported `config/vless-parse.py`
+as an oracle; it went with the script. foreign-diff notes the `yq` version it
+was recorded with, since its `yq=real` cases run the Mac's own. A record with
+no count keeps the count already recorded, and a smaller one is refused: with
+the Pythons gone, nothing can grow a corpus back. To shrink one on purpose,
+delete its recording first.
 
 **When a recording may change.** Only when the behaviour it pins changes on
 purpose:
@@ -167,9 +162,9 @@ purpose:
   says which behaviour changed and why. Read the recording's diff as part of
   the change: nothing else checks that what rowt-rs answers is right. A
   recording is never refreshed to make a gate pass.
-- **vless-diff** cannot run its generator once `config/vless-parse.py` is
-  gone, so a record takes its inputs from the recording it replaces and
-  rewrites only the answers; its corpus can no longer grow.
+- **vless-diff** has no generator (it needed `config/vless-parse.py`), so a
+  record takes its inputs from the recording it replaces and rewrites only the
+  answers; its corpus can no longer grow.
 - **A new case** is recorded with its first run: `PARITY_CASES` with the new
   line, `parity record cli-diff`. A case with no recording fails, and so does a
   recording no case reads, after a whole run: a cli-diff file (selftest R7,
@@ -193,24 +188,29 @@ Mac, and is fixed in the harness. Recordings are public: before committing
 one, sweep it for this Mac's host and user names and for addresses, as for any
 fixture (see the end of this file).
 
-`selftest`'s R steps break the recordings one compared artifact at a time, the
-way its numbered steps break the shell, and each must fail on the comparison
-itself. R25 runs every recorded gate with `bin/rowt` cut down to its version
-line and no `config/*.py`, cli-diff over the first case of every command.
+`selftest`'s R steps break the recordings one compared artifact at a time,
+and each must fail on the comparison itself. R25 runs every recorded gate
+with `bin/rowt` cut down to its version line, cli-diff over the first case of
+every command, and requires that nothing ran it.
 
 ## Proving the gates can fail
 
 Everything above is pass-side evidence, and a suite that has only ever agreed
 with itself has not been shown to detect anything. `bin/selftest` breaks a
 throwaway copy of the repo once per gate and fails if any of them stays quiet —
-a domain moved between lanes, normalization neutered, a captive-probe host
-changed, the corp `domain_resolver` dropped, a classifier reason reworded, the
-single-lane invariant disabled, a captive log line reworded. It asserts each
-mutation actually landed first: a pattern that matched nothing looks exactly
-like a gate that failed to fire. A whole run takes over an hour, so it also
-runs in two halves, each green on its own: `PARITY_SELFTEST_PART=numbered`
-(the steps that break the shell) and `PARITY_SELFTEST_PART=recorded` (the R
-steps that break the recordings).
+a domain moved between lanes, normalization neutered, a live-path fixture gone
+stale, and each compared artifact of a recording changed (the R steps). It
+asserts each mutation actually landed first: a pattern that matched nothing
+looks exactly like a gate that failed to fire. It runs in two halves, each
+green on its own: `PARITY_SELFTEST_PART=numbered` and
+`PARITY_SELFTEST_PART=recorded` (the R steps).
+
+Until 3.12.0 most numbered steps (4 to 57) broke the shell or a Python
+helper — a captive-probe host changed, the corp `domain_resolver` dropped, a
+classifier reason reworded, the single-lane invariant disabled — and required
+the live comparison to fire. They went with the shell; whether to rebuild
+some of them against rowt-rs is the owner's question in #s129. The steps
+named below by number are among them.
 
 Two case markers change what is compared, and both are narrow on purpose.
 `PARITY_UNORDERED=1` compares the trace as a SET, for the commands that fan out
@@ -332,8 +332,8 @@ logged, which `watch-diff` reported as a behaviour change (rowt #s112). Both
 gates now report a killed tick as `DID NOT FINISH`, never as a difference, and
 `selftest` keeps the report of a pre-mutation run that fails, printing its
 path. The shell side of `golden`, `classify-matrix`, `lanes-diff`,
-`render-matrix`, `live-fixtures` and `replay-bundle` has no short timeout at
-all, only the `PARITY_STALL_CAP` backstop: a render, an explain or a lane edit
+`render-matrix` and `live-fixtures` (and `replay-bundle`, until 3.12.0) has
+no short timeout at all, only the `PARITY_STALL_CAP` backstop: a render, an explain or a lane edit
 waits on nothing, so 25 s only measured the box, and on a busy one it cut a
 render off half-written (rowt #s116). `cli-diff` keeps `PARITY_TIMEOUT`,
 because its cases that wait on a router rely on it.
@@ -405,7 +405,11 @@ landed as a command arm in 3.4.11 and neither table noticed for two releases:
 *over*-reports, which is the unsafe one — a reader asking whether the port was
 done got yes.
 
-So `ledger` and `cli-ledger` take `--check`: regenerate into a temp file, print
+*Both ledgers, and the hook below, went with the shell in 3.12.0: they
+measured how much of it rowt-rs stood in for. What follows is how they
+worked.*
+
+So `ledger` and `cli-ledger` took `--check`: regenerate into a temp file, print
 the diff, exit non-zero, and leave the committed file alone. A `--check` that
 rewrote the file would pass by fixing what it was asked to detect. The
 `.githooks/pre-commit` hook runs both when a commit stages one of the three
@@ -643,7 +647,11 @@ output.
 
 ## Shadow mode
 
-Two shadows exist, both off unless switched on, and neither ever authoritative:
+*Gone with the shell in 3.12.0: the shadows ran inside the shell's render and
+tick, and compared them with rowt-rs's. Kept as the record of how the
+watchdog's port was proved on real networks.*
+
+Two shadows existed, both off unless switched on, and neither ever authoritative:
 
     ROWT_RENDER_SHADOW=1    every `rowt render` also renders in Rust and
                             compares canonically
@@ -693,16 +701,17 @@ network names and internal addresses.
 
 ## Does it actually work? (`bin/boot-test`)
 
-Every other gate compares two implementations. This one asks what comparison
-cannot: sing-box is handed the **Rust** render and real traffic is pushed
+Every other gate compares rowt-rs with a recording. This one asks what
+comparison cannot: sing-box is handed rowt's render and real traffic is pushed
 through each lane.
 
     tests/parity/bin/boot-test                       # synthetic servers
     tests/parity/bin/boot-test --server <tag>        # …plus a real tunnel
 
-It renders with both, makes sing-box judge the Rust output, boots that config on
-a private port, and drives the direct, block and escape lanes for real — then
-runs `reload` and `router down` and checks the machine is untouched.
+It renders, makes sing-box judge the output, boots that config on a private
+port, and drives the direct, block and escape lanes for real — then runs
+`reload` and `router down` and checks the machine is untouched. (Until 3.12.0
+it also rendered with the shell and required the two renders to agree.)
 
 **The safety rule it encodes, learned by breaking it:** a private config
 directory and a private port do *not* isolate the system proxy. That setting is
@@ -711,9 +720,9 @@ it — `reload` re-points it at the test instance's port, `router down` turns it
 off. Running a second instance without accounting for that will break the
 machine's networking, which is exactly what happened here first.
 
-So every system-proxy write in both implementations now goes through a single
-guarded function — `_ns_write` in the shell, `sudo_networksetup` in
-rowt-platform — and `ROWT_NO_SYSPROXY=1` turns them all into no-ops while reads
+So every system-proxy write goes through a single guarded function —
+`sudo_networksetup` in rowt-platform (and `_ns_write` in the shell, while it
+lived) — and `ROWT_NO_SYSPROXY=1` turns them all into no-ops while reads
 keep working. With the guard set, the lifecycle commands that used to be too
 dangerous to test are the ones this exercises. The test verifies the guard held
 by comparing the system proxy before and after.

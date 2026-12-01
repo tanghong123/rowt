@@ -13,36 +13,37 @@ skill** in `skills/rowt/`. Don't duplicate that here.
 
 ## Repo layout
 
-- **`bin/rowt`** — the whole CLI, one bash script (~5.3k lines).
-  `ROWT_VERSION="X.Y.Z"` at line ~56. Runs under **bash**; the interactive shell
-  here is zsh with `noclobber`, so use `>|` (or the file tools) for redirection,
-  and prefer `bash bin/rowt …` when testing. It is also the front door: since
-  3.9.0 it hands every command to rowt-rs, from this tree's `target/` in a
-  checkout (`target/release` before `target/debug`), so `bash bin/rowt …` runs
-  the last release build, however stale. Test the shell itself with
-  `ROWT_IMPL=bash bash bin/rowt …`.
-  It is still what runs under `ROWT_IMPL=bash`, the way back, and it FOLLOWS
-  rowt-rs (see "Rust first" below).
-- **`crates/`** — the Rust workspace: `rowt-core` (pure), `rowt-platform` (the OS
-  seam), `rowt-cli` (`rowt-rs`). Began as the strangler port of `bin/rowt`; it
-  now answers all 41 commands and is where new work starts. **PORTING.md** has
-  the phase plan and what is cut over.
+- **`crates/`** — rowt itself, a Rust workspace: `rowt-core` (pure),
+  `rowt-platform` (the OS seam), `rowt-cli` (`rowt-rs`). It began as the
+  strangler port of a bash script; 3.12.0 deleted the script and its Python
+  helpers (#s121, #s125; they are in git history at tag `v3.11.4`).
+  **PORTING.md** has the phase plan and how the port was proved.
+- **`bin/rowt`** — the front door, about 50 lines of bash: it finds the
+  rowt-rs of its own install (`bin/rowt-rs` beside it, or this tree's
+  `target/release`, then `target/debug`) and execs it, so `bin/rowt …` in a
+  checkout runs the last build, however stale. It also holds
+  `ROWT_VERSION="X.Y.Z"`, which `crates/rowt-cli/build.rs` bakes into
+  rowt-rs, the pre-commit hook bumps, and a release is tagged from.
+  `ROWT_IMPL` means nothing now. The interactive shell here is zsh with
+  `noclobber`, so use `>|` (or the file tools) for redirection.
 - **`rowt-monitor/`** — a *separate* workspace (own `Cargo.lock`, own goldens),
   two bins: the ratatui TUI (`rowt-monitor`) and the metrics `collector`
   sidecar. Absolute-cell rendering matched **byte-for-byte** against golden
   captures in `rowt-monitor/renders/`.
-- **`config/`** — Python helpers, stdlib-first: `vless-parse.py`,
-  `sr-import.py`, `foreign-import.py`, `geosite-lookup.py`, plus lane-template
-  `*.txt`. Most are being replaced by `rowt-rs` helpers; `bin/rowt` prefers the
-  Rust path and falls back to these.
-- **`tests/parity/`** — the differential harness (see below).
+- **`config/`** — the lane templates (`*-domains.txt`) seeded into a new
+  `~/.config/rowt`.
+- **`tests/parity/`** — the differential harness (see below). The Python
+  integration tests in `tests/` (`test_subscriptions.py`, `test_escape_dns.py`,
+  `test_auto_follow.py`, `test_failover_follow.py`, `test_front_door.py`) run
+  rowt-rs in a scratch config; `tests/fake-portal.py` is the captive-portal
+  stand-in DESIGN.md's drill uses.
 - **`skills/rowt/`** — the end-user skill. `~/.agents/skills/rowt` is a symlink
   to the **brew-installed** copy (`/opt/homebrew/opt/rowt/libexec/skills/rowt`),
   *not* to this tree — so editing it here changes nothing live until the next
   release + `brew upgrade`. Keep it in sync with `rowt help` / `rowt onboard`
   when commands change. `SKILL.md` is the agent's onboarding playbook (knack's
   budget is 24 KB — bulk goes in `references/`). The diagnosis it runs first is
-  `rowt doctor` (`cmd_doctor` in the shell, `doctor.rs` in rowt-rs), whose
+  `rowt doctor` (`crates/rowt-cli/src/doctor.rs`), whose
   FLAG names SKILL.md's table maps to actions — rename one and change the table
   in the same pass.
 - **`share/knack/rowt.toml`** — the knack foreign-owner recipe, printed by
@@ -59,8 +60,7 @@ skill** in `skills/rowt/`. Don't duplicate that here.
   maintained: the original monitor UX handoff (`ux-design/`) and resolved
   investigations such as `BUG-corp-lane-throughput.md`. No code or test reads
   from it, so don't cite it as current.
-- **`.githooks/pre-commit`** — the auto version-bump, **and** a refusal when a
-  commit leaves `tests/parity/{LEDGER,CLI-LEDGER}.md` stale. Enable in a fresh
+- **`.githooks/pre-commit`** — the auto version-bump. Enable in a fresh
   clone: `git config core.hooksPath .githooks`.
 - **`.githooks/commit-msg`** — refuses a commit message carrying agent
   attribution (`Co-Authored-By: Claude`, `Claude-Session:`, "Generated with
@@ -71,25 +71,20 @@ skill** in `skills/rowt/`. Don't duplicate that here.
   without the lines. Commits on `main` from before the gate keep theirs (Hong,
   2026-10-17: no history rewrite).
 
-## Rust first
+## Rust only
 
-Hong, 2026-11-02: "from now on, all features need to be first implemented in
-rust and then port to bash." Until then the shell came first and rowt-rs
-reproduced it. Now the order is reversed:
+From 2026-11-02 every feature was written in Rust first and then ported to the
+shell (Hong: "from now on, all features need to be first implemented in rust
+and then port to bash"). Since 3.12.0 there is no shell to port to (Hong's
+decision #s121, "Delete the shell in the next minor release; bin/rowt becomes
+only the front door"). A feature or fix is written in `crates/`, with its
+unit tests and the `tests/parity/cli-cases.txt` cases that pin what it
+prints, exits with and writes, recorded with `parity record` (see "The
+differential gates" below).
 
-1. Write the feature in `crates/`, with its unit tests and the
-   `tests/parity/cli-cases.txt` cases that pin what it prints, exits with and
-   writes. rowt-rs is the specification.
-2. Port it to `bin/rowt` until `parity cli-diff` is green on those cases.
-3. Land both halves in the same push. Then `main` never has the two
-   disagreeing, and colleagues on the default shell get the feature too.
-
-The gates are the same as before. Only which side you write first, and which
-side defines the behaviour, changed. The shell keeps its old behaviour
-everywhere this rule does not reach: "Bash bugs are behavior" (PORTING.md §6.7)
-still covers what already exists. Hong's words are "all features", so a fix to
-existing behaviour is not covered by the letter of the rule. Write it in Rust
-first anyway, so the reference stays one place.
+"Bash bugs are behavior" (PORTING.md §6.7) still holds in its new form: the
+recordings are what the shell did, so a change that moves one is a behaviour
+change, made on purpose and read line by line in the recording's diff.
 
 ## Gates
 
@@ -97,16 +92,10 @@ first anyway, so the reference stays one place.
 trusting a summary. It runs on every push to `main` and every PR:
 
 - **Shell:** `bash -n` over `bin/rowt install.sh .githooks/pre-commit`
-  (shellcheck is advisory, `continue-on-error`).
-- **Python:** `ruff check config/`, `ruff format --check config/`,
-  `python -m py_compile config/*.py`. **ruff is pinned to 0.16.2** and
-  `ruff.toml` declares the rule selection — both deliberately: an unpinned ruff
-  0.16 widened its implicit defaults and turned `main` red on 31 findings in
-  files nobody had touched. Don't unpin to "fix" a lint.
-  Smoke tests are not in CI; run them locally:
-  `for t in config/test_*.py; do python3 "$t"; done`
-  (`test_parse`, `test_foreign`, `test_import_merge`, `test_netdetect`,
-  `test_corp_sync_reconcile`).
+  (shellcheck is advisory, `continue-on-error`), and
+  `python3 tests/test_front_door.py`, which runs the front door against
+  stand-ins (no build needed). The Python lint job went with `config/*.py`
+  in 3.12.0.
 - **Rust:** `cargo build --release --workspace` and `cargo test --workspace` on
   macOS (the platform layer talks to `networksetup`, `scutil`, `launchctl`,
   `kern.boottime`). The monitor is a separate workspace and needs its own
@@ -116,9 +105,8 @@ For subscription/watchdog changes, also run `python3 tests/test_subscriptions.py
 locally after the release build. It uses Python stdlib + `jq`, isolated configs,
 a loopback feed, and a fake router; no live subscription or sing-box is needed.
 
-For a change to `main()`'s hand-over or `_rust_cli`, run
-`python3 tests/test_front_door.py` (no build needed): no parity gate passes
-through the front door, since every gate holds its shell side on the shell.
+No parity gate passes through the front door: every gate runs rowt-rs
+directly. `tests/test_front_door.py` is what covers `bin/rowt`.
 
 **Do NOT run `cargo fmt`.** The tree is intentionally hand-formatted with long
 lines and is not fmt-clean. CI deliberately omits `cargo fmt --check`. Match the
@@ -130,17 +118,22 @@ when you change layout, update the goldens/assertions deliberately.
 
 ### The differential gates (pre-release, local only)
 
-`tests/parity/bin/parity` runs rowt inside a sandbox that cannot touch this
+`tests/parity/bin/parity` runs rowt-rs inside a sandbox that cannot touch this
 machine — `HOME`/`XDG_CONFIG_HOME` point at a scratch tree and every effectful
-command is a recorder shim — then compares **stdout, stderr, exit status, the
-argv trace, and the whole config tree** against the bash original.
+command is a recorder shim — then compares **stdout, exit status, the argv
+trace, the audit log and the whole config tree** against a recording under
+`tests/parity/recorded/`: what the shell and its Python helpers answered,
+recorded while they existed. `parity record <gate>` rewrites a recording from
+rowt-rs itself (run twice; two runs that disagree refuse), so a deliberate
+behaviour change re-records the cases it reaches, and the recording's diff is
+part of the review.
 
-They are **not in CI**: `parity cli-diff` alone is ~241 cases and ~11 minutes,
+They are **not in CI**: `parity cli-diff` alone is ~727 cases and ~25 minutes,
 and five cases wait on a router designed not to come up. CI's job is catching
 what doesn't compile. `parity list` shows the matrix; the main gates are
-`cli-diff`, `lanes-diff`, `render-matrix`, `classify-matrix`, `golden`,
-`live-fixtures`, and `selftest`. **See `tests/parity/README.md`** — it is the source of truth, and
-`LEDGER.md` / `CLI-LEDGER.md` record how much of the shell `rowt-rs` covers.
+`cli-diff`, `lanes-diff`, `render-matrix`, `classify-matrix`, `watch-shadow`,
+`golden`, `live-fixtures`, and `selftest`. **See `tests/parity/README.md`** —
+it is the source of truth.
 
 Run these before any release that touches `bin/rowt` or `crates/`.
 
@@ -152,7 +145,8 @@ agentdev-toolbox grant:
 
 - **Commit and push to `main` directly**, once the gates for what the commit
   touches pass on the exact tree: CI's list above, plus the differential gates
-  for a change to `bin/rowt`, `crates/` or `config/`. Small commits, pushed by
+  for a change to `bin/rowt`, `crates/`, `config/` or `tests/parity/`. Small
+  commits, pushed by
   fast-forward.
 - **A release waits for Hong's word**, asked on record as a `--for person`
   decision with the release as its yes action. Unlike steward's, a rowt release
@@ -165,17 +159,11 @@ agentdev-toolbox grant:
 ## Versioning & commits
 
 The pre-commit hook **auto-bumps the PATCH** in `bin/rowt` for any commit
-touching `bin/`, `config/`, `lima/`, `install.sh`, `README.md`, or `DESIGN.md`
-— **unless** a `ROWT_VERSION=` change is already staged (a manual minor/major).
-
-It also **refuses a commit that leaves a coverage ledger stale**, whenever the
-commit stages one of the three inputs they are generated from: `bin/rowt`,
-`crates/rowt-cli/src/main.rs`, or `cli-cases.txt`/`commands.txt`. It checks and
-tells you the command; it does not regenerate for you. Both tables had gone
-stale for two releases — `speed` was a command arm neither listed — and they
-were wrong in the direction that *over*-reports coverage. Fix with
-`tests/parity/bin/parity ledger && tests/parity/bin/parity cli-ledger`, then
-stage both.
+touching `bin/`, `crates/`, `config/`, `lima/`, `install.sh`, `README.md`, or
+`DESIGN.md` — **unless** a `ROWT_VERSION=` change is already staged (a manual
+minor/major). A bump changes the version rowt-rs is built with, so rebuild
+before running the gates: `cli-diff` refuses a rowt-rs whose version is not
+`bin/rowt`'s.
 
 **`rowt-monitor/`-only changes do NOT bump.** A monitor fix commits at the
 current version; to *release* it you must bump `ROWT_VERSION` in `bin/rowt`
@@ -229,7 +217,8 @@ aries-black, `~/code/homebrew-tap` on hong-devserver. Only on Hong's word (see
 6. Update `Formula/rowt.rb`: source `url` + `sha256`, the
    `resource "rowt-monitor"` `url` + `sha256` (`$MON_SHA`), and the
    `assert_match "rowt X.Y.Z"` test. Keep `caveats`/`depends_on` current with any
-   new user-facing command. **When `SINGBOX_VERSION` in `bin/rowt` changes, update
+   new user-facing command. **When the pinned sing-box changes (`pinned_version`
+   in `crates/rowt-cli/src/fetch.rs`, `SINGBOX_VERSION` in `bin/rowt` before 3.12.0), update
    both `resource "sing-box"` blocks (arm64 + amd64 `url` and `sha256`) in the same
    pass** — the formula bundles the pinned engine (it no longer `depends_on
    "sing-box"`, whose version brew picks) and rowt copies it from `libexec/bin`;
@@ -244,11 +233,11 @@ aries-black, `~/code/homebrew-tap` on hong-devserver. Only on Hong's word (see
 
 Intel gets no asset but is not a lesser install: the formula's `on_intel` branch
 builds **`rowt-monitor` and `crates/rowt-cli`** from source
-(`depends_on "rust" => :build`). That second `cargo install` is what let
-`python@3.12` leave the dependency list on *both* architectures — `bin/rowt`
-runs the Rust helpers now, and without `rowt-rs` an Intel install would fail on
-`server add` with "python3 not found". The collector/render/watch-tick sidecars
-stay Apple-Silicon-only. **This is the one install path this machine cannot
+(`depends_on "rust" => :build`). That second `cargo install` is rowt itself
+since 3.12.0: without `rowt-rs` an Intel install has a front door and nothing
+behind it. The collector, render and watch-tick binaries stay
+Apple-Silicon-only; the last two only the deleted shell ran, and are still
+shipped because the parity gates build and use them. **This is the one install path this machine cannot
 test** — if you touch it, say so in the release notes.
 
 Monitor-only releases still need the manual `ROWT_VERSION` bump in step 1, and
@@ -282,11 +271,10 @@ real employer hostname or a CIDR in a task's text or a review thread.
   and `DESIGN.md` into `libexec` (with a `File.exist?` guard) so `$HERE/README.md`
   resolves for brew users. A new user-facing command or flow should land in
   `onboard`, `README.md`, and `skills/rowt/` together.
-- The Python parsers are stdlib-first; `foreign-import.py` shells out to `yq`
-  for Clash YAML (PyYAML isn't a dep) and to the bundled
-  `sing-box rule-set decompile` for geosite membership. Reuse
-  `vless-parse.py`'s `parse_link`/`combine`/`key_of` rather than duplicating
-  outbound/dedup logic.
+- The importers shell out to `yq` for Clash YAML (`rowt-core::foreignio`) and
+  to the bundled `sing-box rule-set decompile` for geosite membership
+  (`rowt-core::geosite`). Reuse `rowt-core::sharelink`'s
+  `parse_link`/`combine`/`key_of` rather than duplicating outbound/dedup logic.
 - Fixtures use documentation domains (`example.com`, `corp.example`, RFC 5737
   ranges). **Never commit real employer hostnames or CIDRs** — the repo is
   public and was swept once already.

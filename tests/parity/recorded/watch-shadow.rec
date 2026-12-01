@@ -93,6 +93,24 @@
 | captive portal detected — dropping system proxy on 'Wi-Fi' so the login page can load (auto-restores after login)
 | captive portal: opening its login page in the browser — http://127.0.0.1:8099/aruba
 | captive portal host: portal.fakearuba.example — 'rowt hotspot add portal.fakearuba.example' makes its page load with the proxy on
+#### PARITY_SCENARIO=watch-net-moved-impl-bash_ROWT_CAPTIVE_URL=h-3794317944/effects
+#### PARITY_SCENARIO=watch-net-moved-impl-bash_ROWT_CAPTIVE_URL=h-3794317944/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 821074389 600  ./state
+| 4219530715 644  ./watch.health
+| 1304464319 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4241250573 644  ./watch.netchange
+| 4294967295 644  ./watch.tick
+#### PARITY_SCENARIO=watch-net-moved-impl-bash_ROWT_CAPTIVE_URL=h-3794317944/watch.log
+| moved network [OldNet 198.51.100.9/198.51.100.1 -> ParityNet 192.0.2.15/192.0.2.1] but iface=en0 + proxy 'Wi-Fi' unchanged — no reload needed, skip
+| escape tunnel probe failed (1/3)
 #### PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_URL=http___127.-1958039288/effects
 #### PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_URL=http___127.-1958039288/fsstate.n
 | 2347097571 644  ./block-domains.txt

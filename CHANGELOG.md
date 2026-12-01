@@ -5,6 +5,25 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+- **rowt is the Rust CLI alone; the shell version is gone.** Since 3.9.0
+  every command was answered by rowt-rs, with `ROWT_IMPL=bash` as the way back
+  to the bash script it was ported from. This release deletes that script and
+  its Python helpers (`config/*.py`). `bin/rowt` is now a short front door
+  that runs the rowt-rs installed with it, and says what to do when there is
+  none. Apart from what follows, nothing a command prints, writes or exits
+  with changes. If your terminal still sets `ROWT_IMPL=bash`, rowt-rs runs
+  anyway, with a note on the terminal that the setting can go. A watchdog
+  installed with it keeps running, and `rowt watch refresh` drops the key
+  from its LaunchAgent. `rowt report` no
+  longer lists `python3`, and `help` and `onboard` no longer mention
+  `ROWT_IMPL`. The shell is in git history at tag `v3.11.4`.
+- **Installing from source needs a build first.** `./install.sh` now requires
+  `target/release/rowt-rs` (`cargo build --release -p rowt-cli`), built from
+  the same version as the source, and installs it as `bin/rowt-rs`. It no
+  longer copies `rowt-render` or `rowt-watch-tick`, which rowt no longer runs
+  (only the shell's comparisons did), and removes the `rowt-rust` link an
+  earlier install put on your PATH.
+
 ## 3.11.4 — 2026-11-23
 
 - **Local mode starts without a server.** `rowt up local` on a Mac with no

@@ -1,17 +1,20 @@
 # Porting rowt: bash → Rust, macOS → macOS + Linux
 
-*Investigation and design, 2026-08-08. Status as of 2026-11-14: phases 0, 2, 4
-and 6 done — the repo has no Python on any runtime path, and rowt-rs runs
-every command in Rust, the shell kept only for typos (§5, "What still reaches
-for bash"). aries-black ran it as its everyday rowt from 2026-10-31, watchdog
-included from 2026-11-01, and the fourteen-day window closed on 2026-11-14
-with §6.5's promotion rule met (§6.6, "Data"). The owner decided the same day
-to make it the default (#s91), and since 3.9.0 it is: `rowt` hands every
-command to rowt-rs, and `ROWT_IMPL=bash` is the way back (§6.6, #s92). 1 and 3
-are code-complete and gated, and through the default they are what runs; phase 5
-(Linux) not started.
+*Investigation and design, 2026-08-08. Status as of 2026-12-01: phases 0 to 4
+and 6 done, and the shell deleted. rowt-rs ran as one Mac's everyday rowt from
+2026-10-31, watchdog included from 2026-11-01, and the fourteen-day window
+closed on 2026-11-14 with §6.5's promotion rule met (§6.6, "Data"). The owner
+decided the same day to make it the default (#s91), and from 3.9.0 it was:
+`rowt` handed every command to rowt-rs, and `ROWT_IMPL=bash` was the way back
+(§6.6, #s92). On 2026-11-30 the owner decided to delete the shell (#s121), and
+3.12.0 did: `bin/rowt` is a front door that runs rowt-rs, `config/*.py` are
+gone, and the gates compare rowt-rs with what the shell and the Pythons
+answered, recorded under `tests/parity/recorded/` while they existed (#s123 to
+#s125). Phase 5 (Linux) not started.
 The per-phase table in §5 is the authority — this line is a summary and will
-drift first.*
+drift first. What §6 says of the shell and the Pythons is how the port was
+proved, kept as the record of it; where it says "is", read "was until
+3.12.0".*
 
 The question asked: rowt is mostly bash — does it make sense to refactor it
 into a systems language, modularized, so that (a) it can run on both macOS and
@@ -246,14 +249,17 @@ revertible and gated.
 | Phase | Scope | Parity gate (mechanisms in §6) |
 |---|---|---|
 | **0** ✅ | Characterization: generate + harvest the corpus (§6.1), build the differential harness (§6.2) and platform shims (§6.4), write the coverage ledger (§6.8), commit synthetic fixtures | **done** — `tests/parity/`. Mask makes all 38 read-only commands byte-stable across runs; 92-verdict classifier golden; ledger green on all 37 command arms; containment verified (sandboxed `proxy on` / `up` / `down` leave the live system untouched) |
-| **1** ◑ | `rowt-core::render` — replace the giant jq program. bash calls `rowt-rs render` internally. | **render done** — `crates/rowt-render`, 18/18 cases canonically identical on host + vm (`parity render-matrix`), and identical against the real 22-server config. Remaining: throwaway-port outbound oracle, bash cutover, shadow window. Since 3.9.0 rowt-rs answers every command by default and renders for itself, so the bash cutover is left only for `ROWT_IMPL=bash` |
+| **1** ✅ | `rowt-core::render` — replace the giant jq program. | **done** — `crates/rowt-render`, 18/18 cases canonically identical on host + vm (`parity render-matrix`), and identical against the real 22-server config. rowt-rs renders for itself, by default from 3.9.0 and alone since 3.12.0, which deleted the shell and its jq render; `render-matrix` compares it with the shell's renders, recorded. The throwaway-port outbound oracle was never built |
 | **2** ✅ | classify/explain, lane set logic, absorb `corp-sync-reconcile.py` | **done** — classify: 9/9 cases × 92 destinations identical on `(lane, reason)`; lane edits: 12/12 cases identical across all three files + messages; reconcile: 210 generated cases identical to the Python. `selftest` 9/9 |
-| **3** ◑ | watchdog: FSM into core, effects via `PlatformMac`; `cmd_watch` execs the Rust tick | **FSM + shadow done** — `rowt-core::watch`, 18 unit tests replaying §11's decision table; `parity watch-diff` 5/5; `ROWT_WATCH_SHADOW=1` compares the shell's decisions against the FSM's plan on every real tick, feeding it the tick's own captive verdict rather than re-probing. **Effects done too** — `perform` drives `PlatformMac`, runs the real `cmd_reload` for a recovery, and re-probes the escape lane through the clash delay test the way the shell does. Remaining: the `cmd_watch` cutover (bash still runs its own tick and merely shadows this one), and **time** — the shadow window itself. Since 3.9.0 the agent runs rowt-rs's tick by default (the window closed 2026-11-14, §6.6), so both are left only for `ROWT_IMPL=bash` |
-| **4** ◑ | CLI. Built as `rowt-rs` alongside the shell first, so each command lands with evidence; only then does bash reduce to a wrapper and get deleted. Formula ships the prebuilt binary (monitor-asset pattern). | **all 37 arms native AND gated** — `parity cli-diff` compares stdout, exit status, the **whole config tree** (content and mode), the **argv trace** and the **audit log** over 253 cases. Every arm but the TUI is compared; the lifecycle four were the last to be, and all four diverged when first asked. `ROWT_IMPL=rust` hands the whole invocation to rowt-rs, by default since 3.9.0; `ROWT_IMPL=bash` is the way back (§6.6). **Done** |
+| **3** ✅ | watchdog: FSM into core, effects via `PlatformMac`; `cmd_watch` execs the Rust tick | **FSM + shadow done** — `rowt-core::watch`, 18 unit tests replaying §11's decision table; `parity watch-diff` 5/5; `ROWT_WATCH_SHADOW=1` compares the shell's decisions against the FSM's plan on every real tick, feeding it the tick's own captive verdict rather than re-probing. **Effects done too** — `perform` drives `PlatformMac`, runs the real `cmd_reload` for a recovery, and re-probes the escape lane through the clash delay test the way the shell does. The shadow window closed on 2026-11-14 (§6.6); the agent ran rowt-rs's tick by default from 3.9.0, and only it since 3.12.0, which deleted the shell's tick. `watch-shadow` compares it with the shell's ticks, recorded. **Done** |
+| **4** ✅ | CLI. Built as `rowt-rs` alongside the shell first, so each command lands with evidence; only then does bash reduce to a wrapper and get deleted. Formula ships the prebuilt binary (monitor-asset pattern). | **all arms native AND gated** — `parity cli-diff` compares stdout, exit status, the **whole config tree** (content and mode), the **argv trace** and the **audit log**, over 727 cases by 3.12.0. Every arm but the TUI is compared; the lifecycle four were the last to be, and all four diverged when first asked. rowt-rs answered every command by default from 3.9.0, with `ROWT_IMPL=bash` the way back (§6.6); 3.12.0 reduced bin/rowt to the front door and deleted the shell, so the cases compare rowt-rs with the shell's answers, recorded. **Done** |
 | **5** | `PlatformLinux` + tun mode + systemd units; CI matrix (macOS + ubuntu — core tests run on both, platform tests feature-gated); linux tar assets | fresh-VM install → onboard → probe → captive drill; VPN-coexistence drill with Tailscale up |
-| 6 ✅ | port the import pipeline (1,302 lines of parsing Python). No longer optional — the 2026-08-09 decision is one language in the repo, and this is what retires `depends_on "python@3.12"`. | **ported AND cut over** — `rowt-core::{sharelink,importmerge,foreign,srimport}` (+`bplist`), plus `pycli` (the seven `config/*.py` command surfaces) and the log splitter. `bin/rowt` runs the Rust: every `python3 config/*.py` call site is `rowt-rs _py <tool>`, and `ROWT_PY=1` puts the Pythons back so `cli-diff` still compares an extractor against an extractor. Gates: `vless-diff` 2,000, `merge-diff` 1,500, `foreign-diff` 1,200, `sr-diff` 1,200, `netdetect-diff`, and two the cutover forced into existence — `geosite-diff` and `splitter-diff` |
+| 6 ✅ | port the import pipeline (1,302 lines of parsing Python). No longer optional — the 2026-08-09 decision is one language in the repo, and this is what retires `depends_on "python@3.12"`. | **ported AND cut over** — `rowt-core::{sharelink,importmerge,foreign,srimport}` (+`bplist`), plus `pycli` (the seven `config/*.py` command surfaces) and the log splitter. `bin/rowt` ran the Rust: every `python3 config/*.py` call site became `rowt-rs _py <tool>`, and `ROWT_PY=1` put the Pythons back so `cli-diff` still compared an extractor against an extractor, until 3.12.0 deleted them and the gates read their answers, recorded. Gates: `vless-diff` 2,000, `merge-diff` 1,500, `foreign-diff` 1,200, `sr-diff` 1,200, `netdetect-diff`, and two the cutover forced into existence — `geosite-diff` and `splitter-diff` |
 
 #### What still reaches for bash, and the order it comes back in
+
+*Closed: 3.12.0 deleted the shell (#s125), so nothing can. What follows is
+how it got to none.*
 
 **None do (2026-11-01).** The 37 arms ported
 here answer natively, and so do the four commands that landed in the shell
@@ -782,6 +788,14 @@ door, rather than the `rowt-legacy` this section first planned), and the
 Formula carries both. Rollback is an env var, not a reinstall. Phase 4 deletes the bash only
 after a release cycle in which the fallback was never needed.
 
+**Closed in 3.12.0** (#s121, #s125). The owner decided on 2026-11-30 to delete
+the shell in the next minor release, and 3.12.0 did. `ROWT_IMPL` means nothing
+now: whatever it says, the front door runs rowt-rs, which notes on a terminal
+that a leftover `ROWT_IMPL=bash` can go. A watchdog plist that still names it
+runs the front door too, and loses the key at its next refresh; the plist mark
+stayed at v4, since a rewrite of every installed agent would remove only an
+inert key. What follows is the hatch as it was.
+
 **On by default since 3.9.0** (#s92). Through 3.8 it was built and off: the
 door existed, and walking through it waited for §6.5's window, which closed on
 2026-11-14 with the promotion rule met, and for the owner's decision the same
@@ -1014,6 +1028,11 @@ Every arm of `run_command`'s `case` plus every entry in `_is_readonly` becomes
 a checklist row (command × representative args). A phase cannot be declared
 complete while rows in its scope are unchecked — this is what stops "the
 commands I remembered to test" from masquerading as the command surface.
+
+The two ledgers this became, `LEDGER.md` (from the shell's `run_command`) and
+`CLI-LEDGER.md` (how much of the shell rowt-rs answered), went with the shell
+in 3.12.0. What is left of the question is `selftest` 27: every command the
+registry documents must be an arm of rowt-rs's `run()`.
 
 ### 6.9 What parity deliberately does not cover
 

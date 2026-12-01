@@ -92,11 +92,10 @@ done
 LINK="$BINDIR/rowt"
 
 # version helpers ($1 >= $2 ?)
-# The shell's own version, by name: since 3.9.0 a plain `rowt version` is
-# answered by the rowt-rs beside it, whose version was fixed when it was built,
-# and a checkout's bin/rowt can be ahead of its last build. Older installs
-# ignore ROWT_IMPL=bash and answer from the shell as they always did.
-ver_of() { ROWT_IMPL=bash "$1" version 2>/dev/null | awk '{print $NF}'; }
+# The version bin/rowt declares, read from the file rather than by running it:
+# `rowt version` is answered by the rowt-rs beside it, whose version was fixed
+# when it was built, and a checkout's bin/rowt can be ahead of its last build.
+ver_of() { sed -n 's/^ROWT_VERSION="\(.*\)"$/\1/p' "$1" 2>/dev/null | head -1; }
 ver_ge() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]; }
 
 if [ "$UNINSTALL" -eq 1 ]; then
@@ -130,15 +129,24 @@ else
   echo "installing rowt $src_ver -> $PREFIX"
 fi
 
+# bin/rowt is only the front door since 3.12.0: rowt-rs is rowt, so it must
+# be built, and built from THIS source. The version is checked, not only the
+# file: the pre-commit hook bumps bin/rowt on every commit to crates/, so a
+# checkout pulled and not rebuilt holds an older rowt-rs. Installed, it would
+# run behind a newer front door, and a re-run after the rebuild would say
+# "nothing to do" (both versions are read from bin/rowt).
+rs="$HERE/target/release/rowt-rs"
+[ -x "$rs" ] || die "no $rs to install — build it first: cargo build --release -p rowt-cli"
+rs_ver="$("$rs" version 2>/dev/null | awk '{print $NF}' || true)"   # || true: under pipefail a failing rowt-rs would end the script unsaid
+[ "$rs_ver" = "$src_ver" ] \
+  || die "$rs is rowt ${rs_ver:-of no version} but this source is $src_ver — rebuild it first: cargo build --release -p rowt-cli"
+
 # copy the tool (exclude any local state/binaries that shouldn't ship)
 #
 # The two `target/` trees are excluded because they are BUILD output, not the
 # tool: measured 2026-08-10 they are 406 MB and 774 MB of object files, and
-# copying them made a local install 1.2 GB. They were also, until this change,
-# how a local install found its Rust sidecars — `_render_bin` falls back to
-# `$HERE/target/release` and `_collector_bin` to `$HERE/rowt-monitor/target/
-# release`. So the exclusion and the explicit install below are ONE change:
-# excluding alone would take the sidecars with it.
+# copying them made a local install 1.2 GB. The binaries rowt runs are copied
+# out of them below, by name.
 mkdir -p "$PREFIX" "$BINDIR"
 if command -v rsync >/dev/null 2>&1; then
   rsync -a --delete --exclude '.state' --exclude 'bin/sing-box' \
@@ -153,25 +161,20 @@ else
   rm -rf "$PREFIX/rowt-monitor/target" "$PREFIX/bin/sing-box"
 fi
 
-# The Rust sidecars, into the one place bin/rowt looks first ($HERE/bin). They
-# are copied rather than found in target/ so the installed tree does not depend
-# on a build directory that may be rebuilt, cleaned, or absent.
-#
-# `rowt-render` and `rowt-watch-tick` are INERT unless ROWT_RENDER_SHADOW=1 or
-# ROWT_WATCH_SHADOW=1: bin/rowt stays authoritative and only compares. Shipping
-# them is what makes the shadow window startable at all, and is not a cutover.
-# `rowt-rust` is the Rust CLI, installed under its own name so it can be run
-# side by side; nothing execs it.
-for b in rowt-render rowt-watch-tick; do
-  [ -x "$HERE/target/release/$b" ] && cp "$HERE/target/release/$b" "$PREFIX/bin/$b" || true
-done
+# rowt-rs and the monitor's two binaries, into the place the front door and
+# rowt-rs look first ($PREFIX/bin). They are copied rather than found in
+# target/ so the installed tree does not depend on a build directory that may
+# be rebuilt, cleaned, or absent.
+cp "$rs" "$PREFIX/bin/rowt-rs"
 [ -x "$HERE/rowt-monitor/target/release/rowt-collector" ] \
   && cp "$HERE/rowt-monitor/target/release/rowt-collector" "$PREFIX/bin/rowt-collector" || true
 [ -x "$HERE/rowt-monitor/target/release/rowt-monitor" ] \
   && cp "$HERE/rowt-monitor/target/release/rowt-monitor" "$PREFIX/bin/rowt-monitor" || true
-if [ -x "$HERE/target/release/rowt-rs" ]; then
-  cp "$HERE/target/release/rowt-rs" "$PREFIX/bin/rowt-rust"
-  ln -sfn "$PREFIX/bin/rowt-rust" "$BINDIR/rowt-rust"
+# Until 3.12.0 rowt-rs went in as bin/rowt-rust, with a link of that name on
+# PATH to run it beside the shell. The copy went with --delete above; the
+# link goes too when it is this install's.
+if [ -L "$BINDIR/rowt-rust" ] && [ "$(readlink "$BINDIR/rowt-rust")" = "$PREFIX/bin/rowt-rust" ]; then
+  rm -f "$BINDIR/rowt-rust"
 fi
 
 ln -sfn "$PREFIX/bin/rowt" "$LINK"

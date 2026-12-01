@@ -189,14 +189,14 @@ full command set.
 > reaches GitHub itself.
 >
 > The engine itself needs no download: the Homebrew formula bundles the pinned
-> sing-box (`SINGBOX_VERSION` in `bin/rowt`) and rowt copies it into place on
+> sing-box (`pinned_version` in `crates/rowt-cli/src/fetch.rs`) and rowt copies it into place on
 > first run. A brew-installed `sing-box` is used only when it is exactly that
 > version — rowt refuses 1.14.x as **known-bad**: it spins at 100%+ CPU behind a
 > corporate EDR network filter (the filter kills an idle UDP DNS socket 10 s after
 > a reply; 1.14's shared DNS reader never notices and retries forever). `rowt status`
 > shows an `engine:` line saying which version is running and whether it is the pin.
 > Without the bundle and with GitHub blocked: `SINGBOX_TARBALL=/path/to/it rowt fetch host`.
-> Other deps (`brew`, `jq`, `python3`, `curl`) ship with macOS; mode `vm` also
+> Other deps (`brew`, `jq`, `curl`) ship with macOS; mode `vm` also
 > `brew install`s Lima.
 
 The trick: don't run a second `tun`. `rowt` runs **sing-box on the host as
@@ -498,47 +498,33 @@ outbound differs (direct VLESS vs. SOCKS→VM), so switching modes is transparen
 brew install tanghong123/tap/rowt
 ```
 
-**From source:**
+**From source** (needs Rust; `brew install rust`):
 ```sh
+cargo build --release -p rowt-cli
 ./install.sh          # copies to ~/.local/share/rowt, symlinks ~/.local/bin/rowt
 rowt version
 ```
 
-### The Rust CLI, and the way back to the shell
+### rowt is written in Rust
 
-Since 3.9.0 `rowt` hands every command to its Rust CLI, `rowt-rs` (also on your
-PATH as `rowt-rust`). It is a port of the whole tool and answers all 41 command
-arms. Every one is compared against the shell — stdout, exit status, the config
-tree with file modes, the argv trace and the audit log — over 500 cases
-(`tests/parity/`), and it ran as the everyday `rowt`, watchdog included, for a
-fourteen-day trial before it became the default. A rowt with no Rust CLI of
-its own install (a checkout nobody built) runs the shell, as every version
-before 3.9.0 did.
+`rowt` is `rowt-rs`, the Rust CLI in `crates/`. The `rowt` on your PATH is a
+small front door that finds the `rowt-rs` installed with it and hands it the
+command line. Until 3.12.0 rowt was a bash script with Python helpers, and
+`rowt-rs` began as its port; from 3.9.0 it answered every command, and 3.12.0
+deleted the shell (it is in git history, at tag `v3.11.4`). `ROWT_IMPL=bash`
+does nothing now: if your terminal or watchdog still sets it, `rowt-rs` answers
+anyway, and on a terminal it adds a note that the setting can go.
 
-The shell still ships, and one variable brings it back:
-
-```sh
-export ROWT_IMPL=bash               # this terminal: rowt runs the shell
-ROWT_IMPL=bash rowt watch refresh   # the watchdog, back on the shell
-```
-
-The watchdog never reads your shell's settings, so it has its own switch:
-`rowt watch refresh` with `ROWT_IMPL=bash` set puts it on the shell, rowt
-remembers that through upgrades, and `ROWT_IMPL=rust rowt watch refresh` puts it
-back on the Rust CLI. If the two ever disagree on your machine, that is worth
-reporting: the whole design of the port is that they should not.
-
-On the shell, two smaller binaries can check it against the Rust: `rowt-render`
-and `rowt-watch-tick` are inert unless you turn a comparison on
-(`ROWT_RENDER_SHADOW=1`, `ROWT_WATCH_SHADOW=1`), which makes the shell record
-where the Rust would have disagreed with it, and act on its own answer
-regardless. The watchdog comparison checks the shell's tick, so it runs only
-where the watchdog is on the shell.
+The port was checked command by command against the shell — stdout, exit
+status, the config tree with file modes, the argv trace and the audit log —
+over 700 cases, and what the shell answered is kept under `tests/parity/` as
+the reference the tests still compare with.
 
 The installer is **version-guarded**: re-running it does nothing if the installed
 copy is the same or newer than the source (`--force` overrides; `--uninstall`
 removes it). `--prefix DIR` / `--bindir DIR` change the locations. You can also
-just run it in place from the repo as `./bin/rowt` without installing.
+just run it in place from the repo as `./bin/rowt` without installing, once
+`cargo build --release -p rowt-cli` has built it.
 
 ## Quick start
 
@@ -1291,7 +1277,7 @@ enforcing at the packet-filter layer, so → **vm** mode.
   work regardless; only *corp*-listed sites need the corp VPN and will simply fail
   until you connect it. No leak, no conflict — connect corp only when you need
   work sites.
-- **Pinned sing-box** (`SINGBOX_VERSION`, default 1.13.14 — ≥1.12 for AnyTLS) is
+- **Pinned sing-box** (1.13.14, overridden by `SINGBOX_VERSION` — ≥1.12 for AnyTLS) is
   downloaded to `~/.config/rowt/bin/` so configs always match the schema.
 - **No secrets in the repo:** servers/subscriptions live under
   `~/.config/rowt/` (mode 600); the routing lists are seeded there from the
@@ -1301,7 +1287,7 @@ enforcing at the packet-filter layer, so → **vm** mode.
 
 ## Requirements
 
-- macOS on Apple Silicon (Intel works too), `brew`, `jq`, `python3`, `curl`.
+- macOS on Apple Silicon (Intel works too), `brew`, `jq`, `curl`.
 - Mode `vm` additionally installs **Lima + socket_vmnet** via brew and writes a
   bridged network to `~/.lima/_config/networks.yaml` (needs one `sudo` to
   authorize `socket_vmnet` — `limactl sudoers`).
@@ -1310,9 +1296,10 @@ enforcing at the packet-filter layer, so → **vm** mode.
 ## Files
 
 ```
-bin/rowt              main tool (subcommands above)
-config/vless-parse.py      share link (vless/vmess/anytls/hysteria2/ss/trojan/tuic) → sing-box outbound (stdlib)
-config/sr-import.py        Shadowrocket store + rules → servers/subs/domains
+bin/rowt                   the front door: runs the rowt-rs installed with it
+crates/rowt-cli/           rowt-rs, the tool itself (subcommands above)
+crates/rowt-core/          share links, lanes, the render, the watchdog's planner
+crates/rowt-platform/      what rowt asks of macOS (networksetup, scutil, launchctl)
 config/escape-domains.txt  template for bucket 1 (escape) — seeded into ~/.config
 config/corp-domains.txt    template for bucket 2 (corp), domains + CIDRs
 lima/rowt-vm.yaml        bridged Lima VM template (mode vm)

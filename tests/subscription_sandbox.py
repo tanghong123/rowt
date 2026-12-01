@@ -1,4 +1,8 @@
-"""The parity sandbox, with a controllable local feed and a fake running router."""
+"""The parity sandbox, with a controllable local feed and a fake running router.
+
+Runs rowt-rs (target/release), the only implementation since 3.12.0 (rowt
+#s125); until then each test ran the shell beside it.
+"""
 
 from contextlib import AbstractContextManager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,7 +23,7 @@ LINK = "vless://00000000-0000-4000-8000-000000000001@node.example:443#alpha\n"
 
 
 class Sandbox(AbstractContextManager):
-    def __init__(self, implementation):
+    def __init__(self):
         self.temp = tempfile.TemporaryDirectory(prefix="rowt-sub-integration-")
         self.root = Path(self.temp.name)
         self.cfg = self.root / "home/rowt"
@@ -28,7 +32,6 @@ class Sandbox(AbstractContextManager):
         self.shims.mkdir()
         self.processes = []
         self.commands = {}
-        self.implementation = implementation
         self.body = LINK
         self.requests = 0
         self.entered = threading.Event()
@@ -59,8 +62,6 @@ class Sandbox(AbstractContextManager):
             "PATH": str(self.shims) + os.pathsep + os.environ["PATH"],
             "PARITY_TRACE": str(self.root / "trace"),
             "PARITY_ENV": str(self.answers),
-            "ROWT_IMPL": implementation,
-            "ROWT_PY": "1",
             "ROWT_METRICS": "off",
             "ROWT_CORP_HEALTH": str(self.root / "no-corp-health"),
             "ROWT_CAPTIVE_CHECK": "0",
@@ -166,15 +167,13 @@ esac
         (self.cfg / "host.pid").write_text(str(process.pid) + "\n")
         return process
 
-    def start(self, *args, implementation=None):
-        impl = implementation or self.implementation
-        command = (["bash", str(ROOT / "bin/rowt")] if impl == "bash"
-                   else [str(ROOT / "target/release/rowt-rs")])
+    def start(self, *args):
+        command = [str(ROOT / "target/release/rowt-rs")]
         log = self.root / f"command-{len(self.commands)}"
         # Daemons must not inherit a pipe that communicate() would wait on.
         with log.open("w") as output:
             process = subprocess.Popen(
-                command + list(args), env={**self.env, "ROWT_IMPL": impl},
+                command + list(args), env=self.env,
                 stdin=subprocess.DEVNULL, stdout=output, stderr=output,
                 start_new_session=True,
             )
@@ -190,8 +189,8 @@ esac
             raise AssertionError(f"{args}: exit {rc}\n{text}")
         return text
 
-    def run(self, *args, ok=True, implementation=None):
-        return self.finish(self.start(*args, implementation=implementation), ok=ok)
+    def run(self, *args, ok=True):
+        return self.finish(self.start(*args), ok=ok)
 
     def due(self):
         os.utime(self.cfg / "sub-update.at", (1234, 1234))

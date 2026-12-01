@@ -23,6 +23,11 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y shellcheck
           shellcheck --shell=bash --severity=error bin/rowt install.sh .githooks/pre-commit
+      # bin/rowt is only the front door since 3.12.0 (rowt #s125): it finds the
+      # rowt-rs of its own install and hands it the command. No parity gate
+      # passes through it, so its own test runs here; it needs no build.
+      - name: the front door
+        run: python3 tests/test_front_door.py
 
   # No agent attribution (Co-Authored-By: Claude, Claude-Session, "Generated with
   # Claude Code") in what lands. .githooks/commit-msg refuses it in a local commit;
@@ -59,28 +64,6 @@ jobs:
           else
             sh "$check" "$SHA~1..$SHA"
           fi
-
-  python:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      # PINNED. Unpinned, this installed whatever was newest and the gate moved
-      # under the repo: ruff 0.16 widened its implicit default rule set, and
-      # main went red on 31 findings in files nobody had touched. ruff.toml now
-      # declares the selection so any version agrees, and the pin means the
-      # FORMATTER cannot drift either — `ruff format --check` has no rule set to
-      # declare, so its output is only reproducible if the version is fixed.
-      - name: install ruff
-        run: pipx install ruff==0.16.2
-      - name: ruff check
-        run: ruff check config/
-      - name: ruff format --check
-        run: ruff format --check config/
-      - name: py_compile
-        run: python -m py_compile config/*.py
 
   # The workspace: rowt-core (pure), rowt-platform (the OS seam) and rowt-cli
   # (`rowt-rs`). On macOS, because that is what the platform layer talks to —

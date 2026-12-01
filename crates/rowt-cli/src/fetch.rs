@@ -99,7 +99,10 @@ pub fn ver_ge(a: &str, b: &str) -> bool {
     true
 }
 
-/// The pinned engine version: `SINGBOX_VERSION` in bin/rowt (env override honoured).
+/// The pinned engine version, and the one place it is written (until 3.12.0,
+/// `SINGBOX_VERSION` in bin/rowt). A `SINGBOX_VERSION` in the environment
+/// overrides it. Formula/rowt.rb's two `resource "sing-box"` blocks must name
+/// the same version.
 pub fn pinned_version() -> String {
     env_or("SINGBOX_VERSION", "1.13.14")
 }
@@ -325,7 +328,7 @@ pub fn all_geosites(cfg: &Path) {
 /// The VM's two large artifacts, cached on the HOST so Lima never has to reach
 /// the internet over its bare LAN.
 pub fn vm_artifacts(cfg: &Path) -> Result<(), String> {
-    let ver = env_or("SINGBOX_VERSION", "1.13.14");
+    let ver = pinned_version();
     let img = cache(cfg).join(format!("ubuntu-24.04-server-cloudimg-{}.img", larch()));
     if img.is_file() {
         eprintln!("==> ubuntu image already cached: {}", img.display());

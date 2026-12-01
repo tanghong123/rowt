@@ -14,7 +14,7 @@
 # The sing-box binary is likewise installed by rowt after boot from a host-side
 # copy (rowt fetch vm; SINGBOX_VERSION in rowt), so the guest never downloads it.
 # The `images:` locations below are replaced with a local file by rowt when the
-# image has been pre-fetched (rowt fetch vm) — see render_vm_yaml in bin/rowt.
+# image has been pre-fetched (rowt fetch vm) — see render_vm_yaml in crates/rowt-cli/src/vm.rs.
 
 images:
   - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-arm64.img"

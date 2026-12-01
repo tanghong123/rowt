@@ -315,9 +315,9 @@ fn plist_body(ctx: &Ctx, self_bin: &Path) -> String {
               "ROWT_AUTO_INTERVAL", "ROWT_AUTO_TOLERANCE", "ROWT_AUTO_INTERRUPT",
               // rowt #s104: the quiet threshold of an upgrade's reload.
               "ROWT_RELOAD_QUIET_BPS"] {
-        // bin/rowt defaults SINGBOX_VERSION into its own shell variable, so the
-        // plist ALWAYS carries the pin; reading only the environment left it
-        // out whenever the user had not exported one.
+        // The plist ALWAYS carries the pin (as the shell's did, which defaulted
+        // it into a variable of its own); reading only the environment left it
+        // out whenever the user had not exported one. fetch::pinned_version.
         let val = if v == "SINGBOX_VERSION" {
             Some(crate::fetch::pinned_version())
         } else {

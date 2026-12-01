@@ -2,12 +2,12 @@
 #
 #   id      flags     args…
 #
-# flags:  ro    read-only — safe to diff live on both implementations
+# flags:  ro    read-only — safe to run twice and compare
 #         mut   mutating — meaningful only through the recorder shims
 #         skip  excluded, with the reason in the trailing comment
 #
-# Coverage against bin/rowt's actual command surface is tracked in LEDGER.md,
-# which is generated from run_command() — never hand-maintained.
+# Until 3.12.0 LEDGER.md, generated from the shell's run_command(), tracked
+# this matrix's coverage of the command surface; it went with the shell.
 
 version           ro     version
 version_flag      ro     --version
@@ -89,7 +89,7 @@ run_wrapper       skip   run               # exec wrapper, needs a wrapped comma
 ping              skip   ping              # dials real servers; belongs to a network-marked suite (cli-diff compares it, shimmed)
 probe             skip   probe             # same (cli-diff compares it, shimmed)
 
-# Second-level coverage, from LEDGER.md's subcommand dimension.
+# Second-level coverage: subcommands.
 audit_all         ro     audit all
 audit_path        ro     audit path
 escape_stats      ro     escape stats
