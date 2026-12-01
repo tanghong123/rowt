@@ -9,9 +9,6 @@ Notes:
     it at a reachable tailnet-shared rowt (short names expand through Tailscale);
     rowt-remote-system-on <remote-host> / -off apply the remote proxy to macOS;
     rowt-share-on / -off / -status manage that share.
-  • Since 3.9.0 rowt answers through its Rust CLI, rowt-rs. ROWT_IMPL=bash in front of
-    a command runs the shell version instead; 'ROWT_IMPL=bash $PROG watch refresh' puts
-    the watchdog on it too, and 'ROWT_IMPL=rust $PROG watch refresh' moves it back.
 
 Edit which domains escape:  $DOMAINS
 Env: ROWT_PORT ($PORT)  ROWT_CLASH_PORT ($CLASH_PORT)  ROWT_IFACE (auto)  ROWT_DNS_DIRECT ($DNS_DIRECT)  SINGBOX_VERSION ($SINGBOX_VERSION)

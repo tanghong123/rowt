@@ -17,8 +17,8 @@
 | 2751241926 644  ./escape-domains.txt
 | 2007924529 600  ./manual.json
 | 2007924529 644  ./servers.json
-| 3546316220 600  ./state
-| 2311502033 644  ~/Library/LaunchAgents/club.annaslife.rowt.watch.plist
+| 3525977168 644  ./state
+| 2748342418 644  ~/Library/LaunchAgents/club.annaslife.rowt.watch.plist
 #### files/manual.json
 | [
 |   {
@@ -50,12 +50,6 @@
 |     }
 |   }
 | ]
-#### files/state
-| mode=host
-| selected=auto
-| proxy_intent=on
-| clash_secret=PARITYFIXTURESECRET00000
-| watch_impl=rust
 #### files/~/Library/LaunchAgents/club.annaslife.rowt.watch.plist
 | <?xml version="1.0" encoding="UTF-8"?>
 | <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -89,7 +83,6 @@
 |     <key>PATH</key><string><REPO>/bin:/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin</string>
 |     <key>XDG_CONFIG_HOME</key><string><RUN>/home</string>
 |     <key>SINGBOX_VERSION</key><string>1.13.14</string>
-|     <key>ROWT_IMPL</key><string>rust</string>
 |   </dict>
 |   <!-- CRITICAL: a watchdog tick that reloads launches sing-box as its child.
 |        Without this, launchd SIGKILLs the tick's whole process group when the tick

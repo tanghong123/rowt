@@ -12,7 +12,6 @@
 | ----- dependencies -----
 |   sing-box   1.13.14  (<RUN>/home/rowt/bin/sing-box)
 |   jq         /usr/bin/jq
-|   python3    /usr/bin/python3
 |   curl       <RUN>/shims/curl
 |   limactl    <RUN>/shims/limactl
 | 
@@ -96,7 +95,7 @@
 #### fsstate.n
 | 2347097571 644  ./block-domains.txt
 | 3288063003 644  ./corp-domains.txt
-| 3503407150 644  ./diag-<TS>.txt
+| 656402019 644  ./diag-<TS>.txt
 | 463430358 644  ./direct-domains.txt
 | 2751241926 644  ./escape-domains.txt
 | 2007924529 600  ./manual.json

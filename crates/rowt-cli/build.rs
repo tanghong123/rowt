@@ -8,17 +8,19 @@
 //! Everything else this script hands the CLI is text it prints: the help
 //! pages, the usage and its command registry, shell-init, the completions,
 //! onboard's reference block and `metrics path`'s schema. Until rowt #s124
-//! those were cut out of bin/rowt's heredocs at build time; they now live in
-//! `text/` beside this file, where they are edited. Until rowt #s125 deletes
-//! the shell, its heredocs keep their own copy for `ROWT_IMPL=bash`, and
-//! cli-diff's help cases keep the two the same. Each text still reaches
-//! OUT_DIR under the name the code includes, so the CLI cannot tell where it
-//! came from.
+//! those were cut out of bin/rowt's heredocs at build time; they live in
+//! `text/` beside this file, where they are edited, and since rowt #s125
+//! deleted the shell they are the only copy. Each reaches OUT_DIR under the
+//! name the code includes.
 
-use std::path::Path;
+use std::path::PathBuf;
 
 fn main() {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // Where the crate is NOW, read when this script runs. `env!` would fix it
+    // when the script was compiled, and cargo reuses a compiled build script
+    // after the tree moves (`git worktree move`): it then read the old path,
+    // found no text/, and failed the build (rowt #s128).
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
     let shell = manifest.join("../../bin/rowt");
     println!("cargo:rerun-if-changed={}", shell.display());
     let version = std::fs::read_to_string(&shell)

@@ -18,7 +18,7 @@
 | 2007924529 600  ./manual.json
 | 2007924529 644  ./servers.json
 | 3546316220 644  ./state
-| 2311502033 644  ~/Library/LaunchAgents/club.annaslife.rowt.watch.plist
+| 2748342418 644  ~/Library/LaunchAgents/club.annaslife.rowt.watch.plist
 #### files/manual.json
 | [
 |   {
@@ -83,7 +83,6 @@
 |     <key>PATH</key><string><REPO>/bin:/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin</string>
 |     <key>XDG_CONFIG_HOME</key><string><RUN>/home</string>
 |     <key>SINGBOX_VERSION</key><string>1.13.14</string>
-|     <key>ROWT_IMPL</key><string>rust</string>
 |   </dict>
 |   <!-- CRITICAL: a watchdog tick that reloads launches sing-box as its child.
 |        Without this, launchd SIGKILLs the tick's whole process group when the tick

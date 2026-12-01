@@ -430,6 +430,24 @@
 | 4294967295 644  ./watch.tick
 #### ROWT_CPU_SPIN_PCT=0_PARITY_SCENARIO=watch-spin-latched_ROWT_-828066806/watch.log
 | router spinning (0% cpu, 0 B/s) but already healed once -<N>m ago — leaving it (degraded beats flapping)
+#### ROWT_IMPL=bash_PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_-1778361153/effects
+#### ROWT_IMPL=bash_PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_-1778361153/fsstate.n
+| 2347097571 644  ./block-domains.txt
+| 2914242107 644  ./corp-domains.txt
+| 463430358 644  ./direct-domains.txt
+| 2751241926 644  ./escape-domains.txt
+| 1464529638 644  ./host.json
+| 2007924529 600  ./manual.json
+| 2007924529 644  ./servers.json
+| 1385595903 600  ./state
+| 4219530715 644  ./watch.health
+| 1304464319 644  ./watch.last
+| 1126604618 644  ./watch.net
+| 4241250573 644  ./watch.netchange
+| 4294967295 644  ./watch.tick
+#### ROWT_IMPL=bash_PARITY_SCENARIO=watch-net-moved_ROWT_CAPTIVE_-1778361153/watch.log
+| moved network [OldNet 198.51.100.9/198.51.100.1 -> ParityNet 192.0.2.15/192.0.2.1] but iface=en0 + proxy 'Wi-Fi' unchanged — no reload needed, skip
+| escape tunnel probe failed (1/3)
 #### ROWT_METRICS=off_ROWT_AUTO_FOLLOW=0_PARITY_SCENARIO=watch-up-15798927/effects
 | pkill -f <REPO>/bin/rowt-collector
 | pkill -f <RUN>/home/rowt/bin/sing-box\ run\ -c\ <RUN>/home/rowt/host.json

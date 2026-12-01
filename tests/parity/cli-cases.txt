@@ -1317,20 +1317,17 @@ PARITY_SCENARIO=watch-proxy-repoint ROWT_PARITY_SUDO=no-tty proxy on
 # installed. Under no-tty, install stops BEFORE writing anything and says why.
 watch install
 ROWT_PARITY_SUDO=no-tty watch install
-# Which implementation the watchdog's tick runs (rowt #s65). A watchdog already
-# switched to rowt-rs keeps it through a refresh with an empty environment (what
-# an upgrade does) — the plist carries ROWT_IMPL=rust, from state — and
-# ROWT_IMPL=bash is the way back: state says bash, and so does the key (rowt
-# #s92: with rowt-rs the front door's default, a missing key no longer means
-# the shell). A watchdog put back on the shell keeps its key through the same
-# empty-environment refresh. The plain `watch install` above is the last case:
-# nobody chose, so no key at all, and the agent follows the default.
+# Which implementation the watchdog's tick ran was a choice until 3.12.0
+# (rowt #s65, #s92): ROWT_IMPL=bash|rust at `watch install|refresh` was
+# remembered in state as watch_impl and written into the plist. The shell is
+# gone (rowt #s125), so none of it means anything: whatever state remembers and
+# whatever ROWT_IMPL says, a refresh writes no ROWT_IMPL into the plist and
+# records nothing, and the agent runs the front door, which runs rowt-rs.
 PARITY_SCENARIO=watch-impl-rust watch refresh
 PARITY_SCENARIO=watch-impl-rust ROWT_IMPL=bash watch refresh
 PARITY_SCENARIO=watch-impl-bash watch refresh
-# Back to rowt-rs by name records rust; a word that names neither records
-# nothing, because the front door reads it as the default. On the rust
-# scenario, so a side that still turned any other word into bash would flip
-# both the state and the plist's key.
 PARITY_SCENARIO=watch-impl-bash ROWT_IMPL=rust watch refresh
 PARITY_SCENARIO=watch-impl-rust ROWT_IMPL=yes watch refresh
+# A ROWT_IMPL=bash left in someone's environment changes nothing a command
+# answers; on a terminal rowt-rs also says so, on stderr (a unit test pins it).
+ROWT_IMPL=bash explain example.com

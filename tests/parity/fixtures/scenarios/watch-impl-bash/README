@@ -1,8 +1,10 @@
-A watchdog put back on the shell (rowt #s92): state remembers watch_impl=bash,
-and an agent is installed, so `watch refresh` has something to rewrite. The
-plist here is only a stand-in; refresh replaces it whole.
+A watchdog put back on the shell before 3.12.0 (rowt #s92): state remembers
+watch_impl=bash, and an agent is installed, so `watch refresh` has something to
+rewrite. The plist here is only a stand-in; refresh replaces it whole.
+
+Since 3.12.0 the shell is gone (rowt #s125), and none of that means anything:
 
   watch refresh                   an upgrade's refresh, empty environment: the
-                                  choice survives, the plist keeps ROWT_IMPL=bash
-                                  — without it the agent would follow the front
-                                  door's default, which is rowt-rs
+                                  plist names no implementation, and state's
+                                  watch_impl is left as it is, read by nothing
+  ROWT_IMPL=rust watch refresh    the same: nothing recorded, no key written

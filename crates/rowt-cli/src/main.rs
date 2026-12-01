@@ -1,17 +1,16 @@
-//! `rowt-rs` — the Rust CLI, built **alongside** `bin/rowt` rather than
-//! replacing it.
+//! `rowt-rs` — rowt. Every install puts `bin/rowt` on PATH, and that is only
+//! the front door: it finds this binary beside it and hands it the command.
 //!
-//! Nothing installs or invokes this: it exists so the command surface can be
-//! ported and compared while the shell stays authoritative. `parity cli-diff`
-//! runs the same command through both and requires identical stdout and exit
-//! status, so each command lands with evidence rather than an intention.
+//! It began as a port of `bin/rowt`, a bash script, built alongside it and
+//! compared with it command by command (`parity cli-diff`). It answered every
+//! command from 3.9.0, and since 3.12.0 the shell is gone (rowt #s125): this is
+//! the specification, and the parity gates compare it with recordings of what
+//! it and the shell answered, under `tests/parity/recorded/`.
 //!
-//! It deliberately prints `rowt` rather than its own name — it is emulating
-//! that tool, and the difference would otherwise show up as a false diff.
+//! It prints `rowt` rather than its own name: that is the command people type.
 //!
-//! Dispatch is hand-rolled on purpose. clap would earn its place once the 525
-//! lines of help text are ported, but until then it would only add a dependency
-//! and a help format that does not match the shell's.
+//! Dispatch is hand-rolled on purpose: its help format is the one the shell
+//! had, which clap's is not.
 
 mod corp;
 mod bundle;
@@ -2499,6 +2498,27 @@ fn run(cfg: &Path, cmd: &str, rest: &[String]) -> Result<String, String> {
     }
 }
 
+/// What rowt says to someone who still has ROWT_IMPL=bash set (rowt #s125).
+/// Until 3.12.0 it ran the shell version; the shell is gone, the front door
+/// runs this binary whatever ROWT_IMPL says, and the command goes on as usual.
+///
+/// Said only on a terminal, where a person is. A LaunchAgent written before
+/// 3.12.0 may still carry ROWT_IMPL=bash, and its ticks, and everything they
+/// start, would otherwise put the note in watch.log every two minutes. Never
+/// for `watch tick` or an internal `_` command, which a completion or a script
+/// runs, even on a terminal.
+fn impl_note(rowt_impl: Option<&str>, args: &[String], stderr_tty: bool) -> Option<String> {
+    if rowt_impl != Some("bash") || !stderr_tty {
+        return None;
+    }
+    let first = args.first().map(String::as_str).unwrap_or("");
+    if first.starts_with('_') || (first == "watch" && args.get(1).map(String::as_str) == Some("tick")) {
+        return None;
+    }
+    Some(format!("note: ROWT_IMPL=bash does nothing now: the shell version of {PROG} was removed in 3.12.0, \
+                  and rowt-rs answers every command. Unset ROWT_IMPL to stop this note."))
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cfg = config_dir();
@@ -2506,16 +2526,16 @@ fn main() -> ExitCode {
     // command anyone types. It must skip the whole preamble: migrating and
     // rotating logs from inside a process that is about to WRITE those logs is
     // wrong, and auditing it would put a BEGIN/END pair in the trail for every
-    // router start — noise in the one record that exists to be readable. The
-    // shell has no equivalent line because its splitter is a Python process.
-    // The escape-server name check (escape_dns), which bin/rowt reaches here so
-    // both implementations run one copy of it. Same reasoning as the splitter:
-    // a helper call is not a command, and gets no preamble and no audit line.
+    // router start — noise in the one record that exists to be readable.
+    // The escape-server name check (escape_dns), which the shell reached here
+    // until 3.12.0 so both implementations ran one copy of it. Same reasoning
+    // as the splitter: a helper call is not a command, and gets no preamble and
+    // no audit line.
     if args.first().map(|s| s.as_str()) == Some("_escape-dns") {
         return ExitCode::from(escape_dns::helper(&args[1..]) as u8);
     }
-    // rowt #s41: the escape lane's health block and `status --json`, which
-    // bin/rowt reaches here for the same reason.
+    // rowt #s41: the escape lane's health block and `status --json`, which the
+    // shell reached here for the same reason.
     if args.first().map(|s| s.as_str()) == Some("_status") {
         return ExitCode::from(status::helper(&args[1..]) as u8);
     }
@@ -2527,19 +2547,18 @@ fn main() -> ExitCode {
         lifecycle::run_splitter(Path::new(hl), Path::new(ld));
         return ExitCode::SUCCESS;
     }
-    // The `config/*.py` surfaces (PORTING.md §5 phase 6). `bin/rowt` runs these
-    // instead of `python3 config/<tool>.py`, which is what lets the Formula drop
-    // its python dependency; `ROWT_PY=1` on the shell side puts the Python back,
-    // so `parity cli-diff` keeps comparing an extractor against an extractor
-    // rather than comparing this binary with itself.
+    // The surfaces of the old `config/*.py` helpers (PORTING.md §5 phase 6),
+    // which the shell ran as `python3 config/<tool>.py` until 3.12.0 deleted
+    // both (rowt #s125). This binary's own doctor and onboard still run them,
+    // in a child, to detect import sources.
     //
     // Before the preamble for the same reason `_splitter` is, plus one of its
     // own: these reproduce argparse, so they EXIT from deep inside on a bad
     // flag. An exit that skipped an audit END would leave a BEGIN dangling in
     // the trail — the fix is to not have one open. Nothing is lost by it: the
-    // caller is a command already inside its own BEGIN/END pair (the shell's,
-    // or this binary's own doctor and onboard detecting import sources), and a
-    // helper subprocess is not a command anyone typed.
+    // caller is a command already inside its own BEGIN/END pair (doctor or
+    // onboard detecting import sources), and a helper subprocess is not a
+    // command anyone typed.
     if args.first().map(|s| s.as_str()) == Some("_py") {
         let Some(tool) = args.get(1) else {
             eprintln!("usage: {PROG} _py <{}> [args…]", rowt_core::pycli::TOOLS.join("|"));
@@ -2552,6 +2571,13 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         };
+    }
+    {
+        use std::io::IsTerminal;
+        let rowt_impl = std::env::var("ROWT_IMPL").ok();
+        if let Some(n) = impl_note(rowt_impl.as_deref(), &args, std::io::stderr().is_terminal()) {
+            eprintln!("{n}");
+        }
     }
     // No args: the onboarding checklist, then the full command list. Handled
     // before the preamble only because there is no command to route. Every
@@ -2585,6 +2611,28 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// rowt #s125. A ROWT_IMPL=bash left in someone's environment gets one
+    /// note on a terminal, and the command runs as usual; nothing for any
+    /// other value, off a terminal (a LaunchAgent's tick), for `watch tick`,
+    /// or for an internal `_` command such as the completions' `_complete`.
+    #[test]
+    fn a_leftover_rowt_impl_bash_is_noted_on_a_terminal_only() {
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let note = impl_note(Some("bash"), &a(&["status"]), true).expect("a terminal gets the note");
+        assert!(note.contains("ROWT_IMPL=bash does nothing now") && note.contains("removed in 3.12.0"), "{note}");
+        assert!(impl_note(Some("bash"), &a(&[]), true).is_some(), "no command: the onboarding page, on a terminal");
+        assert!(impl_note(Some("bash"), &a(&["watch", "status"]), true).is_some());
+        for (v, args, tty) in [(Some("bash"), a(&["status"]), false),
+                               (Some("bash"), a(&["watch", "tick"]), true),
+                               (Some("bash"), a(&["_complete", "esc"]), true),
+                               (Some("bash"), a(&["_py", "vless"]), true),
+                               (Some("rust"), a(&["status"]), true),
+                               (Some(""), a(&["status"]), true),
+                               (None, a(&["status"]), true)] {
+            assert_eq!(impl_note(v, &args, tty), None, "{v:?} {args:?} tty={tty}");
+        }
+    }
 
     /// cli-diff cannot reach the native bundle export — every form of it that
     /// succeeds writes a .tgz into the working directory — so its argument

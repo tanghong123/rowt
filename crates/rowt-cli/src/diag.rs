@@ -89,7 +89,9 @@ pub fn body(ctx: &Ctx, here: &Path) -> String {
     } else {
         o.push("  sing-box   MISSING (auto-installs on first render)".into());
     }
-    for t in ["jq", "python3", "curl", "limactl"] {
+    // No python3 since 3.12.0 (rowt #s125): it ran the config/*.py helpers,
+    // and with them gone nothing in rowt runs it.
+    for t in ["jq", "curl", "limactl"] {
         let w = out("command", &["-v", t]);
         let w = if w.is_empty() { which_path(t) } else { w };
         o.push(format!("  {} {}", pad(t, 10), if w.is_empty() { "MISSING".into() } else { w }));

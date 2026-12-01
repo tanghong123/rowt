@@ -25,6 +25,12 @@ pub const LABEL: &str = "club.annaslife.rowt.watch";
 ///   v4 = names ROWT_IMPL=bash as well as rust (rowt #s92). A watchdog put
 ///        back on the shell under 3.8 has no key, which now means rowt-rs; the
 ///        bump makes its first tick after the upgrade write the key.
+///
+/// Since 3.12.0 the plist names no implementation (rowt #s125: the shell is
+/// gone), and that change is NOT a bump: a v4 agent that still carries
+/// ROWT_IMPL=bash runs the front door, which runs rowt-rs whatever the key
+/// says, so a bump would re-bootstrap every agent on every Mac to remove a
+/// key that does nothing. It goes at the next `watch install|refresh`.
 pub const PLIST_MARK: &str = "rowt-watch-plist v4";
 
 /// Was the installed agent written by an older rowt (different plist shape)?
@@ -293,7 +299,6 @@ fn plist_body(ctx: &Ctx, self_bin: &Path) -> String {
               // you hand-edited the plist.
               "ROWT_CAPTIVE_CHECK", "ROWT_CAPTIVE_URL", "ROWT_CAPTIVE_TIMEOUT", "ROWT_CAPTIVE_RETRY",
               "ROWT_CAPTIVE_FALLBACK",
-              "ROWT_WATCH_SHADOW", "ROWT_RENDER_SHADOW",
               // The spin knobs. Missing here until 2026-09-27 (#51): a
               // bash-written plist passed them to the agent and a rowt-rs one
               // did not, so tuning the spin detector had no effect on the
@@ -324,15 +329,10 @@ fn plist_body(ctx: &Ctx, self_bin: &Path) -> String {
             }
         }
     }
-    // Which implementation the tick runs, remembered by `install|refresh`, and
-    // written whichever it is (rowt #s92): rowt-rs is the front door's
-    // default, so a watchdog someone put back on the shell must say bash to
-    // stay there, as one switched to rowt-rs says rust. Nothing remembered,
-    // nothing written: that agent follows the default. From state, so the
-    // tick's self-heal writes the same file as the refresh that chose it.
-    if let v @ ("rust" | "bash") = ctx.sget("watch_impl").as_str() {
-        envxml.push_str(&format!("\n    <key>ROWT_IMPL</key><string>{v}</string>"));
-    }
+    // No ROWT_IMPL (rowt #s125). Until 3.12.0 the plist named the
+    // implementation state remembered as watch_impl, so a watchdog put back on
+    // the shell stayed there; with the shell gone there is one, and a
+    // watch_impl=bash left in state is read by nothing.
     let interval = env_or("ROWT_WATCH_INTERVAL", "120");
     format!(r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -1494,30 +1494,10 @@ pub fn cmd(ctx: &Ctx, self_bin: &Path, action: &str) -> Result<String, String> {
     match action {
         "install" | "refresh" => {
             let refresh = action == "refresh";
-            // An explicitly-set shadow choice is remembered in state, because
-            // the post-upgrade `watch refresh` runs with an EMPTY environment —
-            // an env-only flag would quietly end a shadow window at the next
-            // brew upgrade, and the silence would look like agreement.
-            for (env, key) in [("ROWT_WATCH_SHADOW", "shadow_watch"), ("ROWT_RENDER_SHADOW", "shadow_render")] {
-                if let Ok(v) = std::env::var(env) {
-                    if !v.is_empty() {
-                        lifecycle::sset(ctx, key, &v);
-                    }
-                }
-            }
-            // And which implementation the tick runs. rowt-rs is the front
-            // door's default (rowt #s92), so a plain refresh lands here and
-            // records nothing: the agent follows the default. `ROWT_IMPL=bash
-            // rowt watch refresh` reaches the shell and puts the watchdog there;
-            // ROWT_IMPL=rust, here, brings it back. Only those two words are
-            // recorded: any other value means the default at the front door,
-            // and recording it as either would pin the agent to something
-            // nobody chose.
-            if let Ok(v) = std::env::var("ROWT_IMPL") {
-                if v == "rust" || v == "bash" {
-                    lifecycle::sset(ctx, "watch_impl", &v);
-                }
-            }
+            // Until 3.12.0 this also remembered ROWT_IMPL (watch_impl) and the
+            // shell's shadow switches (shadow_watch, shadow_render) in state.
+            // They chose between the shell and rowt-rs, and the shell is gone
+            // (rowt #s125), so nothing records or reads them.
             if refresh && !plist.is_file() {
                 eprintln!("==> watch not installed — nothing to refresh");
                 return Ok(String::new());
@@ -2278,32 +2258,31 @@ mod tests {
         let _ = std::fs::remove_dir(&dir);
     }
 
-    /// rowt #s92. The plist names the implementation state remembers, either
-    /// one, and nothing when nobody chose — the agent then follows the front
-    /// door's default. A watchdog put back on the shell that lost its key would
-    /// move to rowt-rs at the next refresh and say nothing.
+    /// rowt #s125. The shell is gone, so the plist names no implementation,
+    /// whatever state remembers from before 3.12.0: a watch_impl=bash that
+    /// still put ROWT_IMPL=bash in the agent would be harmless (the front door
+    /// runs rowt-rs regardless) but would say something untrue.
     #[test]
-    fn the_plist_names_the_implementation_state_remembers() {
+    fn the_plist_names_no_implementation() {
         let dir = std::env::temp_dir().join(format!("rowt-plist-impl-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let ctx = Ctx::new(dir.clone());
-        let key = |v: &str| format!("<key>ROWT_IMPL</key><string>{v}</string>");
-        for (state, want) in [("watch_impl=rust\n", Some("rust")), ("watch_impl=bash\n", Some("bash")),
-                              ("mode=host\n", None), ("watch_impl=python\n", None)] {
+        for state in ["watch_impl=rust\n", "watch_impl=bash\n", "mode=host\n",
+                      "shadow_watch=1\nshadow_render=1\n"] {
             std::fs::write(dir.join("state"), state).unwrap();
             let body = plist_body(&ctx, Path::new("/opt/homebrew/bin/rowt"));
-            match want {
-                Some(v) => assert!(body.contains(&key(v)), "{state:?} must write {}", key(v)),
-                None => assert!(!body.contains("<key>ROWT_IMPL</key>"), "{state:?} must write no ROWT_IMPL"),
+            for k in ["ROWT_IMPL", "ROWT_WATCH_SHADOW", "ROWT_RENDER_SHADOW"] {
+                assert!(!body.contains(&format!("<key>{k}</key>")), "{state:?} must write no {k}");
             }
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// rowt #s92. The tick's self-heal, now on rowt-rs's side too: a plist from
-    /// an older rowt is rewritten with this rowt's marker and the remembered
-    /// implementation, logged, and handed to the reload once; within the hour,
-    /// or for a current plist or none, nothing happens.
+    /// an older rowt is rewritten with this rowt's marker, logged, and handed
+    /// to the reload once; within the hour, or for a current plist or none,
+    /// nothing happens. Since 3.12.0 (rowt #s125) the rewrite drops the
+    /// ROWT_IMPL a watchdog put back on the shell once carried.
     #[test]
     fn a_tick_rewrites_an_agent_from_an_older_rowt_once_an_hour() {
         let dir = std::env::temp_dir().join(format!("rowt-selfheal-{}", std::process::id()));
@@ -2319,12 +2298,12 @@ mod tests {
         assert!(!selfheal_plist(&ctx, me, &plist, |p| reloads.push(p.to_path_buf())));
         assert!(!dir.join("watch.plistheal").exists());
 
-        // An agent from 3.8: rewritten, with the bash key it never had.
-        std::fs::write(&plist, "<!-- rowt-watch-plist v3 --><plist/>").unwrap();
+        // An agent from 3.8 that the shell ran: rewritten, with no ROWT_IMPL.
+        std::fs::write(&plist, "<!-- rowt-watch-plist v3 --><key>ROWT_IMPL</key><string>bash</string><plist/>").unwrap();
         assert!(selfheal_plist(&ctx, me, &plist, |p| reloads.push(p.to_path_buf())));
         let body = std::fs::read_to_string(&plist).unwrap();
         assert!(body.contains(PLIST_MARK) && !plist_stale(&plist));
-        assert!(body.contains("<key>ROWT_IMPL</key><string>bash</string>"));
+        assert!(!body.contains("<key>ROWT_IMPL</key>"));
         assert_eq!(reloads, vec![plist.clone()], "the reload runs once, on the rewritten plist");
         let log = std::fs::read_to_string(dir.join("log/watch.log")).unwrap();
         assert!(log.contains("agent plist was written by an older rowt — rewrote it for"), "{log}");
