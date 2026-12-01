@@ -16,7 +16,9 @@
 #
 # Until 3.12.0 the other numbered steps (4–57) broke the shell or a Python
 # helper and required the live comparison with it to fire. Both were deleted
-# (rowt #s125), and those steps with them; their numbers are not reused.
+# (rowt #s125), and those steps with them; their numbers are not reused. They
+# are not rebuilt on rowt-rs (#s129): a change that needs that proof adds a
+# step that breaks rowt-rs.
 #
 # Everything happens in a throwaway copy of the repo; the real tree is never
 # touched. Run it after changing the harness itself.

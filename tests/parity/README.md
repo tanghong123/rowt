@@ -208,9 +208,10 @@ green on its own: `PARITY_SELFTEST_PART=numbered` and
 Until 3.12.0 most numbered steps (4 to 57) broke the shell or a Python
 helper — a captive-probe host changed, the corp `domain_resolver` dropped, a
 classifier reason reworded, the single-lane invariant disabled — and required
-the live comparison to fire. They went with the shell; whether to rebuild
-some of them against rowt-rs is the owner's question in #s129. The steps
-named below by number are among them.
+the live comparison to fire. They went with the shell, and the owner chose
+not to rebuild them (#s129): a later change that needs proof that a gate
+reaches some behaviour adds a step that breaks rowt-rs there. The steps
+named below by number are among those retired.
 
 Two case markers change what is compared, and both are narrow on purpose.
 `PARITY_UNORDERED=1` compares the trace as a SET, for the commands that fan out
