@@ -56,6 +56,145 @@ are nothing of the sort. It cost one confusing 192-case "failure" on
 cargo build --release --workspace && tests/parity/bin/parity cli-diff
 ```
 
+## The recordings: what the gates compare rowt-rs with
+
+The shell and the Python helpers are going away (rowt #s122). Every gate below
+was built to run them live, beside rowt-rs. Since rowt #s123 they compare
+rowt-rs with **recordings** of what the shell and the Pythons answered,
+committed under `tests/parity/recorded/`. A gate's reference side is chosen by
+`PARITY_REF`:
+
+| `PARITY_REF` | the reference side | when |
+|---|---|---|
+| `recorded` (the default) | read from `recorded/` | every run; no shell, no Python |
+| `shell` | the shell and the Pythons, live, as before | until #s125 deletes them |
+| `record` | live, compared, and written to `recorded/` | `parity record <gate> [args]` |
+
+```sh
+tests/parity/bin/parity cli-diff                 # rowt-rs vs the recordings
+tests/parity/bin/parity record cli-diff          # re-record every case from the shell
+PARITY_CASES=one.txt tests/parity/bin/parity record cli-diff   # …or only some
+PARITY_REF=shell tests/parity/bin/parity cli-diff   # the old live comparison
+```
+
+**What a recording holds.** cli-diff keeps one file per case,
+`recorded/cli/<slug>-<cksum>.rec` (`parity rec-key '<case line>'` names it):
+the exit status, the normalized stdout, argv trace and audit lines, the
+checksum listing of the config tree, and the normalized content of every file
+the command changed. Every other gate keeps one file, `recorded/<gate>.rec`,
+with a section per case and artifact. watch-shadow's holds three per tick:
+the log, the tick's effects (the commands in its argv trace that change the
+machine, in order; the reads are left out, because the two implementations
+make them at different moments by design), and the checksum listing of the
+config tree it left. Both kinds are text: a `#### <name>` header, then each
+line of content behind `| `, so a diff of a recording reads like the output it
+records. A line that is neither fails the read, by line number.
+
+**What is masked before it is written.** A recording is compared on another
+day, from another directory and on another Mac, so nothing in it may depend on
+any of them:
+
+- the version is spelled `<VER>` wherever it stands as a version (not inside
+  `13.12.0` or an address), so a version bump changes no recording
+  (selftest R24);
+- epochs the sandbox seeds relative to its own clock are `<NOW-n>`, and the
+  ones the run writes `<EPOCH>`: the sandbox's build time tells them apart;
+- a Python gate's work directory is `<WORK>`, in each spelling a program
+  prints it (`/private/var/…`, the `…/T//parity-x` mktemp gives, and the same
+  with the `//` squeezed);
+- in a tick's log (watch-shadow), the spin evidence file's wall-clock name,
+  the size of an age taken from a stamp seeded in the future, and the spin's
+  span to the ten minutes (it counts from a sample seeded ten minutes back,
+  plus however long a loaded box took to reach the tick);
+- what is the Mac's own: the uid in a launchd domain (`gui/<UID>`), the
+  macOS version, architecture and login shell that `report` and `doctor`
+  print, and the length of `host.json` that `host.running` records (it names
+  the sandbox, whose path is as long as that Mac's TMPDIR);
+- a Python gate's raw stderr is not kept, only its squashed form, because a
+  traceback carries the path of the checkout it ran in.
+
+**Who runs on the sandbox's Mac.** `doctor` asks `lsof`, `nc` and `ps` who
+holds rowt's ports and which proxy and VPN apps are running, and `port add`
+asks `lsof`. They once read the real Mac on both sides, which was harmless
+while both sides ran seconds apart; but a recording kept the recording Mac's
+router pid, whether a router was up there at all (doctor then probes through
+it), and the names of the apps it ran. So the sandbox puts `shims/_standin`
+under those three names. It traces nothing, and it answers from the
+scenario's `env/` under the recorder's whole-argv key. With no answer nothing
+listens and nothing runs: an empty `lsof`, a refused `nc`, an empty whole-Mac
+`ps` listing. A `ps -p <pid>` with no answer reaches the real `ps`, because
+those pids are the sandbox's own (the caller's parent, a stand-in router). The
+doctor scenarios put on the Mac what their cases need: rowt holding both ports
+(firewalled), another app on one port and an owner `lsof` cannot see on the
+other, with Clash Verge running (clash-verge), and Tailscale (vpn-default).
+
+A fixture never holds a literal time that a command prints an age from. That
+age grows by a day each day, so the recording would stop matching tomorrow.
+Seed the time as `@NOW-<n>@` instead, and choose `n` away from a unit's
+edge: a stale corp verdict is `@NOW-885600@`, so it is ten and a quarter days
+old and prints "10 d" (#s123, found by replaying a day later on another Mac).
+
+**What a run puts in place.** rowt finds the metrics collector beside itself,
+in `bin/` or in a rowt-monitor build in the checkout, and a reload stops it by
+that path. So that no recording depends on whether a checkout has built
+rowt-monitor, a gate puts a do-nothing stand-in at `bin/rowt-collector`, which
+both implementations look at first, and removes it when the run ends: every
+checkout answers as a brew install does. A real collector there, or a link, is
+left alone. Runs at once in one checkout share the stand-in: each is listed in
+`bin/.parity-collector.users` while it runs, and the last one out removes it.
+Both are in `.gitignore`. `list` and `rec-key` put nothing in place.
+
+**The Python gates' corpora.** These gates generate seeded cases. A recording
+keeps the answers, how many cases there were, and a fingerprint of their
+inputs: every file the generator wrote, by name and content, with the work
+directory masked, since a case may name its own files. A generator that
+drifts fails as one sentence, "not the one recorded" (selftest R23), rather
+than as hundreds of differences. vless-diff also keeps its inputs, a `--sub`
+case's body included, because its generator imports `config/vless-parse.py`
+as an oracle and could not run once the script is gone. foreign-diff notes the
+`yq` version it was recorded with, since its `yq=real` cases run the Mac's
+own. A record with no count keeps the count already recorded, and a smaller
+one is refused: once the Pythons are gone nothing can grow a corpus back. To
+shrink one on purpose, delete its recording first.
+
+**When a recording may change.** Only when the behaviour it pins changes on
+purpose:
+
+- **While the shell exists (until #s125):** a change to the shell side is
+  recorded from the shell (`parity record <gate>`), in the same commit that
+  changes the behaviour, under the usual Rust-first rule.
+- **After #s125:** rowt-rs is the only implementation, so a change it makes
+  to recorded output is re-recorded from rowt-rs on purpose, and the commit
+  says which behaviour changed and why. `record` runs the shell today; #s125,
+  which deletes it, also makes rowt-rs the side `record` writes from. A
+  recording is never refreshed to make a gate pass.
+- **A new case** is recorded with its first run: `PARITY_CASES` with the new
+  line, `parity record cli-diff`. A case with no recording fails, and so does a
+  recording no case reads, after a whole run: a cli-diff file (selftest R7,
+  R8) or a case in a gate's `.rec` (R30). `record` removes both kinds.
+
+A `record` run compares as it records, and writes only what passed. cli-diff
+writes a case only when its two sides agree; every other gate writes its
+recording only when the whole run passed (selftest R26), and otherwise keeps
+the one it had. A case where the alarm cut both sides short is not agreement:
+it fails, and is not recorded, unless its line asks for the alarm with
+`PARITY_TIMEOUT` (the streaming commands; R28). On a busy Mac, record with a
+longer alarm (`PARITY_TIMEOUT=60`). The harness sorts as bytes (`LC_ALL=C`)
+everywhere, so a recording does not depend on the recorder's locale (R31).
+
+**Checking a recording.** A recording replayed on a second Mac must pass
+there, and a record run repeated must write the same bytes (R27 does this for
+reconcile-diff). A difference is a nondeterminism in the gate (a clock, an
+ordering, a path, something the Mac has of its own), not a property of either
+Mac, and is fixed in the harness. Recordings are public: before committing
+one, sweep it for this Mac's host and user names and for addresses, as for any
+fixture (see the end of this file).
+
+`selftest`'s R steps break the recordings one compared artifact at a time, the
+way its numbered steps break the shell, and each must fail on the comparison
+itself. R25 runs every recorded gate with `bin/rowt` cut down to its version
+line and no `config/*.py`, cli-diff over the first case of every command.
+
 ## Proving the gates can fail
 
 Everything above is pass-side evidence, and a suite that has only ever agreed
@@ -65,7 +204,10 @@ a domain moved between lanes, normalization neutered, a captive-probe host
 changed, the corp `domain_resolver` dropped, a classifier reason reworded, the
 single-lane invariant disabled, a captive log line reworded. It asserts each
 mutation actually landed first: a pattern that matched nothing looks exactly
-like a gate that failed to fire.
+like a gate that failed to fire. A whole run takes over an hour, so it also
+runs in two halves, each green on its own: `PARITY_SELFTEST_PART=numbered`
+(the steps that break the shell) and `PARITY_SELFTEST_PART=recorded` (the R
+steps that break the recordings).
 
 Two case markers change what is compared, and both are narrow on purpose.
 `PARITY_UNORDERED=1` compares the trace as a SET, for the commands that fan out
