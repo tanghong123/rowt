@@ -598,7 +598,7 @@ pub fn render_host(i: &HostInput) -> Value {
     route.insert("rule_set".into(), json!(allsets));
 
     let mut root = Map::new();
-    root.insert("log".into(), json!({"level": i.log_level, "timestamp": true}));
+    root.insert("log".into(), json!({"level": router_log_level(&i.log_level, !i.ports.is_empty()), "timestamp": true}));
     root.insert(
         "dns".into(),
         json!({"servers": dns_servers, "rules": dns_rules, "final": "dns-direct"}),
@@ -661,6 +661,37 @@ fn port_rules(rules: Vec<Value>, i: &HostInput) -> Vec<Value> {
 }
 
 /// The VM guest configuration — everything it receives is escape traffic.
+/// sing-box's log levels, least severe first; `None` for a word it does not
+/// know, which then raises nothing and filters nothing.
+pub fn log_rank(level: &str) -> Option<u8> {
+    Some(match level.to_ascii_lowercase().as_str() {
+        "trace" => 0,
+        "debug" => 1,
+        "info" => 2,
+        "warn" | "warning" => 3,
+        "error" => 4,
+        "fatal" => 5,
+        "panic" => 6,
+        _ => return None,
+    })
+}
+
+/// The level the host router runs at: `ROWT_LOG_LEVEL` (`warn` by default),
+/// raised to `info` while a named port exists. A failure line names the
+/// connection's id and its outbound, never the port it came in on; only
+/// sing-box's `info` line `inbound/mixed[<tag>]: inbound connection from`
+/// ties that id to an inbound, and the splitter needs it to say which port a
+/// lane-log line belongs to (rowt #s132: the monitor's `P` scopes the errors
+/// pane too). The splitter is told the configured level and drops what is
+/// below it, so host.log and the lane logs hold what they held at it. With
+/// only main there is nothing to tell apart, and nothing is raised.
+pub fn router_log_level(configured: &str, named_ports: bool) -> String {
+    match log_rank(configured) {
+        Some(r) if named_ports && r > 2 => "info".to_string(),
+        _ => configured.to_string(),
+    }
+}
+
 pub fn render_vm(escapes: &Value, listen: &str, port: u64, clash: &str, secret: &str, log_level: &str) -> Value {
     let mut outbounds = escapes.as_array().cloned().unwrap_or_default();
     outbounds.push(json!({"type": "direct", "tag": "direct"}));
@@ -692,6 +723,19 @@ pub fn render_vm(escapes: &Value, listen: &str, port: u64, clash: &str, secret: 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_named_port_raises_the_router_to_info_and_never_lowers_it() {
+        use super::router_log_level as lvl;
+        assert_eq!(lvl("warn", false), "warn", "main alone: the configured level");
+        assert_eq!(lvl("warn", true), "info");
+        assert_eq!(lvl("error", true), "info");
+        assert_eq!(lvl("panic", true), "info");
+        assert_eq!(lvl("info", true), "info");
+        assert_eq!(lvl("debug", true), "debug", "already below info: kept");
+        assert_eq!(lvl("trace", true), "trace");
+        assert_eq!(lvl("bogus", true), "bogus", "a word sing-box will refuse is not rewritten");
+    }
+
     use super::*;
 
     /// The env knob wins, then the saved `--every`, then 20m — and an EMPTY

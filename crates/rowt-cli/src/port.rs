@@ -420,7 +420,16 @@ fn apply(ctx: &Ctx, had: &[String], without: &[String], want_open: Option<u64>, 
         return Ok(String::new());
     }
     let pid = lifecycle::read(&ctx.pidfile()).trim_end_matches('\n').to_string();
-    let hup = pid.parse::<i32>().map(|p| unsafe { libc::kill(p, libc::SIGHUP) } == 0).unwrap_or(false);
+    // In place only under a router this rowt started. One an older rowt
+    // started has that rowt's splitter, which does not know to keep sing-box's
+    // `info` lines out of host.log — and the first named port raises the
+    // router to `info` (`render::router_log_level`). A restart brings this
+    // rowt's splitter; it resets the same connections a reload does. The
+    // stamp names the rowt whose render the router runs; no stamp at all is
+    // a render from before stamps (#s104), and is left to reload as before.
+    let by = lifecycle::read(&crate::upgrade::by_path(ctx));
+    let ours = by.trim().is_empty() || by.trim() == crate::upgrade::VERSION;
+    let hup = ours && pid.parse::<i32>().map(|p| unsafe { libc::kill(p, libc::SIGHUP) } == 0).unwrap_or(false);
     if hup
         && want_open.is_none_or(|p| wait(p, true))
         && want_closed.is_none_or(|p| wait(p, false))
@@ -436,7 +445,10 @@ fn apply(ctx: &Ctx, had: &[String], without: &[String], want_open: Option<u64>, 
         info(&format!("{msg} (router reloaded in place, pid {pid} — open connections were reset)"));
         return Ok(String::new());
     }
-    warn("in-place reload did not take — restarting the router");
+    match ours {
+        true => warn("in-place reload did not take — restarting the router"),
+        false => warn("the running router was started by an older rowt — restarting it"),
+    }
     // `cmd_router restart >/dev/null`.
     let up = quiet(|| {
         lifecycle::router_stop(ctx);

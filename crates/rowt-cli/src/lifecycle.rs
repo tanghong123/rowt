@@ -626,11 +626,24 @@ pub fn cmd_render(ctx: &Ctx) -> Result<String, String> {
 /// Not gated, because sing-box writes UTF-8 and staging a bad byte would be
 /// testing the harness; named because "the port is more robust" is still a
 /// difference.
-pub fn run_splitter(host_log: &Path, logdir: &Path) {
+///
+/// `level` is the configured `ROWT_LOG_LEVEL`, which `up` passes. The router
+/// runs at `info` while a named port exists (`render::router_log_level`), and
+/// a line below the configured level then reaches neither host.log nor a lane
+/// log: both hold what they held at that level. What such a line is good for
+/// is read first: the port each connection came in on, which a lane-log line
+/// then carries as a fourth field (rowt #s132). Without `level` nothing is
+/// filtered, as before.
+pub fn run_splitter(host_log: &Path, logdir: &Path, level: Option<&str>) {
+    let stdin = std::io::stdin();
+    split_stream(BufReader::new(stdin.lock()), host_log, logdir, level);
+}
+
+fn split_stream(mut reader: impl BufRead, host_log: &Path, logdir: &Path, level: Option<&str>) {
     let mut h = fs::OpenOptions::new().create(true).append(true).open(host_log).ok();
     let mut lanes: std::collections::HashMap<String, fs::File> = Default::default();
-    let stdin = std::io::stdin();
-    let mut reader = BufReader::new(stdin.lock());
+    let floor = level.and_then(rowt_core::render::log_rank);
+    let mut ports = ConnPorts::new();
     let mut raw: Vec<u8> = Vec::new();
     loop {
         raw.clear();
@@ -640,6 +653,17 @@ pub fn run_splitter(host_log: &Path, logdir: &Path) {
         }
         let line = String::from_utf8_lossy(&raw);
         let clean = strip_ansi(&line);
+        if let Some((id, port)) = parse_inbound(&clean) {
+            ports.learn(id, port);
+        }
+        // A line whose level is below the configured one is one sing-box would
+        // not have printed at it. A line with no level we can read is kept, as
+        // any line this does not understand is.
+        if let (Some(floor), Some(r)) = (floor, line_level(&clean).and_then(rowt_core::render::log_rank)) {
+            if r < floor {
+                continue;
+            }
+        }
         if let Some((dom, tag, reason)) = parse_conn(&clean).or_else(|| parse_router_lookup(&clean)) {
             let lane = match tag.as_str() {
                 "block" | "direct" | "corp" => tag.clone(),
@@ -653,7 +677,10 @@ pub fn run_splitter(host_log: &Path, logdir: &Path) {
             // `m.group(3).rstrip("\n")` — `\n` only. With CRLF input the reason
             // keeps its `\r`, and so does the lane log.
             let reason = reason.trim_end_matches('\n');
-            let _ = writeln!(f, "{ts}\t{dom}\t{reason}");
+            match conn_id(&clean).and_then(|id| ports.port(id)) {
+                Some(port) => { let _ = writeln!(f, "{ts}\t{dom}\t{reason}\t{port}"); }
+                None => { let _ = writeln!(f, "{ts}\t{dom}\t{reason}"); }
+            }
             if lane != "block" {
                 if let Some(h) = h.as_mut() { let _ = h.write_all(&raw); }
             }
@@ -661,6 +688,77 @@ pub fn run_splitter(host_log: &Path, logdir: &Path) {
             let _ = h.write_all(&raw);
         }
     }
+}
+
+/// The port each recent connection came in on, by sing-box's connection id.
+/// A failure is logged within a dial's timeout of its `inbound connection`
+/// line (5 s for a direct dial; a tunnel's dial or a slow lookup can take
+/// longer), so an id is kept two to four minutes: two generations, the older
+/// dropped every two minutes, or sooner past a cap that bounds the memory on
+/// a box opening thousands of connections a minute.
+struct ConnPorts {
+    cur: std::collections::HashMap<String, String>,
+    old: std::collections::HashMap<String, String>,
+    since: std::time::Instant,
+}
+
+impl ConnPorts {
+    const SPAN: std::time::Duration = std::time::Duration::from_secs(120);
+    const CAP: usize = 100_000;
+
+    fn new() -> Self {
+        ConnPorts { cur: Default::default(), old: Default::default(), since: std::time::Instant::now() }
+    }
+
+    fn learn(&mut self, id: &str, port: String) {
+        if self.since.elapsed() >= Self::SPAN || self.cur.len() >= Self::CAP {
+            self.old = std::mem::take(&mut self.cur);
+            self.since = std::time::Instant::now();
+        }
+        self.cur.insert(id.to_string(), port);
+    }
+
+    fn port(&self, id: &str) -> Option<&str> {
+        self.cur.get(id).or_else(|| self.old.get(id)).map(String::as_str)
+    }
+}
+
+/// The level word of a sing-box line, `-0800 2026-12-01 16:29:29 INFO [id 0ms] …`
+/// (the router renders `timestamp: true`), or of one without the timestamp.
+/// `None` for anything else, which is then never filtered.
+fn line_level(s: &str) -> Option<&str> {
+    let mut t = s.split_whitespace();
+    let first = t.next()?;
+    let zone = first.len() == 5 && first.starts_with(['+', '-']) && first[1..].bytes().all(|b| b.is_ascii_digit());
+    let word = if zone { t.nth(2)? } else { first };
+    rowt_core::render::log_rank(word).map(|_| word).filter(|w| w.bytes().all(|b| b.is_ascii_uppercase()))
+}
+
+/// The connection id of a line: the digits in `[<id> <elapsed>]`, the first
+/// bracket on the line. A line with no id (`inbound/mixed[in]: tcp server
+/// started`) has letters there and gives `None`.
+fn conn_id(s: &str) -> Option<&str> {
+    let rest = &s[s.find('[')? + 1..];
+    let id = &rest[..rest.find(' ')?];
+    (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
+}
+
+/// `[<id> …] inbound/<type>[<tag>]: inbound connection from …` → the id and
+/// the rowt port the tag stands for: `in` is main, `<name>-in` a named port's
+/// (`render`'s inbound tags). Any other inbound names no port.
+fn parse_inbound(s: &str) -> Option<(&str, String)> {
+    let id = conn_id(s)?;
+    let rest = &s[s.find("] inbound/")? + "] inbound/".len()..];
+    let lb = rest.find('[')?;
+    let rb = lb + 1 + rest[lb + 1..].find(']')?;
+    if !rest[rb + 1..].starts_with(": inbound connection from ") {
+        return None;
+    }
+    let port = match &rest[lb + 1..rb] {
+        "in" => "main".to_string(),
+        tag => tag.strip_suffix("-in").filter(|n| !n.is_empty())?.to_string(),
+    };
+    Some((id, port))
 }
 
 fn strip_ansi(s: &str) -> String {
@@ -835,7 +933,9 @@ pub fn start_router(ctx: &Ctx, split: bool) -> Result<std::process::Child, Strin
         let out = child.stdout.take().ok_or("no stdout")?;
         let me = std::env::current_exe().map_err(|e| e.to_string())?;
         let mut splitter = Command::new(me);
-        splitter.arg("_splitter").arg(ctx.host_log()).arg(ctx.logdir())
+        // The configured level, which the render may have raised (see
+        // `run_splitter`): the splitter takes it back down for the logs.
+        splitter.arg("_splitter").arg(ctx.host_log()).arg(ctx.logdir()).arg(env_or("ROWT_LOG_LEVEL", "warn"))
             .stdin(Stdio::from(out))
             .stdout(Stdio::null()).stderr(Stdio::null());
         ignore_hangup(&mut splitter);
@@ -1582,6 +1682,111 @@ mod tests {
     // `cli-diff` cannot reach it at all — the sandbox's sing-box is a fake that
     // logs nothing. The oracle is the shell's Python splitter (bin/rowt,
     // SPLITTER_PY); every expectation below was taken from running it.
+
+    // rowt #s132: which port a failure came in on. These lines are sing-box
+    // 1.13.14's own, from a scratch router at `info` with two inbounds (`in`
+    // and `agents-in`), the hosts renamed.
+    const PORTS_STREAM: &str = "\
+-0800 2026-12-01 16:29:29 INFO inbound/mixed[agents-in]: tcp server started at 127.0.0.1:47893
+-0800 2026-12-01 16:29:29 INFO [3287800681 0ms] inbound/mixed[agents-in]: inbound connection from 127.0.0.1:59634
+-0800 2026-12-01 16:29:29 INFO [3287800681 0ms] inbound/mixed[agents-in]: inbound connection to refused.example:1
+-0800 2026-12-01 16:29:29 INFO [3287800681 0ms] outbound/direct[direct]: outbound connection to refused.example:1
+-0800 2026-12-01 16:29:29 ERROR [3287800681 1ms] connection: open connection to refused.example:1 using outbound/direct[direct]: dial tcp 192.0.2.1:1: connect: connection refused
+-0800 2026-12-01 16:29:29 INFO [1204163520 0ms] inbound/mixed[agents-in]: inbound connection from 127.0.0.1:59639
+-0800 2026-12-01 16:29:29 INFO [1204163520 18ms] dns: exchanged SOA . 300 IN SOA a.root-servers.net. nstld.verisign-grs.com. 2026120102 1800 900 604800 86400
+-0800 2026-12-01 16:29:29 ERROR [1204163520 18ms] router: lookup nx.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)
+-0800 2026-12-01 16:29:29 INFO [2548260292 0ms] inbound/mixed[in]: inbound connection from 127.0.0.1:59652
+-0800 2026-12-01 16:29:29 INFO [2548260292 0ms] outbound/block[block]: blocked connection to blocked.example:80
+-0800 2026-12-01 16:29:29 ERROR [2548260292 0ms] connection: open connection to blocked.example:80 using outbound/block[block]: operation not permitted
+-0800 2026-12-01 16:29:30 ERROR [99 5.0s] connection: open connection to unseen.example:443 using outbound/direct[direct]: dial tcp 192.0.2.2:443: i/o timeout
+-0800 2026-12-01 16:29:30 WARN [1204163520 20ms] some warning
+not a sing-box line
+";
+
+    fn split_into(name: &str, stream: &str, level: Option<&str>) -> (PathBuf, String) {
+        let dir = std::env::temp_dir().join(format!("rowt-splitter-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        split_stream(std::io::Cursor::new(stream.as_bytes().to_vec()), &dir.join("host.log"), &dir, level);
+        let host = fs::read_to_string(dir.join("host.log")).unwrap_or_default();
+        (dir, host)
+    }
+
+    #[test]
+    fn a_failure_carries_the_port_its_connection_came_in_on() {
+        let (dir, _) = split_into("ports", PORTS_STREAM, Some("warn"));
+        let direct = fs::read_to_string(dir.join("lane-direct.log")).unwrap();
+        assert_eq!(direct, "\
+2026-12-01 16:29:29\trefused.example\tdial tcp 192.0.2.1:1: connect: connection refused\tagents
+2026-12-01 16:29:29\tnx.example\tlookup nx.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)\tagents
+2026-12-01 16:29:30\tunseen.example\tdial tcp 192.0.2.2:443: i/o timeout
+", "a connection whose inbound line was never seen keeps the three fields");
+        let block = fs::read_to_string(dir.join("lane-block.log")).unwrap();
+        assert_eq!(block, "2026-12-01 16:29:29\tblocked.example\toperation not permitted\tmain\n", "`in` is main");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn host_log_holds_what_the_configured_level_would_have_printed() {
+        let (dir, host) = split_into("warn", PORTS_STREAM, Some("warn"));
+        assert!(!host.contains(" INFO "), "{host}");
+        assert!(host.contains("open connection to refused.example:1"), "a non-block failure still goes to host.log: {host}");
+        assert!(host.contains("router: lookup nx.example"), "{host}");
+        assert!(!host.contains("blocked.example"), "the block flood stays out, as before: {host}");
+        assert!(host.contains(" WARN "), "{host}");
+        assert!(host.contains("not a sing-box line"), "a line with no level is kept: {host}");
+        let _ = fs::remove_dir_all(&dir);
+
+        // At `error`, a WARN line is below the floor too.
+        let (dir, host) = split_into("error", PORTS_STREAM, Some("error"));
+        assert!(!host.contains(" WARN ") && !host.contains(" INFO "), "{host}");
+        assert!(host.contains("open connection to refused.example:1"), "{host}");
+        let _ = fs::remove_dir_all(&dir);
+
+        // At `fatal` a failure is below it as well: no lane log either, which
+        // is what sing-box itself printed at fatal.
+        let (dir, _) = split_into("fatal", PORTS_STREAM, Some("fatal"));
+        assert!(!dir.join("lane-direct.log").exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn without_a_level_nothing_is_filtered() {
+        let (dir, host) = split_into("nolevel", PORTS_STREAM, None);
+        assert!(host.contains("inbound connection from 127.0.0.1:59634"), "{host}");
+        assert!(host.contains("dns: exchanged"), "{host}");
+        let direct = fs::read_to_string(dir.join("lane-direct.log")).unwrap();
+        assert!(direct.contains("connection refused\tagents\n"), "{direct}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_an_inbound_connection_line_teaches_a_port() {
+        assert_eq!(parse_inbound("-0800 2026-12-01 16:29:29 INFO [7 0ms] inbound/mixed[vm-in]: inbound connection from 127.0.0.1:1"),
+                   Some(("7", "vm".to_string())));
+        assert_eq!(parse_inbound("-0800 2026-12-01 16:29:29 INFO [7 0ms] inbound/mixed[vm-in]: inbound connection to x.example:1"), None);
+        assert_eq!(parse_inbound("-0800 2026-12-01 16:29:29 INFO [7 0ms] inbound/tun[tun]: inbound connection from 10.0.0.2:1"), None,
+                   "an inbound rowt did not name is no port");
+        assert_eq!(parse_inbound("-0800 2026-12-01 16:29:29 INFO inbound/mixed[in]: tcp server started at 127.0.0.1:7890"), None);
+        assert_eq!(conn_id("-0800 2026-12-01 16:29:29 INFO inbound/mixed[in]: tcp server started"), None);
+        assert_eq!(line_level("-0800 2026-12-01 16:29:29 INFO [7 0ms] x"), Some("INFO"));
+        assert_eq!(line_level("+0530 2026-12-01 16:29:29 ERROR [7 0ms] x"), Some("ERROR"));
+        assert_eq!(line_level("FATAL[0000] start service: bind"), None, "kept: not a form this filters");
+        assert_eq!(line_level("goroutine 1 [running]:"), None);
+    }
+
+    #[test]
+    fn an_id_is_kept_for_a_generation_after_the_one_it_was_learned_in() {
+        let mut p = ConnPorts::new();
+        p.learn("1", "vm".into());
+        p.since -= ConnPorts::SPAN;
+        p.learn("2", "main".into());
+        assert_eq!(p.port("1"), Some("vm"), "one rotation later it is still known");
+        p.since -= ConnPorts::SPAN;
+        p.learn("3", "main".into());
+        assert_eq!(p.port("1"), None, "two rotations later it is gone");
+        assert_eq!(p.port("2"), Some("main"));
+    }
 
     #[test]
     fn a_failure_line_is_split_into_domain_tag_and_reason() {

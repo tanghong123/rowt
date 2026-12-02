@@ -2544,7 +2544,7 @@ fn main() -> ExitCode {
             eprintln!("error: _splitter needs a log path and a log dir");
             return ExitCode::FAILURE;
         };
-        lifecycle::run_splitter(Path::new(hl), Path::new(ld));
+        lifecycle::run_splitter(Path::new(hl), Path::new(ld), args.get(3).map(|s| s.as_str()));
         return ExitCode::SUCCESS;
     }
     // The surfaces of the old `config/*.py` helpers (PORTING.md §5 phase 6),
