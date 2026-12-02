@@ -121,6 +121,19 @@ pub fn parse_period(p: &str) -> Result<Option<(u32, char)>, ()> {
 mod tests {
     use super::*;
 
+    /// rowt #s132: while a named port exists a line ends in the port it came
+    /// in on. `<lane> errors` reads the reason from the third field, so the
+    /// old and new lines tally alike.
+    #[test]
+    fn a_line_that_names_its_port_tallies_as_one_that_does_not() {
+        let body = "2026-12-01 17:04:23\tr.example\tdial tcp 192.0.2.1:1: connect: connection refused\tagents\n\
+                    2026-12-01 17:04:24\tr.example\tdial tcp 192.0.2.1:1: connect: connection refused\n\
+                    2026-12-01 17:04:24\tb.example\toperation not permitted\tmain\n";
+        let rows = tally(body, "");
+        assert_eq!(rows.iter().map(|r| (r.domain.as_str(), r.count, r.cat)).collect::<Vec<_>>(),
+                   vec![("r.example", 2, "refused"), ("b.example", 1, "blocked")]);
+    }
+
     #[test]
     fn categories_are_first_match_wins() {
         assert_eq!(category("dial tcp: i/o timeout"), "timeout");
