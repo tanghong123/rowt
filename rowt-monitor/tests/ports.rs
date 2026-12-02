@@ -117,6 +117,33 @@ fn with_only_main_p_says_how_to_add_a_port() {
     assert!(toast.contains("rowt port add"), "{toast:?}");
 }
 
+fn footer(a: &App, width: u16) -> String {
+    use ratatui::{backend::TestBackend, Terminal};
+    let mut term = Terminal::new(TestBackend::new(width, 4)).unwrap();
+    term.draw(|f| { let area = f.area(); rowt_monitor::ui::draw_footer(f.buffer_mut(), area, a); }).unwrap();
+    let buf = term.backend().buffer();
+    (0..width).map(|x| buf[(x, 3)].symbol().to_string()).collect()
+}
+
+/// The full hint row needs about 205 columns; narrower terminals get a shorter
+/// one, which left `P` out, so the key never showed on a usual-width terminal.
+#[test]
+fn the_shorter_hint_rows_name_p_when_there_is_a_port_to_pick() {
+    let a = app();
+    for width in [80, 120, 160, 212] {
+        let row = footer(&a, width);
+        assert!(row.contains("P port"), "{width} columns: {row:?}");
+        assert!(row.contains("q quit"), "{width} columns: {row:?}");
+    }
+    // With main the only port there is nothing to pick: the shorter rows keep
+    // their room for the other keys.
+    let main_only = App::new(Box::new(MainOnly(FixtureSource::still())));
+    for width in [80, 120] {
+        let row = footer(&main_only, width);
+        assert!(!row.contains("P port"), "{width} columns: {row:?}");
+    }
+}
+
 /// The fixture as a router whose `vm` port was just removed.
 struct VmRemoved(FixtureSource);
 

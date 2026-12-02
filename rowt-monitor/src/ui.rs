@@ -1351,9 +1351,16 @@ pub fn draw_footer(buf: &mut Buffer, area: Rect, app: &App) {
         " ↑↓←→ navigate · v flip · s span · f lane · P port · / search · w window · o proxy · a auto · r reprobe · R subs · p pause · g servers · ? help · q quit "
     };
     // Leave room for contextual route/select keys on medium-width terminals.
+    // The medium rows keep `P` whenever there is a named port to pick, or one
+    // is picked: it was missing from them, so on a usual-width terminal the
+    // key never showed (Hong, 2026-12-01). Only where the row still fits.
+    let ports = app.snap.ports.len() > 1 || app.port_scope.is_some();
+    let medium = |plain: &'static str, with_p: &'static str| -> &'static str {
+        if ports && dw(with_p) <= area.width { with_p } else { plain }
+    };
     let global = if area.width < dw(global) + 35 {
-        if area.width >= 100 { "Tab pane · / search · o proxy · a auto · r reprobe · R subs · g servers · ? help · q quit " }
-        else if area.width >= 65 { "Tab pane · r reprobe · R subs · g servers · ? help · q quit " }
+        if area.width >= 100 { medium("Tab pane · / search · o proxy · a auto · r reprobe · R subs · g servers · ? help · q quit ", "Tab pane · P port · / search · o proxy · a auto · r reprobe · R subs · g servers · ? help · q quit ") }
+        else if area.width >= 65 { medium("Tab pane · r reprobe · R subs · g servers · ? help · q quit ", "Tab pane · P port · r reprobe · R subs · g servers · ? help · q quit ") }
         else if app.focus == Focus::Health && app.server_mode == ServerMode::List { "↑↓ page · g servers · ? help · q quit" }
         else { "r reprobe · R subs · g servers · ? help" }
     } else { global };
