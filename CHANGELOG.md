@@ -5,6 +5,24 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+- **The monitor's `P` scopes the errors & blocked pane too.** Until now `P`
+  showed one port's live connections and history while the errors pane stayed
+  on every port, because the router's logs did not say which port a failure
+  came in on. They do now: while a named port exists, each line of
+  `log/lane-<lane>.log` ends in a fourth field, `⇥main` or the port's name,
+  and under `P` the errors pane counts only that port's failures and blocks,
+  its totals included, with the port in its caption. To learn the port, the
+  router runs at `info` while a named port exists. Its log splitter keeps
+  what is below `ROWT_LOG_LEVEL` out of `host.log`, so `host.log` holds what
+  it did, except after a failed start's plain-log retry, which has no
+  splitter. Failures logged before the router ran with a named port carry no
+  port and count only under every port. `rowt <lane> errors` reads old and
+  new lines alike. `port add`/`port rm` restart a router an older rowt
+  started rather than reloading it in place.
+- **The monitor's shorter hint rows show `P port`** when a named port exists.
+  The full row needs about 205 columns, so on a usual-width terminal the key
+  never showed.
+
 ## 3.12.0 — 2026-12-01
 
 - **rowt is the Rust CLI alone; the shell version is gone.** Since 3.9.0

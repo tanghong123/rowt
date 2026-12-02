@@ -1,5 +1,6 @@
 //! The port scope (`P`): the connections pane shows one port's traffic, its
-//! header rates and history included, while the errors pane stays whole.
+//! header rates and history included, and the errors pane that port's
+//! failures and blocks, its totals included (rowt #s132).
 
 use rowt_monitor::app::{Action, App};
 use rowt_monitor::model::{Lane, Snapshot, Window};
@@ -45,7 +46,7 @@ fn scoped_to_vm_the_pane_counts_only_vm() {
     assert_eq!(frame, golden);
 
     assert!(line_with(&frame, "live connections").contains("live connections · port vm"));
-    assert!(line_with(&frame, "errors & blocked").contains("errors & blocked · all ports"));
+    assert!(line_with(&frame, "errors & blocked").contains("errors & blocked · port vm"));
     // Only vm's hosts, and the header counts only them.
     assert!(frame.contains("mirrors.debian.org"));
     assert!(frame.contains("api.anthropic.com"));
@@ -53,8 +54,25 @@ fn scoped_to_vm_the_pane_counts_only_vm() {
     assert!(!frame.contains("jira.corp.example.com"));
     let all = line_with(&frame, "│ all ");
     assert!(all.contains("↑ 401 KB/s"), "vm's rates, not the whole router's: {all:?}");
-    // The errors pane is not scoped: its rows are all still there.
+    // The errors pane is scoped too (rowt #s132): vm's failures and blocks
+    // only, its totals counted from them.
+    assert!(frame.contains("dl.google.com"));
+    assert!(frame.contains("doubleclick.net"));
+    assert!(!frame.contains("vpn.corp.example.com"), "main's failure is not vm's");
+    assert!(!frame.contains("criteo.com"), "nor main's blocks");
+}
+
+#[test]
+fn scoped_to_main_the_errors_pane_leaves_out_vms() {
+    let mut a = app();
+    a.update(Action::PortCycle);
+    assert_eq!(a.port_scope.as_deref(), Some("main"));
+    let frame = render_app_text(&a, 150, 30);
+    assert!(line_with(&frame, "errors & blocked").contains("errors & blocked · port main"));
     assert!(frame.contains("vpn.corp.example.com"));
+    // dl.google.com is also one of main's live connections; its FAILURE is vm's.
+    assert!(!frame.contains("timeout     dl.google.com"), "vm's failure is not main's");
+    assert!(!frame.contains("blocked     doubleclick.net"), "nor vm's block");
 }
 
 #[test]

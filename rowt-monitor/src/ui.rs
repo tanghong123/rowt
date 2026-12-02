@@ -405,18 +405,17 @@ fn draw_caption(buf: &mut Buffer, corner: u16, y: u16, label: &str, app: &App, p
     x += 3;
     put(buf, x, y, label, cstyle);
     x += dw(label);
-    // The port scope (`P`): named on the connections pane, which it scopes, and
-    // on the errors pane a reminder that it does not (the lane logs carry no
-    // port). Bright whatever the focus: every number in the pane changes with it.
+    // The port scope (`P`): named on both panes, which it scopes alike — the
+    // lane logs say which port a failure came in on (rowt #s132). Bright
+    // whatever the focus: every number in the pane changes with it.
     if let Some(p) = app.port_scope.as_deref() {
         // A port name may run to 32 characters; past 12 it would push the
         // caption into the next pane's.
         let p = truncate(p, 12);
         let compact = label == "conns" || label == "errors";
         let chip = match which {
-            Focus::Conn if compact => Some((format!(" · {p}"), theme::bold(theme::bright()))),
-            Focus::Conn => Some((format!(" · port {p}"), theme::bold(theme::bright()))),
-            Focus::Err if !compact => Some((" · all ports".to_string(), theme::fg(theme::dimmer()))),
+            Focus::Conn | Focus::Err if compact => Some((format!(" · {p}"), theme::bold(theme::bright()))),
+            Focus::Conn | Focus::Err => Some((format!(" · port {p}"), theme::bold(theme::bright()))),
             _ => None,
         };
         if let Some((chip, style)) = chip {
@@ -1201,8 +1200,8 @@ fn draw_help(buf: &mut Buffer, area: Rect) {
         "  v          flip pane · live / ↑ upload / ↓ download",
         "  s          span — metrics band (recent/days/year); from Live, opens ↑ upload",
         "  f 1 2 3 0  lane filter / jump / clear",
-        "  P          port — one port's traffic (main, named",
-        "             ports, all); errors stay all ports",
+        "  P          port — one port's traffic and errors",
+        "             (main, named ports, all)",
         "  /          search hosts (regex) · esc clears",
         "  w [ ]      errors window (rolling)",
         "  y          copy the selected domain",

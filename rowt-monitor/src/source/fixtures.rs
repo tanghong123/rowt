@@ -24,6 +24,9 @@ pub struct FixtureSource {
 /// The fixture's ports, as `rowt port list` would name them.
 const FIXTURE_PORTS: [&str; 2] = ["main", "vm"];
 
+/// The fixture's failures that came in on `vm`; every other one is main's.
+const FIXTURE_VM_ERRORS: [&str; 2] = ["dl.google.com", "doubleclick.net"];
+
 impl FixtureSource {
     pub fn new() -> Self {
         FixtureSource { tick: 0, seed: 0x9e3779b97f4a7c15, still: false, port: None }
@@ -209,6 +212,24 @@ impl Source for FixtureSource {
             err(10, ErrKind::Reset, "x.com"),
             err(8, ErrKind::Timeout, "rr5.googlevideo.com"),
         ];
+        // A port scope: vm's failures are two of these, main has the rest, and
+        // the category totals are counted from the rows the scope keeps.
+        let (mut transient, mut persistent, mut blocked) =
+            (ErrCat { count: 12, domains: 1 }, ErrCat { count: 50, domains: 5 }, ErrCat { count: 57, domains: 5 });
+        let errors = match self.scope_is_vm() {
+            None => errors,
+            Some(vm) => {
+                let kept: Vec<ErrRow> = errors.into_iter().filter(|r| FIXTURE_VM_ERRORS.contains(&r.domain.as_str()) == vm).collect();
+                let cat = |f: fn(ErrKind) -> bool| ErrCat {
+                    count: kept.iter().filter(|r| f(r.kind)).map(|r| r.count).sum(),
+                    domains: kept.iter().filter(|r| f(r.kind)).count() as u32,
+                };
+                transient = cat(|k| k == ErrKind::Dns);
+                persistent = cat(|k| matches!(k, ErrKind::Timeout | ErrKind::Reset | ErrKind::Refused));
+                blocked = cat(|k| k == ErrKind::Blocked);
+                kept
+            }
+        };
 
         // The original capture contains nine healthy servers, including the active one.
         let chips = vec![
@@ -244,9 +265,9 @@ impl Source for FixtureSource {
             all,
             lanes,
             conns,
-            transient: ErrCat { count: 12, domains: 1 },
-            persistent: ErrCat { count: 50, domains: 5 },
-            blocked: ErrCat { count: 57, domains: 5 },
+            transient,
+            persistent,
+            blocked,
             errors,
             servers_total: 10,
             servers_up: 9,

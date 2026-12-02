@@ -8,10 +8,11 @@ use serde_json::Value;
 
 use crate::model::*;
 
-/// Block-lane counts, bucketed by minute: `minute -> {domain -> count}`.
+/// Block-lane counts, bucketed by minute: `minute -> {(domain, port) -> count}`.
 /// The block lane is high-volume but low-cardinality, so per-minute per-domain
 /// counters use a fraction of the RAM of raw events (at ~1-minute accuracy).
-pub type BlockBuckets = BTreeMap<i64, HashMap<String, u32>>;
+/// The port (`ErrEvent::port`) keeps a port scope's block count its own.
+pub type BlockBuckets = BTreeMap<i64, HashMap<(String, Option<String>), u32>>;
 
 /// Minute index for an epoch-seconds timestamp (bucket key).
 pub fn minute_of(secs: i64) -> i64 {
@@ -323,6 +324,11 @@ pub struct ErrEvent {
     pub domain: String,
     pub kind: ErrKind,
     pub lane: Lane, // which lane logged it (for the lane filter)
+    /// The rowt port the connection came in on (`main` or a named port's
+    /// name), from the lane log's fourth field; `None` on a line without one —
+    /// logged before rowt #s132, or by a router with no named port. Such a
+    /// failure counts only when every port is shown.
+    pub port: Option<String>,
 }
 
 /// Classify a lane-log error message into a UI category.
@@ -345,21 +351,29 @@ pub fn classify_err(is_block: bool, msg: &str) -> ErrKind {
     }
 }
 
-/// Parse one lane-log line (TSV: `timestamp\tdomain\tmessage`) for `lane`.
+/// Parse one lane-log line (TSV: `timestamp\tdomain\tmessage[\tport]`) for
+/// `lane`. The port is last, so a reader that knows only three fields reads
+/// it as part of the message; it is taken as a port only when it looks like
+/// one (a port name is letters, digits, `-` and `_`).
 pub fn parse_lane_line(line: &str, lane: Lane) -> Option<ErrEvent> {
     let mut it = line.splitn(3, '\t');
     let ts = it.next()?;
     let domain = it.next()?;
-    let msg = it.next().unwrap_or("");
+    let rest = it.next().unwrap_or("");
+    let (msg, port) = match rest.rsplit_once('\t') {
+        Some((m, p)) if !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') => (m, Some(p.to_string())),
+        _ => (rest, None),
+    };
     Some(ErrEvent {
         secs: parse_ts(ts)?,
         domain: domain.to_string(),
         kind: classify_err(lane == Lane::Block, msg),
         lane,
+        port,
     })
 }
 
-/// Parse a whole `lane-*.log` (TSV: `timestamp\tdomain\tmessage`).
+/// Parse a whole `lane-*.log` (TSV: `timestamp\tdomain\tmessage[\tport]`).
 pub fn parse_lane_log(text: &str, lane: Lane) -> Vec<ErrEvent> {
     text.lines().filter_map(|l| parse_lane_line(l, lane)).collect()
 }
@@ -432,9 +446,12 @@ pub fn aggregate_errors(events: &[ErrEvent], window_secs: i64) -> ErrAgg {
 /// the block-lane minute buckets. `now` is the newest timestamp across both.
 /// Block counts are bucket-accurate (~1 minute) at the window boundary. When
 /// `lane_filter` is set, only that lane's failures are counted and the block
-/// category is dropped (block is its own lane, not escape/corp/direct).
-pub fn aggregate_split(non_block: &[ErrEvent], blocks: &BlockBuckets, window_secs: i64, now: i64, lane_filter: Option<Lane>) -> ErrAgg {
+/// category is dropped (block is its own lane, not escape/corp/direct). When
+/// `port` is set, only failures and blocks that came in on that port count,
+/// in every category; one whose port is unknown counts under no port.
+pub fn aggregate_split(non_block: &[ErrEvent], blocks: &BlockBuckets, window_secs: i64, now: i64, lane_filter: Option<Lane>, port: Option<&str>) -> ErrAgg {
     let cutoff = now - window_secs;
+    let on_port = |p: &Option<String>| port.is_none_or(|want| p.as_deref() == Some(want));
 
     // Non-block lanes: exact per-domain aggregation, scoped to the lane filter.
     let mut tr_ev = 0u32;
@@ -444,7 +461,7 @@ pub fn aggregate_split(non_block: &[ErrEvent], blocks: &BlockBuckets, window_sec
     let mut per: HashMap<&str, (u32, HashMap<ErrKind, u32>)> = HashMap::new();
     for e in non_block
         .iter()
-        .filter(|e| e.secs >= cutoff && lane_filter.is_none_or(|l| e.lane == l))
+        .filter(|e| e.secs >= cutoff && lane_filter.is_none_or(|l| e.lane == l) && on_port(&e.port))
     {
         match category(e.kind) {
             Cat::Transient => {
@@ -468,7 +485,10 @@ pub fn aggregate_split(non_block: &[ErrEvent], blocks: &BlockBuckets, window_sec
     let mut bl_dom: HashMap<&str, u32> = HashMap::new();
     if lane_filter.is_none() {
         for (_min, counts) in blocks.range(minute_of(cutoff)..) {
-            for (dom, cnt) in counts {
+            for ((dom, p), cnt) in counts {
+                if !on_port(p) {
+                    continue;
+                }
                 bl_ev = bl_ev.saturating_add(*cnt);
                 *bl_dom.entry(dom.as_str()).or_default() += cnt;
             }
@@ -729,18 +749,18 @@ mod tests {
     fn split_aggregation_buckets_block_lane() {
         // Non-block: one direct timeout (persistent), one direct dns (transient).
         let non_block = vec![
-            ErrEvent { secs: 600, domain: "dl.google.com".into(), kind: ErrKind::Timeout, lane: Lane::Direct },
-            ErrEvent { secs: 590, domain: "gateway.icloud.com".into(), kind: ErrKind::Dns, lane: Lane::Direct },
+            ErrEvent { secs: 600, domain: "dl.google.com".into(), kind: ErrKind::Timeout, lane: Lane::Direct, port: None },
+            ErrEvent { secs: 590, domain: "gateway.icloud.com".into(), kind: ErrKind::Dns, lane: Lane::Direct, port: None },
         ];
         // Block buckets: ads.example 5x + trk.example 2x at minute 10 (600s), and
         // ads.example 3x back at minute 0 (0s, outside a 5m window). now = 600.
         let mut blocks: BlockBuckets = BlockBuckets::new();
-        blocks.entry(minute_of(600)).or_default().insert("ads.example".into(), 5);
-        blocks.entry(minute_of(600)).or_default().insert("trk.example".into(), 2);
-        blocks.entry(minute_of(0)).or_default().insert("ads.example".into(), 3);
+        blocks.entry(minute_of(600)).or_default().insert(("ads.example".into(), None), 5);
+        blocks.entry(minute_of(600)).or_default().insert(("trk.example".into(), None), 2);
+        blocks.entry(minute_of(0)).or_default().insert(("ads.example".into(), None), 3);
 
         // 10-minute window, no lane filter -> cutoff 0 -> includes everything.
-        let (tr, pe, bl, rows) = aggregate_split(&non_block, &blocks, 10 * 60, 600, None);
+        let (tr, pe, bl, rows) = aggregate_split(&non_block, &blocks, 10 * 60, 600, None, None);
         assert_eq!(tr.count, 1); // dns
         assert_eq!(pe.count, 1); // timeout
         assert_eq!(bl.count, 5 + 2 + 3); // all block events
@@ -751,20 +771,60 @@ mod tests {
         assert_eq!(rows[0].kind, ErrKind::Blocked);
 
         // 5-minute window (cutoff 300 -> minute 5): drops the minute-0 bucket.
-        let (_, _, bl5, _) = aggregate_split(&non_block, &blocks, 5 * 60, 600, None);
+        let (_, _, bl5, _) = aggregate_split(&non_block, &blocks, 5 * 60, 600, None, None);
         assert_eq!(bl5.count, 5 + 2); // only minute-10 buckets
 
         // Lane filter = direct: keep the direct failures, drop the block lane.
-        let (trd, ped, bld, _) = aggregate_split(&non_block, &blocks, 10 * 60, 600, Some(Lane::Direct));
+        let (trd, ped, bld, _) = aggregate_split(&non_block, &blocks, 10 * 60, 600, Some(Lane::Direct), None);
         assert_eq!(ped.count, 1); // direct timeout
         assert_eq!(trd.count, 1); // direct dns
         assert_eq!(bld.count, 0); // block is not the direct lane
 
         // Lane filter = escape: no escape events -> everything empty.
-        let (_, pee, ble, rowse) = aggregate_split(&non_block, &blocks, 10 * 60, 600, Some(Lane::Escape));
+        let (_, pee, ble, rowse) = aggregate_split(&non_block, &blocks, 10 * 60, 600, Some(Lane::Escape), None);
         assert_eq!(pee.count, 0);
         assert_eq!(ble.count, 0);
         assert!(rowse.is_empty());
+    }
+
+    #[test]
+    fn a_lane_log_line_may_name_the_port_it_came_in_on() {
+        let e = parse_lane_line("2026-12-01 16:29:29\trefused.example\tdial tcp 192.0.2.1:1: connect: connection refused\tagents", Lane::Direct).unwrap();
+        assert_eq!(e.port.as_deref(), Some("agents"));
+        assert_eq!(e.kind, ErrKind::Refused);
+        let e = parse_lane_line("2026-12-01 16:29:29\tblocked.example\toperation not permitted\tmain", Lane::Block).unwrap();
+        assert_eq!(e.port.as_deref(), Some("main"));
+        let e = parse_lane_line("2026-12-01 16:29:29\ta.example\ti/o timeout", Lane::Direct).unwrap();
+        assert_eq!(e.port, None, "a line from before ports, or from a router with none");
+        let e = parse_lane_line("2026-12-01 16:29:29\ta.example\tdial: bad\tthing here", Lane::Direct).unwrap();
+        assert_eq!(e.port, None, "a tab inside the message is not a port");
+    }
+
+    #[test]
+    fn a_port_scope_counts_only_that_ports_failures_and_blocks() {
+        let ev = |dom: &str, kind, port: Option<&str>| ErrEvent { secs: 600, domain: dom.into(), kind, lane: Lane::Direct, port: port.map(str::to_string) };
+        let non_block = vec![
+            ev("vm-only.example", ErrKind::Timeout, Some("vm")),
+            ev("main-only.example", ErrKind::Dns, Some("main")),
+            ev("unknown.example", ErrKind::Reset, None),
+        ];
+        let mut blocks: BlockBuckets = BlockBuckets::new();
+        let m = blocks.entry(minute_of(600)).or_default();
+        m.insert(("ads.example".into(), Some("vm".into())), 4);
+        m.insert(("ads.example".into(), Some("main".into())), 7);
+        m.insert(("trk.example".into(), None), 2);
+
+        let (tr, pe, bl, rows) = aggregate_split(&non_block, &blocks, 600, 600, None, Some("vm"));
+        assert_eq!((tr.count, pe.count, bl.count), (0, 1, 4));
+        assert_eq!(rows.iter().map(|r| (r.domain.as_str(), r.count)).collect::<Vec<_>>(),
+                   vec![("ads.example", 4), ("vm-only.example", 1)]);
+
+        let (tr, pe, bl, _) = aggregate_split(&non_block, &blocks, 600, 600, None, Some("main"));
+        assert_eq!((tr.count, pe.count, bl.count), (1, 0, 7));
+
+        // Every port: all of it, the lines with no port included.
+        let (tr, pe, bl, _) = aggregate_split(&non_block, &blocks, 600, 600, None, None);
+        assert_eq!((tr.count, pe.count, bl.count), (1, 2, 13));
     }
 
     #[test]
@@ -793,16 +853,16 @@ mod tests {
         // The live source references the window to WALL-CLOCK now, not the newest
         // event — so with a *fixed* event set, entries age out as `now` moves.
         let non_block = vec![
-            ErrEvent { secs: 1000, domain: "a.example".into(), kind: ErrKind::Timeout, lane: Lane::Direct },
-            ErrEvent { secs: 1000, domain: "a.example".into(), kind: ErrKind::Timeout, lane: Lane::Direct },
+            ErrEvent { secs: 1000, domain: "a.example".into(), kind: ErrKind::Timeout, lane: Lane::Direct, port: None },
+            ErrEvent { secs: 1000, domain: "a.example".into(), kind: ErrKind::Timeout, lane: Lane::Direct, port: None },
         ];
         let blocks = BlockBuckets::new();
         // now just after the events (5m window): still visible.
-        let (_, pe, _, rows) = aggregate_split(&non_block, &blocks, 5 * 60, 1000, None);
+        let (_, pe, _, rows) = aggregate_split(&non_block, &blocks, 5 * 60, 1000, None, None);
         assert_eq!(pe.count, 2);
         assert_eq!(rows.len(), 1);
         // now advanced 6 minutes past the events (still no new events): retired.
-        let (_, pe_later, _, rows_later) = aggregate_split(&non_block, &blocks, 5 * 60, 1000 + 6 * 60, None);
+        let (_, pe_later, _, rows_later) = aggregate_split(&non_block, &blocks, 5 * 60, 1000 + 6 * 60, None, None);
         assert_eq!(pe_later.count, 0, "events older than the window age out even with nothing new arriving");
         assert!(rows_later.is_empty());
     }

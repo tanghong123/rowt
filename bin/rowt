@@ -12,7 +12,7 @@
 # rowt-rs, the pre-commit hook bumps it, and a release is tagged from it.
 set -euo pipefail
 
-ROWT_VERSION="3.12.1"
+ROWT_VERSION="3.12.2"
 
 # Resolve symlinks, so the `rowt` brew links into its prefix still finds the
 # libexec it came from.

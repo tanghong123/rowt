@@ -451,12 +451,13 @@ impl LiveSource {
                             self.newest_secs = e.secs;
                         }
                         if is_block {
-                            // High-volume, low-cardinality: bucket by minute+domain.
+                            // High-volume, low-cardinality: bucket by minute+domain
+                            // (and the port it came in on, for a port scope).
                             *self
                                 .block_buckets
                                 .entry(parse::minute_of(e.secs))
                                 .or_default()
-                                .entry(e.domain)
+                                .entry((e.domain, e.port))
                                 .or_insert(0) += 1;
                             self.err_dirty = true;
                         } else {
@@ -510,7 +511,7 @@ impl LiveSource {
         // Re-aggregate every poll: `now` advances each tick, so the boundary must
         // be recomputed even when no new events arrived (that's the whole fix).
         // Cheap — an in-memory filter/group over the bounded buffer.
-        let agg = parse::aggregate_split(&self.errors_buf, &self.block_buckets, parse::window_secs(window), now, lane);
+        let agg = parse::aggregate_split(&self.errors_buf, &self.block_buckets, parse::window_secs(window), now, lane, self.port.as_deref());
         self.err_agg = Some((window, lane, agg));
         self.err_dirty = false;
         self.err_agg.as_ref().unwrap().2.clone()

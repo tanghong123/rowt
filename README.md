@@ -905,7 +905,8 @@ every 2s (Ctrl-C to stop).
 
 **What's failing — `rowt <lane> errors [period]`.** sing-box runs quietly (warn
 level), so it only logs *failed/refused* connections. The router sorts those per
-lane into `~/.config/rowt/log/lane-<lane>.log` (`timestamp⇥domain⇥reason`), and
+lane into `~/.config/rowt/log/lane-<lane>.log` (`timestamp⇥domain⇥reason`, then
+`⇥port` — `main` or a named port's name — while a named port exists), and
 `errors` summarizes them by domain, categorizing the reason:
 
 ```
@@ -1050,6 +1051,11 @@ type it.
 The router captures each failed/refused connection per lane (`timestamp⇥domain⇥reason`)
 into `~/.config/rowt/log/lane-<lane>.log` — the block flood is diverted out of
 `host.log`; direct/corp/escape failures are kept in `host.log` too. All rotate.
+While a named port exists, each line also ends in `⇥port`, the port the
+connection came in on: sing-box's failure line does not say, so the router then
+runs at `info`, where it logs each connection's inbound, and the log splitter
+learns the port from that line and keeps the rest out of the logs —
+`ROWT_LOG_LEVEL` (default `warn`) still decides what `host.log` holds.
 
 The **block** lane is an ad/telemetry sinkhole: matching domains are refused
 instantly — no DNS lookup, no dial — which stops the direct-lane retry storm
@@ -1118,13 +1124,15 @@ reports its background wrongly, or if you switch light/dark mid-session.
   - The header rows are a **per-lane aggregate** of whatever the pane shows (all /
     escape / corp / direct), and stay all-lanes even when `f` filters the detail
     list. Block-lane traffic is excluded.
-  - Press **`P`** to show **one port's traffic**: `main` (rowt's own
+  - Press **`P`** to show **one port's traffic and errors**: `main` (rowt's own
     127.0.0.1:7890), then each port from `rowt port add`, then every port again.
-    Unlike `f`, the port scopes the whole pane, header rates included, as if that
-    port were the only one: live rows, the per-lane rates and the upload/download
-    history. The caption names it (`live connections · port vm`). The errors pane
-    stays all ports, since the router's logs don't say which port a line came in
-    on. `esc` clears it, after the lane filter.
+    Unlike `f`, the port scopes both panes, header rates and totals included, as
+    if that port were the only one: live rows, the per-lane rates, the
+    upload/download history, and the failures and blocks that came in on it.
+    Each caption names it (`live connections · port vm`,
+    `errors & blocked · port vm`). A failure logged with no port — by an older
+    rowt, or by a router that had no named port then — counts only under every
+    port. `esc` clears it, after the lane filter.
   - Press **`/`** to search hosts by **regex** (case-insensitive; a literal-substring
     fallback if it doesn't compile). It filters the detail rows of **both** panes at
     once and composes **AND** with the lane filter, but — like `f` — never touches

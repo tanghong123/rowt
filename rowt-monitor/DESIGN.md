@@ -349,6 +349,16 @@ lane (block is its own lane). This makes the connection-pane lane filter also
 scope the errors pane — filter to `direct` to see exactly the timeout/reset/dns
 domains that are escape candidates (the live equivalent of `rowt direct errors`).
 
+**Port scope.** A lane-log line may end in a fourth field, the rowt port the
+connection came in on (`main` or a named port's name). The router's splitter
+writes it: while a named port exists the router runs at `info`, where sing-box
+logs `inbound/mixed[<tag>]: inbound connection from …` under the same
+connection id its failure line carries later, and the splitter keeps those ids
+for a few minutes (rowt #s132). Each event keeps its port, and the block
+buckets count per `(domain, port)`, so `aggregate_split` scopes every category
+to the `P` port. A line with no port (older, or from a router with no named
+port) counts only when every port is shown.
+
 ### 5.4 server health — the prober
 
 Manual-selector mode leaves clash's `/proxies` delay history empty, so reading it
