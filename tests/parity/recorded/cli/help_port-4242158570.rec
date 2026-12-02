@@ -22,6 +22,8 @@
 |   port add 7892 guest --final escape   a port for VMs: the tunnel unless a rule says otherwise
 |   port rm guest                        remove it
 |   port list                            every port, main first, and whether the router serves it
+|   rowt-proxy-on guest                  point this shell's CLI tools at it (from shell-init;
+|                                        'rowt proxy env guest' prints the exports)
 | Adding the same row again writes nothing and exits 0 (it still brings the
 | router onto the port if that is missing), and removing a name that is not
 | there exits 0 too, so a setup script can run both on every apply; the same

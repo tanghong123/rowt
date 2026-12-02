@@ -277,7 +277,7 @@ replaced**, run `rowt fetch host` (with a working path to GitHub) or `rowt reloa
 | a venue's login page | automatic with the watchdog; recurring venue: `rowt hotspot add <portal-host>` — `watch.log` names the host and prints the exact command |
 | a tailnet/overlay name fails | automatic (`corp sync` bypasses the zone); check with `rowt explain <name>` — `BYPASS` is the healthy answer, `DIRECT` with an overlay-address note means no sync has run yet |
 | abroad, no firewall | `rowt up local` (back: `rowt up host`) |
-| CLI tools | `rowt run <cmd>` · `rowt proxy env` · `rowt-proxy-on` (from shell-init) |
+| CLI tools | `rowt run <cmd>` · `rowt proxy env [<port>]` · `rowt-proxy-on [<port>]` (from shell-init) |
 | watch it live | `rowt monitor` (user's terminal) · `rowt metrics top` |
 | move or share the setup | `rowt config export [--routes-only]` → `rowt config import <file>` (merges; `--replace` overwrites) · to an iPhone: `rowt config export --to shadowrocket` |
 | stop / remove | `rowt down` · `rowt uninstall [--purge]` then `brew uninstall rowt` |

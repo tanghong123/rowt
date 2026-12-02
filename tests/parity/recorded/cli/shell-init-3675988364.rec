@@ -6,7 +6,17 @@
 | # >>> rowt shell integration >>>
 | if [ -z "${_ROWT_SHELL_INIT:-}" ]; then
 |   _ROWT_SHELL_INIT=1
-|   alias rowt-proxy-on='eval "$(rowt proxy env)"'
+|   # rowt-proxy-on [<port name>]: point this shell's CLI tools at rowt, on the
+|   # main port or a named one ('rowt port list'). A function, so the name reaches
+|   # 'rowt proxy env'; an unknown name fails and sets nothing. The 'function'
+|   # form keeps an alias of the same name from breaking this block, and the
+|   # unalias lets the function answer to the name.
+|   unalias rowt-proxy-on 2>/dev/null || true
+|   function rowt-proxy-on {
+|     local _rowt_env
+|     _rowt_env="$(command rowt proxy env "$@")" || return
+|     eval "$_rowt_env"
+|   }
 |   alias rowt-proxy-off='eval "$(rowt proxy env --off)"'
 |   # Resolve a client helper's host argument. Single-label Tailscale names become
 |   # their canonical MagicDNS name; FQDNs and IPs pass through untouched.

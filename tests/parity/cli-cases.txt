@@ -1031,6 +1031,14 @@ PARITY_SCENARIO=render-ports port add 7899 guest
 PARITY_SCENARIO=render-ports port add 7893 other
 PARITY_SCENARIO=render-ports port add 07893 other
 PARITY_SCENARIO=render-ports port rm lab
+# #s134: proxy env at a named port. guest is 7892; main is the system proxy
+# port; broken is a row the reader drops, so no port; with no ports.tsv every
+# name is unknown. An unknown name prints nothing and exits 1.
+PARITY_SCENARIO=render-ports proxy env guest
+PARITY_SCENARIO=render-ports proxy env main
+PARITY_SCENARIO=render-ports proxy env broken
+PARITY_SCENARIO=render-ports proxy env --bogus
+proxy env guest
 PARITY_SCENARIO=render-ports-local port list
 PARITY_SCENARIO=ports-status port list
 PARITY_SCENARIO=ports-router-up port list

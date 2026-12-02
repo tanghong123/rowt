@@ -5,6 +5,16 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+- **`rowt-proxy-on <port>` points a shell at a named port.** `rowt proxy env
+  <port>` prints the same exports at that port's address, and the shell-init
+  helper passes the name through, so `rowt-proxy-on agents` sends this shell's
+  curl/git/npm/… through `agents` instead of main. `main` and no name work as
+  before. An unknown name is an error that sets nothing; until now
+  `rowt-proxy-on agents` silently pointed at main and exported an empty variable
+  named `agents`.
+  - `rowt-proxy-on` is now a shell function rather than an alias. A shell opened
+    before the upgrade keeps the old alias; open a new one.
+
 ## 3.12.3 — 2026-12-01
 
 - **The monitor's `P` scopes the errors & blocked pane too.** Until now `P`

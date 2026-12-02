@@ -677,6 +677,17 @@ fn cmd_proxy(cfg: &Path, action: &str, arg: Option<&str>) -> Result<(String, boo
                     true,
                 ));
             }
+            // A named port (#s134): the same exports, at that port. `main` is
+            // the system proxy port. An unknown name prints nothing to stdout,
+            // so an `eval` of it sets nothing rather than main's port.
+            let prt = match arg {
+                None | Some("main") => prt.to_string(),
+                Some(n) if n.starts_with('-') => return Err(format!("usage: {PROG} proxy env [<port name>|--off]")),
+                Some(n) => match rowt_core::ports::rows(&read(&cfg.join("ports.tsv"))).into_iter().find(|p| p.name == n) {
+                    Some(p) => p.port,
+                    None => return Err(format!("no port named '{n}' ('{PROG} port list' shows them)")),
+                },
+            };
             let h = format!("http://127.0.0.1:{prt}");
             let s = format!("socks5h://127.0.0.1:{prt}");
             // The CLI channel's bypass: what the system proxy's list does for
@@ -2687,11 +2698,39 @@ mod tests {
         assert!(init.contains("socks5h://$proxy_host:$share_port"));
         assert!(init.contains("tailscale serve --bg --tcp=\"$share_port\""));
         assert!(init.contains("tailscale serve --tcp=\"$share_port\" off"));
+        // #s134: a function, so `rowt-proxy-on <port name>` reaches proxy env.
+        assert!(init.contains("function rowt-proxy-on {"));
+        assert!(init.contains("\"$(command rowt proxy env \"$@\")\" || return"));
         let remote_on = init.split_once("rowt-remote-on() {").unwrap().1
                             .split_once("rowt-remote-off() {").unwrap().0;
         let check = remote_on.find("_rowt_remote_require_reachable rowt-remote-on").unwrap();
         let export = remote_on.find("export http_proxy=").unwrap();
         assert!(check < export, "rowt-remote-on must check reachability before exporting");
+    }
+
+    /// #s134: `proxy env <name>` prints the exports at that named port; `main`
+    /// and no name print main's; an unknown name is an error, with nothing to
+    /// eval; a dashed word other than --off is a usage error.
+    #[test]
+    fn proxy_env_points_at_a_named_port() {
+        let cfg = std::env::temp_dir().join(format!("rowt-s134-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&cfg);
+        std::fs::create_dir_all(&cfg).unwrap();
+        std::fs::write(cfg.join("ports.tsv"), "agents\t7893\tescape\nbroken\tnot-a-port\tdirect\n").unwrap();
+        let env = |a: Option<&str>| cmd_proxy(&cfg, "env", a);
+        let (out, ok) = env(Some("agents")).unwrap();
+        assert!(ok);
+        assert!(out.starts_with("export http_proxy=http://127.0.0.1:7893 https_proxy=http://127.0.0.1:7893 all_proxy=socks5h://127.0.0.1:7893\n"), "{out}");
+        assert!(out.contains("ALL_PROXY=socks5h://127.0.0.1:7893\nexport no_proxy="), "{out}");
+        let main = format!("http_proxy=http://127.0.0.1:{} ", port());
+        assert!(env(None).unwrap().0.contains(&main));
+        assert_eq!(env(Some("main")).unwrap(), env(None).unwrap());
+        let e = env(Some("nosuch")).unwrap_err();
+        assert!(e.contains("no port named 'nosuch'"), "{e}");
+        assert!(env(Some("broken")).is_err(), "a row the reader drops is no port");
+        assert!(env(Some("--bogus")).unwrap_err().starts_with("usage:"));
+        assert!(env(Some("--off")).unwrap().0.starts_with("unset http_proxy"));
+        let _ = std::fs::remove_dir_all(&cfg);
     }
 
     /// `printf '%-18s'` under LC_ALL=C — BYTES, not characters. The parity

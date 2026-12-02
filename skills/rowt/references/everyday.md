@@ -189,7 +189,8 @@ foreground with output redirected to a file (see SKILL.md → Rules).
   with `ROWT_RUN_TARGET=https://api.anthropic.com/`.
 - `rowt proxy env` prints exports for a shell, including a `no_proxy` with the same
   bypass list macOS has. `rowt-proxy-on` and `rowt-proxy-off` come from
-  `eval "$(rowt shell-init)"`.
+  `eval "$(rowt shell-init)"`. `rowt proxy env <port>` and `rowt-proxy-on <port>`
+  use a named port instead of main; an unknown name sets nothing.
 - `rowt proxy status|check|on|off` covers the system proxy itself. `check` also
   reports a PAC that would bypass rowt.
 

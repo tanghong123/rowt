@@ -92,6 +92,7 @@ Day to day:
 
 ```sh
 rowt-proxy-on                 # point THIS shell's curl/git/npm/… at rowt (rowt-proxy-off to undo)
+rowt-proxy-on guest           # …or at the named port 'guest' (see Named ports)
 rowt-remote-on rowt-mac       # client: point this shell at rowt-mac:17890 (rowt-remote-off to undo)
 rowt-remote-system-on rowt-mac # client: point macOS apps there (system-off to undo; needs admin)
 rowt-share-on                 # tailnet-only TCP forward :17890 -> rowt :7890 (rowt-share-off to undo)
@@ -438,6 +439,12 @@ and `router up` keep it. add/rm re-render and reload a running router in place
 when the command returns; open connections on every port are reset by the
 reload, as by any restart). A client that resolves names itself and dials the IP
 is outside this: rowt sees only the address.
+
+A shell on this Mac can use a named port too: `rowt-proxy-on guest` (from
+`rowt shell-init`) points its curl/git/npm/… at `127.0.0.1:7892` instead of
+7890, and `rowt-proxy-off` undoes it. `rowt proxy env guest` prints the same
+exports for a script to `eval`. An unknown name is an error that sets nothing,
+so a typo never leaves the shell on main by accident.
 
 ### Whole services via geosite (`geosite:<name>`)
 
@@ -1069,8 +1076,8 @@ corp/escape/direct.
 
 | command | what it does |
 | --- | --- |
-| `proxy status\|check\|on\|off\|env [--off]` | show / verify / set / unset the macOS system proxy; `env` prints CLI env exports. `on`/`off` are **idempotent** — they read the current state first (no sudo) and only invoke admin for what's actually wrong, so re-running never prompts if already correct. `on` is a **no-op unless the router is running** (else it would just point the system proxy at a dead port and break traffic) — run `rowt up` first, or `proxy on --force` to override. `check` exits 0 iff fully configured (used to re-apply after the OS config drifts). |
-| `shell-init` | shell integration to `eval` in your rc — defines `rowt-proxy-on`/`-off`, client-side `rowt-remote-on <remote-host>`/`-off`, system-wide `rowt-remote-system-on <remote-host>`/`-off`, the Tailscale `rowt-share-on`/`-off`/`-status` helpers, and loads tab-completion for subcommands (zsh/bash), idempotent. Add `eval "$(rowt shell-init)"` to `~/.zshrc`. |
+| `proxy status\|check\|on\|off\|env [<port>\|--off]` | show / verify / set / unset the macOS system proxy; `env` prints CLI env exports, for main or the named `<port>` (an unknown name prints nothing and exits 1). `on`/`off` are **idempotent** — they read the current state first (no sudo) and only invoke admin for what's actually wrong, so re-running never prompts if already correct. `on` is a **no-op unless the router is running** (else it would just point the system proxy at a dead port and break traffic) — run `rowt up` first, or `proxy on --force` to override. `check` exits 0 iff fully configured (used to re-apply after the OS config drifts). |
+| `shell-init` | shell integration to `eval` in your rc — defines `rowt-proxy-on [<port>]`/`-off`, client-side `rowt-remote-on <remote-host>`/`-off`, system-wide `rowt-remote-system-on <remote-host>`/`-off`, the Tailscale `rowt-share-on`/`-off`/`-status` helpers, and loads tab-completion for subcommands (zsh/bash), idempotent. Add `eval "$(rowt shell-init)"` to `~/.zshrc`. |
 | `completion <zsh\|bash>` | print a tab-completion script (normally auto-loaded by `shell-init`; defers to the live command set so it never drifts). |
 | `render` | regenerate the sing-box configs from current state: `host.json`, `vm.json` (not in local mode with no servers, where the VM guest would have nothing to carry; one left from before is removed) and the lane rule-set files under `rule-sets/`. A running router started from the rendered `host.json` re-reads a changed set at once, so a `render` can change its lane rules on the spot; when the router runs an older `host.json` (after an upgrade, or a `geosite:` change), `render` alone changes nothing on the wire — `reload` is the command then, and after any hand edit of a lane file. |
 | `fetch [host\|vm\|both]` | pre-download while a VPN is on so `up` works offline. `host` = the macOS sing-box binary; `vm` = the ubuntu image + linux sing-box tarball into `~/.config/rowt/cache/` (then `up vm` boots from the local image and installs sing-box into the guest from that cache — **the VM never reaches GitHub itself**). Default `both`. |

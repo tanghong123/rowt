@@ -12,11 +12,12 @@
 | 
 | Or add ONE line by hand to your ~/.zshrc (or ~/.bashrc), after 'brew shellenv':
 |   eval "$(rowt shell-init)"
-| It defines rowt-proxy-on / rowt-proxy-off (point this shell's CLI proxy env at
-| local rowt / clear it), rowt-remote-on <remote-host> / rowt-remote-off (point it
-| at a reachable tailnet-shared rowt / clear it; short machine names auto-expand), and
-| rowt-remote-system-on <remote-host> / rowt-remote-system-off (apply it to macOS /
-| disable it). rowt-share-on / rowt-share-off / rowt-share-status publish the
+| It defines rowt-proxy-on [<port>] / rowt-proxy-off (point this shell's CLI proxy
+| env at local rowt, its main port or a named one / clear it), rowt-remote-on
+| <remote-host> / rowt-remote-off (point it at a reachable tailnet-shared rowt /
+| clear it; short machine names auto-expand), and rowt-remote-system-on
+| <remote-host> / rowt-remote-system-off (apply it to macOS / disable it).
+| rowt-share-on / rowt-share-off / rowt-share-status publish the
 | loopback proxy through a tailnet-only Tailscale Serve TCP forward. It also loads
 | tab-completion for subcommands (zsh/bash). Idempotent:
 | guarded so re-sourcing your rc is a no-op, and each new shell re-applies it. This

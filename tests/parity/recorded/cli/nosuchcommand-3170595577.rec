@@ -68,9 +68,10 @@
 |   • Unlisted traffic goes to 'direct' (override with ROWT_FINAL=corp|direct).
 |   • 'use <tag>' (manual) never probes servers, so flaky/dead ones can't spin the CPU.
 |   • Modes: host = the tunnel bound to the physical NIC; vm = a bridged Lima VM runs it.
-|   • Shell helpers (from shell-init): rowt-proxy-on / rowt-proxy-off point this
-|     shell's CLI proxy env at local rowt; rowt-remote-on <remote-host> / -off point
-|     it at a reachable tailnet-shared rowt (short names expand through Tailscale);
+|   • Shell helpers (from shell-init): rowt-proxy-on [<port>] / rowt-proxy-off
+|     point this shell's CLI proxy env at local rowt, its main port or a named
+|     one; rowt-remote-on <remote-host> / -off point it at a reachable
+|     tailnet-shared rowt (short names expand through Tailscale);
 |     rowt-remote-system-on <remote-host> / -off apply the remote proxy to macOS;
 |     rowt-share-on / -off / -status manage that share.
 | 

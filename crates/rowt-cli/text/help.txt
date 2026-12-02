@@ -374,6 +374,8 @@ of the same name must name the same catch-all or it is refused.
   port add 7892 guest --final escape   a port for VMs: the tunnel unless a rule says otherwise
   port rm guest                        remove it
   port list                            every port, main first, and whether the router serves it
+  rowt-proxy-on guest                  point this shell's CLI tools at it (from shell-init;
+                                       '$PROG proxy env guest' prints the exports)
 Adding the same row again writes nothing and exits 0 (it still brings the
 router onto the port if that is missing), and removing a name that is not
 there exits 0 too, so a setup script can run both on every apply; the same
@@ -639,11 +641,16 @@ $PROG proxy <status|check|on|off|env> — macOS system proxy + CLI env.
                 so re-running (or a reset after the OS config drifts) won't prompt
                 for a password if everything is already correct.
   off           turn the system proxy off (skips sudo if already off)
-  env [--off]   print shell exports for CLI tools that ignore the system proxy:
+  env [<port>|--off]
+                print shell exports for CLI tools that ignore the system proxy:
                   eval "\$($PROG proxy env)"      /      eval "\$($PROG proxy env --off)"
+                <port> is a named port ('$PROG port list'): the same exports at
+                its address; 'main' is $PORT. An unknown name prints nothing and
+                exits 1.
 
 shell-init also adds helpers around the two evals above:
-  rowt-proxy-on    = eval "\$($PROG proxy env)"      (point this shell's CLI at rowt)
+  rowt-proxy-on [<port>] = eval "\$($PROG proxy env [<port>])" (point this shell's CLI at rowt;
+                                                        sets nothing if the name is unknown)
   rowt-proxy-off   = eval "\$($PROG proxy env --off)" (unset them)
   rowt-remote-on <remote-host>                         (verify + point it at shared remote rowt;
                                                         short names auto-expand)
@@ -684,11 +691,12 @@ Let rowt add it for you (idempotent — appends one line if not already present)
 
 Or add ONE line by hand to your ~/.zshrc (or ~/.bashrc), after 'brew shellenv':
   eval "\$($PROG shell-init)"
-It defines rowt-proxy-on / rowt-proxy-off (point this shell's CLI proxy env at
-local rowt / clear it), rowt-remote-on <remote-host> / rowt-remote-off (point it
-at a reachable tailnet-shared rowt / clear it; short machine names auto-expand), and
-rowt-remote-system-on <remote-host> / rowt-remote-system-off (apply it to macOS /
-disable it). rowt-share-on / rowt-share-off / rowt-share-status publish the
+It defines rowt-proxy-on [<port>] / rowt-proxy-off (point this shell's CLI proxy
+env at local rowt, its main port or a named one / clear it), rowt-remote-on
+<remote-host> / rowt-remote-off (point it at a reachable tailnet-shared rowt /
+clear it; short machine names auto-expand), and rowt-remote-system-on
+<remote-host> / rowt-remote-system-off (apply it to macOS / disable it).
+rowt-share-on / rowt-share-off / rowt-share-status publish the
 loopback proxy through a tailnet-only Tailscale Serve TCP forward. It also loads
 tab-completion for subcommands (zsh/bash). Idempotent:
 guarded so re-sourcing your rc is a no-op, and each new shell re-applies it. This
