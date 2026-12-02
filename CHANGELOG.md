@@ -5,6 +5,8 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+## 3.12.3 — 2026-12-01
+
 - **The monitor's `P` scopes the errors & blocked pane too.** Until now `P`
   showed one port's live connections and history while the errors pane stayed
   on every port, because the router's logs did not say which port a failure
