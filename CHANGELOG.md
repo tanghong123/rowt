@@ -5,6 +5,8 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+## 3.12.4 — 2026-12-02
+
 - **`rowt-proxy-on <port>` points a shell at a named port.** `rowt proxy env
   <port>` prints the same exports at that port's address, and the shell-init
   helper passes the name through, so `rowt-proxy-on agents` sends this shell's
