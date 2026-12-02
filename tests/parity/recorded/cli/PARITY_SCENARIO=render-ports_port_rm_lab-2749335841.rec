@@ -18,7 +18,7 @@
 | 3288063003 644  ./corp-domains.txt
 | 463430358 644  ./direct-domains.txt
 | 2751241926 644  ./escape-domains.txt
-| 3353641734 600  ./host.json
+| 2591583159 600  ./host.json
 | 1319370678 644  ./host.json.by
 | 2007924529 600  ./manual.json
 | 3319348440 644  ./ports.tsv
@@ -93,7 +93,7 @@
 #### files/host.json
 | {
 |   "log": {
-|     "level": "warn",
+|     "level": "info",
 |     "timestamp": true
 |   },
 |   "dns": {

@@ -23042,7 +23042,7 @@
 |     }
 |   ],
 |   "log": {
-|     "level": "warn",
+|     "level": "info",
 |     "timestamp": true
 |   },
 |   "outbounds": [
@@ -24157,7 +24157,7 @@
 |     }
 |   ],
 |   "log": {
-|     "level": "warn",
+|     "level": "info",
 |     "timestamp": true
 |   },
 |   "outbounds": [
@@ -25205,7 +25205,7 @@
 |     }
 |   ],
 |   "log": {
-|     "level": "warn",
+|     "level": "info",
 |     "timestamp": true
 |   },
 |   "outbounds": [
@@ -26266,7 +26266,7 @@
 |     }
 |   ],
 |   "log": {
-|     "level": "warn",
+|     "level": "info",
 |     "timestamp": true
 |   },
 |   "outbounds": [
@@ -27354,7 +27354,7 @@
 |     }
 |   ],
 |   "log": {
-|     "level": "warn",
+|     "level": "info",
 |     "timestamp": true
 |   },
 |   "outbounds": [
