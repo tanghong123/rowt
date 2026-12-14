@@ -9,7 +9,9 @@
 | straight out even where a broader rule would take them elsewhere, above all a
 | geosite set on the escape lane. rowt's default escape list carries geosite:github,
 | which lists npm's domains; the shipped direct list (npmjs.org, npmjs.com,
-| npm.community) takes those back out, while github.com stays on escape.
+| npm.community) takes those back out, while github.com stays on escape. It also
+| holds oss-accelerate.aliyuncs.com: China-hosted downloads, which a named port
+| whose catch-all is escape would otherwise send abroad and back.
 | 
 |   (no verb)            the same as 'errors'                          [default]
 |   list                 list the lane

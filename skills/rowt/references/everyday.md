@@ -115,7 +115,9 @@ foreground with output redirected to a file (see SKILL.md → Rules).
   set: `rowt direct add <domain>` sends it straight out the physical NIC. It ships
   with npm's domains (`npmjs.org`, `npmjs.com`, `npm.community`), which the default
   escape list's `geosite:github` lists, so npm goes direct while github.com stays on
-  escape. It takes no `geosite:` entries and no addresses. A tie with another lane
+  escape, and with `oss-accelerate.aliyuncs.com`, so a port whose catch-all is escape
+  fetches China-hosted downloads directly. It takes no `geosite:` entries and no
+  addresses. A tie with another lane
   goes to the other lane. After an upgrade that brings the lane, the router uses it
   from the next `rowt reload` (or lane edit).
 - An entry lives in exactly one lane: adding it to one removes it from the others,

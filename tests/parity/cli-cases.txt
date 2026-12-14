@@ -415,6 +415,11 @@ block rm ads.example
 PARITY_SCENARIO=direct-seed direct list
 PARITY_SCENARIO=direct-seed escape list
 PARITY_SCENARIO=direct-seed escape add new.example
+# rowt #s136: a fresh direct lane sends a China-hosted download straight out,
+# even on a port whose catch-all is escape (no port line: a rule matched);
+# an unlisted name still takes that port's catch-all.
+PARITY_SCENARIO=direct-seed-port explain dl.oss-accelerate.aliyuncs.com
+PARITY_SCENARIO=direct-seed-port explain unlisted.example
 # A lane file that is a dangling link: the seed cannot write through it, both
 # sides leave the link, and every lane lists, the dangling one as empty.
 PARITY_SCENARIO=direct-dangling direct list

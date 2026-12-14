@@ -5,6 +5,15 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+- **The shipped direct list holds `oss-accelerate.aliyuncs.com`.** A named port
+  whose catch-all is escape, such as an agents port in host mode, sent
+  China-hosted downloads from that endpoint abroad and back, slowly enough for
+  a signed download link to expire mid-transfer. Only that endpoint is listed:
+  a direct entry skips the corp CIDR check, so the whole cloud suffix would take
+  its other names off corp. Seeding fills only a config with no
+  `direct-domains.txt`, so an existing config keeps its list:
+  `rowt direct add oss-accelerate.aliyuncs.com` adds the entry there.
+
 ## 3.12.4 — 2026-12-02
 
 - **`rowt-proxy-on <port>` points a shell at a named port.** `rowt proxy env

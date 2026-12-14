@@ -1,0 +1,7 @@
+A config with no direct-domains.txt yet (a fresh one) and one named port,
+agents 7893, whose catch-all is escape, as on a box in host mode (rowt #s136).
+The first command seeds the direct lane from config/direct-domains.txt, which
+ships oss-accelerate.aliyuncs.com. So `explain` on a host under it answers
+DIRECT by that direct-domains suffix, with no `agents:` port line (a rule
+matched, so every port agrees), while a name no rule matches still shows the
+port's escape catch-all.
