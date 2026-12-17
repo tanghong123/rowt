@@ -1241,6 +1241,10 @@ PARITY_SCENARIO=hotspot-lane hotspot add --no-reload venue.example
 PARITY_SCENARIO=hotspot-lane corp add --domain login.hotspot.example
 PARITY_SCENARIO=hotspot-lane block import tests/parity/fixtures/import-list.txt
 PARITY_SCENARIO=hotspot-lane proxy env
+# A bare box name only /etc/hosts answers (#s141): another tool's installer
+# hands it over as `--domain`, the exact host, so the one-label guard that
+# declines `com` lets it in, and the bypass list gets the name alone, no `*.`.
+PARITY_SCENARIO=hotspot-lane hotspot add --domain devbox build-1
 PARITY_SCENARIO=hotspot-lane proxy check
 PARITY_SCENARIO=hotspot-lane proxy on --force
 PARITY_SCENARIO=hotspot-lane corp sync --dry-run
