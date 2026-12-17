@@ -5,6 +5,10 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+## 3.12.7 — 2026-12-17
+
+Also carries 3.12.5 and 3.12.6, which were not released on their own.
+
 - **After a reboot, rowt comes back as it was.** Until now rowt never started
   by itself: after a restart, an OS update's included, the Mac had no router
   until someone ran `rowt up` by hand. With the watchdog installed
