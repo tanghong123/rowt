@@ -1,0 +1,13 @@
+watch-reboot-up — rowt #s139: after a reboot, rowt comes back as it was.
+
+The Mac was up in host mode, pinned to beta with --failover, the system proxy
+on (intent=up, proxy_intent=on), and then rebooted: state's boot (1600000000)
+is not the sandbox's kern.boottime (1700000000), there is no host.pid, and the
+system proxy rowt set still points at 127.0.0.1:7890 (proxy-on's three
+getters). The router comes back here (router-restart-ok's files), with the
+sidecars a start would launch kept off by the case's ROWT_METRICS=off
+ROWT_AUTO_FOLLOW=0.
+
+The first tick restores: it renders with the pin, starts the router, turns the
+proxy on, and stamps intent and this boot. The stale proxy is not cleared on
+the way.

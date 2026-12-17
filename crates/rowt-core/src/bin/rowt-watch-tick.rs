@@ -41,6 +41,7 @@ fn render(a: &Action) -> String {
         Action::OpenPortal(u) => format!("open-portal {u}"),
         Action::ClearStaleProxy(x) => format!("clear-stale-proxy {x}"),
         Action::Recover(r) => format!("recover {r}"),
+        Action::Restore(r) => format!("restore {r}"),
         Action::CorpSync => "corp-sync".to_string(),
         Action::WriteNetId(n) => format!("write-net-id {n}"),
         Action::Reload(r) => format!("reload {r}"),
@@ -86,6 +87,8 @@ fn run() -> Result<String, String> {
         host_running: b(o, "host_running"),
         intent: s(o, "intent"),
         boot_matches: b(o, "boot_matches"),
+        // rowt #s139. Absent means unknown, which only ever lets a restore run.
+        boot_time: o.get("boot_time").and_then(|x| x.as_i64()).unwrap_or(0),
         iface: opt(o, "iface"),
         proxy_pointing_ok: b(o, "proxy_pointing_ok"),
         proxy_bypass_ok: b(o, "proxy_bypass_ok"),

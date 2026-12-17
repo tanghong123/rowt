@@ -6,7 +6,7 @@ o@lifecycle@uninstall [--purge]@reverse setup for a clean re-onboard (--purge wi
 o@lifecycle@skill <install|uninstall|status|recipe> [--store]@link the rowt agent skill so an agent can drive setup
 o@lifecycle@restart@bounce the tunnel in place (no re-render / proxy change)
 c@lifecycle@reload@re-apply after a network switch (re-render + restart + proxy)
-o@lifecycle@watch <install|uninstall|status|refresh>@auto-reload on net change; captive-portal handling; clears a stale proxy at login
+o@lifecycle@watch <install|uninstall|status|refresh>@auto-reload on net change; captive-portal handling; brings rowt back after a reboot
 c@lifecycle@status [--json] [--probe]@state, config validity, the escape lane's health as last observed (--probe: fetch live; --json: one object, schema 1, for agents)
 o@lifecycle@explain <domain|ip>@explain a destination's lane (escape / corp / direct)
 o@lifecycle@speed [url …]@sustained throughput per lane, proxied vs bypassed (catches a lane that is reachable but too slow to use)

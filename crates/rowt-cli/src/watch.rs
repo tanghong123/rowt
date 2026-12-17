@@ -833,6 +833,10 @@ fn observe(ctx: &Ctx, cap: Option<CaptiveState>, portal: Option<String>, portal_
     let p = Mac;
     let svc = p.active_service();
     let iface = p.detect_iface();
+    // Read where the tick has always read it, after the proxy getters: the
+    // trace is compared in order.
+    let boot_once = std::cell::OnceCell::<String>::new();
+    let boot = || boot_once.get_or_init(|| p.boot_id().unwrap_or_default()).clone();
     let bound = serde_json::from_str::<serde_json::Value>(&read(&ctx.host_cfg())).ok()
         .and_then(|v| v.get("outbounds").and_then(|o| o.as_array()).map(|a| a.iter()
             .find(|o| o.get("tag").and_then(|t| t.as_str()) == Some("direct"))
@@ -859,9 +863,12 @@ fn observe(ctx: &Ctx, cap: Option<CaptiveState>, portal: Option<String>, portal_
         proxy_pointing_ok: svc.as_ref().map(|s| p.proxy_pointing_ok(s, ctx.port)).unwrap_or(false),
         proxy_bypass_ok: svc.as_ref().map(|s| rowt_platform::bypass_ok(s, &crate::hotspot_bypass(&ctx.cfg))).unwrap_or(false),
         active_service: svc,
-        host_running: lifecycle::host_running(ctx).is_some(),
+        // rowt #s139: a pidfile from the last boot is no router, whatever
+        // its pid now names.
+        host_running: lifecycle::router_this_boot(ctx, &boot()).is_some(),
         intent: ctx.sget("intent"),
-        boot_matches: ctx.sget("boot") == p.boot_id().unwrap_or_default(),
+        boot_matches: ctx.sget("boot") == boot(),
+        boot_time: boot().parse().unwrap_or(0),
         net_id: net_id(iface.as_deref().unwrap_or("")),
         iface,
         bound_iface: bound,
@@ -1123,6 +1130,31 @@ fn perform(ctx: &Ctx, actions: &[Action]) {
                     crate::shell::audit(&ctx.cfg, &format!(
                         "END   watchdog recover: cmd_reload — INCOMPLETE (router {})",
                         if up { "up" } else { "down" }));
+                }
+            }
+            // rowt #s139: the reboot restore, bracketed and then checked like
+            // a recovery. Its output goes to the watch log, as a reload's does.
+            Action::Restore(reason) => {
+                crate::shell::audit(&ctx.cfg, &format!("BEGIN watchdog restore after a reboot: cmd_restore — {reason}"));
+                let r = crate::redirected(&watch_log_path(ctx), || lifecycle::cmd_restore(ctx));
+                let up = lifecycle::host_running(ctx).is_some();
+                // A tunnel to ask about only in host mode; local has none.
+                let answering = up && (ctx.mode() != "host" || {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    health_ok(ctx).is_some()
+                });
+                if r.is_ok() && answering {
+                    watch_log(ctx, "restore ok — rowt is back as it was before the reboot");
+                    crate::shell::audit(&ctx.cfg, "END   watchdog restore: cmd_restore — ok");
+                } else if r.is_ok() {
+                    // Up and stamped, so the next ticks look after the tunnel
+                    // as they would after any start.
+                    watch_log(ctx, "restore done — router up, but the escape tunnel is not answering yet");
+                    crate::shell::audit(&ctx.cfg, "END   watchdog restore: cmd_restore — router up, tunnel not answering");
+                } else {
+                    let cool = env_or("ROWT_HEALTH_COOLDOWN", "600");
+                    watch_log(ctx, &format!("restore FAILED — router {} (retry after {cool}s)", if up { "up" } else { "DOWN" }));
+                    crate::shell::audit(&ctx.cfg, &format!("END   watchdog restore: cmd_restore — FAILED (router {})", if up { "up" } else { "down" }));
                 }
             }
             Action::Reload(_) => {
@@ -1708,6 +1740,17 @@ fn selfheal_reload_detached(ctx: &Ctx, plist: &Path) {
         .status();
 }
 
+/// rowt #s139: the guard's `restore_pending`, asked of the machine before
+/// there is an observation, so a tick with the proxy off can tell whether it
+/// has a restore to run.
+fn reboot_restore_due(ctx: &Ctx) -> bool {
+    if ctx.sget("intent") != "up" || ctx.mode() == "vm" {
+        return false;
+    }
+    let boot = lifecycle::boot_id();
+    ctx.sget("boot") != boot && lifecycle::router_this_boot(ctx, &boot).is_none()
+}
+
 fn tick(ctx: &Ctx, self_bin: &Path) {
     if crate::pool::subscription_update_busy(&ctx.cfg) { return; }
     // The debounce lock is taken UP FRONT, so the crash-recovery, stale-proxy
@@ -1747,7 +1790,12 @@ fn tick(ctx: &Ctx, self_bin: &Path) {
     // tick probes a captive portal and resolves a hostname on behalf of a user
     // who asked rowt to keep its hands off. The FSM agrees (guard returns an
     // empty plan for this), so exiting early changes no decision.
-    if ctx.sget("proxy_intent") == "off" {
+    //
+    // rowt #s139: except after a reboot, when rowt was up before it and the
+    // router is not up now. The tick goes on then, to the restore. Asked in
+    // this order so a tick with the proxy off reads the boot only when rowt
+    // was up, and the router only when the boot has changed.
+    if ctx.sget("proxy_intent") == "off" && !reboot_restore_due(ctx) {
         finish_tick(ctx, &lock);
         return;
     }

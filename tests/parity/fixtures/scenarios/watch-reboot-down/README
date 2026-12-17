@@ -1,0 +1,6 @@
+watch-reboot-down — rowt #s139: what was down before a reboot stays down.
+
+The last act before the reboot was 'rowt down' (intent=down, proxy_intent=off),
+and the system proxy still reads 127.0.0.1:7890 (proxy-on's getters). The tick
+stops at the proxy-off check, as it always has: nothing starts, and the proxy is
+not touched.

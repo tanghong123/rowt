@@ -15,10 +15,13 @@
 | without a password prompt — it grants NOPASSWD for the networksetup proxy
 | toggles only, and 'uninstall' removes it.
 | 
-| It also runs once at LOGIN (and on every network change): if rowt isn't running
-| but the system proxy is still set to 127.0.0.1:7890, it clears it. rowt doesn't
-| auto-start, so this keeps its system-proxy effect from outliving a reboot and
-| un-strands the network (no proxy pointing at a dead port).
+| It also runs once at LOGIN (and on every network change). After a reboot it
+| brings rowt back as it was: if rowt was up before it (no 'rowt down' since), the
+| router starts again in the same mode, with the same server choice and ports, and
+| the system proxy goes back on only if it was on. vm mode stays down ('rowt up
+| vm'). If rowt was down, or never set up, nothing starts, and a system proxy
+| still set to 127.0.0.1:7890 is cleared, so the network isn't left pointing at a
+| dead port.
 | 
 |   install     write + load the LaunchAgent and the scoped sudoers rule (admin once)
 |   uninstall   unload + remove both

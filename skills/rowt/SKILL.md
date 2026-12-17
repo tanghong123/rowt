@@ -178,7 +178,8 @@ replaced**, run `rowt fetch host` (with a working path to GitHub) or `rowt reloa
 4. **Admin, once** (the **user**, in a Terminal window of their own):
    `rowt watch install`. It asks for the password once. It installs the passwordless
    proxy rule and the watchdog, which reloads on network changes, handles captive
-   portals, recovers a crashed or spinning router, and clears a stale proxy at login.
+   portals, recovers a crashed or spinning router, and after a reboot brings rowt
+   back as it was (nothing starts if the last act was `rowt down`).
    A pinned server (`rowt use <tag>`) that dies is NOT reloaded around: the watchdog
    holds and says so in `rowt status` (`escape:` row); `rowt use auto` fails over,
    and `rowt use <tag> --failover` keeps the pin as a preference with failover.

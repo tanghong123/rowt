@@ -678,9 +678,25 @@ field and would fail the whole config.
     server, after an import or a subscription update removed the selected one
     — is held like any other: manual stays manual, whoever chose the tag.
   - *Crashed* (router down): only when the user's intent is **up** and it is the
-    same boot the router was started in — a reboot or a deliberate `rowt down`
-    never resurrects it (rowt has no auto-start). Intent is tracked in `state`
-    (`intent`/`boot`), set by `up`/`reload`/`restart`, cleared by `down`.
+    same boot the router was started in. A deliberate `rowt down` is never
+    undone. Intent is tracked in `state` (`intent`/`boot`), set by
+    `up`/`reload`/`restart`, cleared by `down`.
+  - *Rebooted* (router down, intent **up** from an earlier boot; rowt #s139,
+    Hong 2026-12-17: "let it restart from the previous setting (if none, then
+    don't)"): the first tick of the new boot — `RunAtLoad`, at login — brings
+    rowt back as it was, through `cmd_restore`. The render takes the mode and
+    the server choice from `state` and the ports from the config; the router
+    starts; the system proxy goes back on only if `proxy_intent` was on, so a
+    Mac that ran with the proxy off (only its named ports) keeps it off.
+    Offline, it waits for the network's own tick. A restore that fails turns
+    the proxy off (no limbo) but keeps `proxy_intent`, `intent` and the old
+    `boot`, so it is tried again after the recovery cooldown; a recovery
+    stamped in the last boot does not count. A `host.pid` written before the
+    boot is not believed: its pid may now name any process. Down before the
+    reboot, or never set up: nothing starts, and a stale system proxy is
+    cleared as before. vm mode is not restored (its VM would have to boot
+    inside a tick); `rowt up vm` brings it back. Before 3.12.7 rowt had no
+    auto-start at all.
 
   Network *changes* are handled separately and instantly by the same agent's
   `WatchPaths` reload. Requires `rowt watch install`.

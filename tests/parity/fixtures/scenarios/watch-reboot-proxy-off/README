@@ -1,0 +1,10 @@
+watch-reboot-proxy-off — rowt #s139: a reboot with the system proxy off.
+
+The Mac ran the router with the system proxy turned off ('rowt proxy off':
+intent=up, proxy_intent=off), as one that uses only its named ports does, and
+then rebooted (state's boot is not the sandbox's). The router comes back here
+(router-restart-ok's files).
+
+A tick with the proxy off used to stop before reading anything. After a reboot
+it goes on to the restore: the router starts, and the system proxy is left off
+and proxy_intent stays off, as they were.

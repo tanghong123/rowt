@@ -12,6 +12,10 @@ foreground with output redirected to a file (see SKILL.md → Rules).
   reloads only if the corp lane changed. Without the watchdog, run `rowt reload`.
   `rowt restart` bounces sing-box in place without re-rendering. `rowt down` stops
   everything: proxy off, router down.
+- **After a restart of the Mac** (3.12.7+, with the watchdog installed): rowt comes
+  back by itself at login as it was, in its mode, with its server choice, ports,
+  and the system proxy on only if it was on. Run `rowt down` before the restart
+  to keep it down. vm mode is the exception: `rowt up vm`.
 - **Lane edits are live** (3.8.11+): `rowt escape|corp|block add|rm|import|clear` and
   `corp sync` change a running router's rules without a restart — the rules are
   rule-set files under `~/.config/rowt/rule-sets/` that sing-box re-reads. The first

@@ -1,0 +1,6 @@
+mode=host
+selected=auto
+proxy_intent=off
+intent=down
+boot=1600000000
+clash_secret=PARITYFIXTURESECRET00000

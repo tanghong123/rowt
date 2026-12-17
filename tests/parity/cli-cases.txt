@@ -242,6 +242,16 @@ PARITY_TIMEOUT=45 PARITY_NOTRACE=1 PARITY_SCENARIO=watch-pin-held-failover ROWT_
 PARITY_TIMEOUT=45 PARITY_NOTRACE=1 PARITY_SCENARIO=watch-offline-probe ROWT_IFACE=en0 ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick
 # …and a Wi-Fi whose name networksetup will not give: no SSID, not the sentence.
 PARITY_TIMEOUT=45 PARITY_NOTRACE=1 PARITY_SCENARIO=watch-no-ssid ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick
+# rowt #s139: the first tick after a reboot brings back what was up, as it was
+# (Hong: "let it restart from the previous setting (if none, then don't)").
+# Up with the proxy on and a pin: rendered with the pin, started, proxy on,
+# boot stamped. Up with the proxy off: the router only. A router that does not
+# come up: the proxy goes off but the wish stays, so it is tried again. Down
+# before the reboot: the tick still stops before reading anything (traced).
+PARITY_TIMEOUT=90 PARITY_NOTRACE=1 ROWT_METRICS=off ROWT_AUTO_FOLLOW=0 PARITY_SCENARIO=watch-reboot-up ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick
+PARITY_TIMEOUT=90 PARITY_NOTRACE=1 ROWT_METRICS=off ROWT_AUTO_FOLLOW=0 PARITY_SCENARIO=watch-reboot-proxy-off ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick
+PARITY_TIMEOUT=90 PARITY_NOTRACE=1 PARITY_SCENARIO=watch-reboot-fails ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick
+PARITY_SCENARIO=watch-reboot-down ROWT_CAPTIVE_URL=http://127.0.0.1:8099/success watch tick
 # rowt #s105: the spin heal, which rowt-rs did not have until then. A healthy
 # tick samples the router's CPU and traffic (watch.cpu, its epoch and pid
 # masked), counts pathological ticks (watch.cpustreak) and heals once

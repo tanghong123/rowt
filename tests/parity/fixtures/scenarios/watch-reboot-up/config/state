@@ -1,0 +1,7 @@
+mode=host
+selected=beta
+failover=1
+proxy_intent=on
+intent=up
+boot=1600000000
+clash_secret=PARITYFIXTURESECRET00000

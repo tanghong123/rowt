@@ -1,0 +1,7 @@
+watch-reboot-fails — rowt #s139: a restore whose router does not come up.
+
+As watch-reboot-up, but the sandbox's router exits at once, as it does in every
+scenario without router-restart-ok's files. The restore fails: the stale system
+proxy is turned off (no limbo), but proxy_intent stays on, and intent and the
+old boot stay as they were, so the restore is still pending. watch.recovery
+takes this run's stamp, and the next try waits out the cooldown.

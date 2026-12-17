@@ -75,6 +75,10 @@ pub struct Observation {
     pub intent: String,
     /// `sget boot` equals the current boot id — i.e. no reboot since `up`.
     pub boot_matches: bool,
+    /// rowt #s139: when this boot began, epoch seconds (`kern.boottime`), 0
+    /// when unknown. A recovery stamped before it belongs to the last boot,
+    /// so it must not hold off the restore that follows a reboot.
+    pub boot_time: i64,
     /// `detect_iface`; None means offline (no interface with both IP and gateway).
     pub iface: Option<String>,
     pub proxy_pointing_ok: bool,
@@ -475,6 +479,9 @@ pub enum Action {
     ClearStaleProxy(String),
     /// `_watch_recover <reason> cmd_reload`.
     Recover(String),
+    /// rowt #s139: bring rowt back after a reboot as it was before it
+    /// (`cmd_restore`): its mode, and the system proxy on or off as it was.
+    Restore(String),
     CorpSync,
     WriteNetId(String),
     Reload(String),
@@ -650,14 +657,55 @@ fn recover_or_hold(
     actions.push(Action::Recover(reason.to_string()));
 }
 
+/// rowt #s139: was rowt up before this boot, and is it down now? Then the
+/// first tick of the new boot brings it back as it was (Hong, 2026-12-17:
+/// "let it restart from the previous setting (if none, then don't)"). `intent`
+/// is `down` after a `rowt down` and empty on a Mac never set up, so neither
+/// comes back. vm mode is left down: its VM would have to boot first, inside a
+/// tick, and `rowt up vm` is the way back there.
+pub fn restore_pending(obs: &Observation) -> bool {
+    !obs.host_running && obs.intent == "up" && !obs.boot_matches && obs.mode != "vm"
+}
+
+/// The restore itself, offline-deferred and cooldown-gated like a crash
+/// recovery: a restore that fails leaves `intent` and `boot` as they were, so
+/// the next tick past the cooldown tries again.
+fn restore_or_hold(a: &mut Vec<Action>, s: &mut State, obs: &Observation, cfg: &Config) {
+    let mode = if obs.mode.is_empty() { "host" } else { obs.mode.as_str() };
+    let proxy = if obs.proxy_intent == "off" { "off" } else { "on" };
+    if obs.iface.is_none() {
+        a.push(Action::Log(format!(
+            "rowt was up before the reboot (mode={mode}), but OFFLINE — restoring once the network returns"
+        )));
+        return;
+    }
+    // A recovery stamped in the last boot says nothing about this one.
+    let last = if obs.boot_time > 0 && s.last_recovery < obs.boot_time { 0 } else { s.last_recovery };
+    let reason = format!("rowt was up before the reboot (mode={mode}, system proxy {proxy})");
+    if let Some((since, cooldown)) = recovery_hold(obs.now, last, cfg.health_cooldown) {
+        a.push(Action::Log(format!("{reason} — last try {since}s ago (< {cooldown}s cooldown), holding off")));
+        return;
+    }
+    s.last_recovery = obs.now;
+    s.health_fails = 0;
+    s.hold = None;
+    a.push(Action::Log(format!("{reason} — bringing it back as it was (cmd_restore)")));
+    a.push(Action::Restore(reason));
+}
+
 /// Phase one: intent, the captive machine, crash recovery, stale proxies.
 pub fn guard(obs: &Observation, st: &State, cfg: &Config) -> Outcome {
     let mut a = Vec::new();
     let mut s = st.clone();
 
     // A deliberate proxy-off is a normal running state: hands off entirely, and
-    // never re-enable a proxy the user turned off.
+    // never re-enable a proxy the user turned off. A reboot is the one thing
+    // that still brings the router back, with the proxy left off as it was: a
+    // Mac that uses only its named ports runs that way.
     if obs.proxy_intent == "off" {
+        if restore_pending(obs) {
+            restore_or_hold(&mut a, &mut s, obs, cfg);
+        }
         return Outcome { actions: a, state: s, next: Next::Stop };
     }
 
@@ -746,9 +794,13 @@ pub fn guard(obs: &Observation, st: &State, cfg: &Config) -> Outcome {
     }
 
     if !obs.host_running {
-        // Router down. Bring it back only if the user wants it up AND we are still
-        // in the boot it was started in — a reboot or a deliberate `down` must not
-        // resurrect it.
+        // Router down. Bring it back only if the user wants it up: a crash in
+        // the boot it was started in is recovered, and since rowt #s139 a
+        // reboot is restored as it was. A deliberate `down` is never undone.
+        if restore_pending(obs) {
+            restore_or_hold(&mut a, &mut s, obs, cfg);
+            return Outcome { actions: a, state: s, next: Next::Stop };
+        }
         if obs.intent == "up" && obs.boot_matches {
             if obs.iface.is_some() {
                 recover_or_hold(&mut a, &mut s, obs, cfg, "router is DOWN but marked up (crashed?)");
@@ -759,10 +811,16 @@ pub fn guard(obs: &Observation, st: &State, cfg: &Config) -> Outcome {
             }
             return Outcome { actions: a, state: s, next: Next::Stop };
         }
-        // rowt has no auto-start, but the system proxy it set survives a reboot.
-        // Clear it so the network is not stranded pointing at a dead port.
+        // Down on purpose, never set up, or up in vm mode before a reboot: the
+        // system proxy rowt set survives the reboot all the same. Clear it so
+        // the network is not stranded pointing at a dead port.
         if let Some(svc) = &obs.active_service {
             if obs.proxy_pointing_ok {
+                if obs.intent == "up" && !obs.boot_matches && obs.mode == "vm" {
+                    a.push(Action::Log(
+                        "rowt was up in vm mode before the reboot — vm mode is not brought back by itself; 'rowt up vm' does it".into(),
+                    ));
+                }
                 a.push(Action::Log(format!(
                     "rowt not running but '{svc}' proxy still set to 127.0.0.1:{} — clearing (stale, no-limbo)",
                     cfg.port
@@ -1036,6 +1094,7 @@ mod tests {
             host_running: true,
             intent: "up".into(),
             boot_matches: true,
+            boot_time: 0,
             iface: Some("en0".into()),
             proxy_pointing_ok: true,
             proxy_bypass_ok: true,
@@ -1569,9 +1628,115 @@ mod tests {
         let r = guard(&o, &State::default(), &Config::default());
         assert!(r.actions.iter().any(|a| matches!(a, Action::Recover(_))));
 
+        // rowt #s139: after a reboot it is restored instead, never recovered.
         o.boot_matches = false;
         let r2 = guard(&o, &State::default(), &Config::default());
         assert!(!r2.actions.iter().any(|a| matches!(a, Action::Recover(_))));
+        assert!(r2.actions.iter().any(|a| matches!(a, Action::Restore(_))));
+    }
+
+    fn rebooted() -> Observation {
+        let mut o = running();
+        o.host_running = false;
+        o.boot_matches = false;
+        o.boot_time = o.now - 120;
+        o
+    }
+
+    fn restores(r: &Outcome) -> Vec<&str> {
+        r.actions.iter().filter_map(|a| match a { Action::Restore(s) => Some(s.as_str()), _ => None }).collect()
+    }
+
+    /// rowt #s139, Hong's ask: up before the reboot, so up again after it, in
+    /// its mode, and the stale proxy is not cleared on the way (the restore
+    /// sets it).
+    #[test]
+    fn a_reboot_brings_back_what_was_up() {
+        let r = guard(&rebooted(), &State::default(), &Config::default());
+        assert_eq!(restores(&r), vec!["rowt was up before the reboot (mode=host, system proxy on)"]);
+        assert!(logs(&r)[0].ends_with("bringing it back as it was (cmd_restore)"), "{:?}", logs(&r));
+        assert!(!r.actions.iter().any(|a| matches!(a, Action::ClearStaleProxy(_))));
+        assert_eq!(r.next, Next::Stop);
+        assert_eq!(r.state.last_recovery, rebooted().now);
+
+        let mut o = rebooted();
+        o.mode = "local".into();
+        assert_eq!(restores(&guard(&o, &State::default(), &Config::default())),
+                   vec!["rowt was up before the reboot (mode=local, system proxy on)"]);
+    }
+
+    /// A deliberate proxy-off survives the reboot: the router comes back and
+    /// the proxy stays off. Every other proxy-off tick is still hands off.
+    #[test]
+    fn a_reboot_with_the_proxy_off_brings_back_the_router_only() {
+        let mut o = rebooted();
+        o.proxy_intent = "off".into();
+        let r = guard(&o, &State::default(), &Config::default());
+        assert_eq!(restores(&r), vec!["rowt was up before the reboot (mode=host, system proxy off)"]);
+
+        let mut same_boot = running();
+        same_boot.proxy_intent = "off".into();
+        same_boot.host_running = false;
+        assert!(guard(&same_boot, &State::default(), &Config::default()).actions.is_empty());
+    }
+
+    /// Down on purpose, or never set up: it stays down, and only the stale
+    /// proxy goes, as before.
+    #[test]
+    fn a_reboot_leaves_down_what_was_down() {
+        for intent in ["down", ""] {
+            let mut o = rebooted();
+            o.intent = intent.into();
+            let r = guard(&o, &State::default(), &Config::default());
+            assert!(restores(&r).is_empty(), "{intent:?}");
+            assert!(r.actions.contains(&Action::ClearStaleProxy("Wi-Fi".into())), "{intent:?}");
+        }
+    }
+
+    #[test]
+    fn a_reboot_in_vm_mode_is_not_restored_and_says_how() {
+        let mut o = rebooted();
+        o.mode = "vm".into();
+        let r = guard(&o, &State::default(), &Config::default());
+        assert!(restores(&r).is_empty());
+        assert!(r.actions.contains(&Action::ClearStaleProxy("Wi-Fi".into())));
+        assert!(logs(&r)[0].contains("'rowt up vm' does it"), "{:?}", logs(&r));
+    }
+
+    /// The login tick often runs before the network is up: it waits, and the
+    /// network's own tick restores.
+    #[test]
+    fn a_reboot_offline_waits_for_the_network() {
+        let mut o = rebooted();
+        o.iface = None;
+        let r = guard(&o, &State::default(), &Config::default());
+        assert!(restores(&r).is_empty());
+        assert!(logs(&r)[0].contains("OFFLINE — restoring once the network returns"), "{:?}", logs(&r));
+    }
+
+    /// A failed restore is tried again past the cooldown; a recovery from the
+    /// last boot holds nothing off.
+    #[test]
+    fn a_failed_restore_waits_its_cooldown_but_the_last_boot_does_not_count() {
+        let o = rebooted();
+        let tried = State { last_recovery: o.now - 10, ..Default::default() };
+        let r = guard(&o, &tried, &Config::default());
+        assert!(restores(&r).is_empty());
+        assert!(logs(&r)[0].contains("holding off"), "{:?}", logs(&r));
+
+        let last_boot = State { last_recovery: o.boot_time - 10, ..Default::default() };
+        assert_eq!(restores(&guard(&o, &last_boot, &Config::default())).len(), 1);
+    }
+
+    /// Already up in this boot (`rowt up` by hand, or a restore that worked
+    /// before `boot` was stamped): nothing to restore.
+    #[test]
+    fn a_router_up_after_the_reboot_is_left_alone() {
+        let mut o = rebooted();
+        o.host_running = true;
+        let r = guard(&o, &State::default(), &Config::default());
+        assert!(restores(&r).is_empty());
+        assert_eq!(r.next, Next::Settle);
     }
 
     #[test]

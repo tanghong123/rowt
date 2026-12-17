@@ -111,7 +111,8 @@ fn b64(data: &[u8]) -> String {
 /// `_boot_id` — through the platform seam, not around it.
 ///
 /// Paired with `intent`, this is what lets the watchdog tell a mid-session
-/// crash (same boot, recover it) from a reboot (different boot, leave it). It
+/// crash (same boot, recover it) from a reboot (different boot, restore it as
+/// it was, rowt #s139). It
 /// is also the most platform-specific thing on this path — `kern.boottime` on
 /// a Mac, `/proc/stat`'s `btime` on Linux — so it belongs behind `Platform`
 /// with the rest of Phase 5's seam, and a second reader here would be one more
@@ -418,6 +419,23 @@ pub fn begin_selection(ctx: &Ctx, failover: bool) {
 pub fn host_running(ctx: &Ctx) -> Option<i32> {
     let pid: i32 = read(&ctx.pidfile()).trim().parse().ok()?;
     if pid > 0 && unsafe { libc::kill(pid, 0) } == 0 { Some(pid) } else { None }
+}
+
+/// rowt #s139: was the pidfile written before this boot began? A reboot
+/// leaves it behind, and the pid it names may since belong to any process,
+/// which `host_running` would take for the router. `boot` is `boot_id()`, the
+/// boot's start in epoch seconds; unknown, or no pidfile, is not stale.
+pub fn pidfile_from_last_boot(ctx: &Ctx, boot: &str) -> bool {
+    let Ok(boot) = boot.parse::<u64>() else { return false };
+    fs::metadata(ctx.pidfile()).ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .is_some_and(|d| d.as_secs() < boot)
+}
+
+/// `host_running`, believing no pidfile from an earlier boot.
+pub fn router_this_boot(ctx: &Ctx, boot: &str) -> Option<i32> {
+    if pidfile_from_last_boot(ctx, boot) { None } else { host_running(ctx) }
 }
 
 // ---------------------------------------------------------------- render
@@ -1534,6 +1552,77 @@ pub fn cmd_reload(ctx: &Ctx, here: &Path) -> Result<String, String> {
     Ok(String::new())
 }
 
+/// rowt #s139: what the watchdog runs at the first tick after a reboot that
+/// finds rowt was up before it — `cmd_reload`, with two differences.
+///
+/// - The system proxy comes back as it was: on when `proxy_intent` says on,
+///   left alone when the user had turned it off (a Mac that uses only its
+///   named ports). `cmd_reload` always turns it on.
+/// - A start that fails leaves the proxy off (no limbo) but keeps
+///   `proxy_intent` as it was, so the next try restores the same thing.
+///   `router_up`'s own no-limbo step stamps it `off`, which would otherwise
+///   turn every later try into a proxy-off restore.
+///
+/// `intent` and `boot` are stamped only on success, so a restore that fails is
+/// still pending and the watchdog tries again after its cooldown. The mode and
+/// the selection are state's, so the render brings them back as they were;
+/// the named ports are the config's. vm mode is not restored (see
+/// `rowt_core::watch::restore_pending`).
+pub fn cmd_restore(ctx: &Ctx) -> Result<String, String> {
+    let mode = ctx.mode();
+    let proxy = ctx.sget("proxy_intent");
+    let proxy_on = proxy != "off";
+    eprintln!("==> restoring rowt as it was before the reboot (mode={mode}, system proxy {})…",
+              if proxy_on { "on" } else { "off" });
+    let _ = fs::remove_file(ctx.cfg.join("watch.hold"));
+    let tried = (|| -> Result<bool, String> {
+        if !has_router_to_bounce(ctx) {
+            return Err(format!("nothing to restore — run '{} up' first", crate::PROG));
+        }
+        if mode == "vm" {
+            return Err(format!("vm mode is not restored after a reboot — run '{} up vm'", crate::PROG));
+        }
+        // The last boot's pidfile names a pid that may now be anything:
+        // never signal it (`router_stop` would).
+        if pidfile_from_last_boot(ctx, &boot_id()) {
+            let _ = fs::remove_file(ctx.pidfile());
+        }
+        say(&cmd_render(ctx)?);
+        if host_running(ctx).is_some() {
+            router_stop(ctx);
+        }
+        let healthy = match router_up(ctx) {
+            Ok(s) => { say(&s); true }
+            Err(e) => { if e != crate::SILENT { eprintln!("error: {e}"); } false }
+        };
+        // As `cmd_reload`: host gates on the router's own readiness check,
+        // local on the process.
+        Ok(if mode == "host" { healthy } else { host_running(ctx).is_some() })
+    })();
+    if !matches!(tried, Ok(true)) {
+        if let Err(e) = &tried {
+            if e != crate::SILENT { eprintln!("error: {e}"); }
+        }
+        eprintln!("error: restore: router did not come up — system proxy left OFF (no limbo); the watchdog tries again. See '{} router log'.",
+                  crate::PROG);
+        // Raw, not `cmd_proxy_off`: the proxy goes off, the wish stays.
+        if host_running(ctx).is_none() {
+            say(&proxy_off(ctx));
+        }
+        if ctx.sget("proxy_intent") != proxy {
+            sset(ctx, "proxy_intent", &proxy);
+        }
+        return Err(crate::SILENT.into());
+    }
+    if proxy_on {
+        say(&cmd_proxy_on(ctx, false));
+    }
+    sset(ctx, "intent", "up");
+    sset(ctx, "boot", &boot_id());
+    eprintln!("==> restored (mode={mode}, system proxy {}).", if proxy_on { "on" } else { "left off, as it was" });
+    Ok(String::new())
+}
+
 /// `cmd_setup` — what `rowt up` runs: choose a mode, render, start, proxy.
 pub fn cmd_setup(ctx: &Ctx, here: &Path, args: &[String]) -> Result<String, String> {
     let (mut forced, mut force) = (String::new(), false);
@@ -2031,5 +2120,34 @@ not a sing-box line
         assert_eq!(collector_in(&bare, &cfg, None), None);
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// rowt #s139: a reboot leaves `host.pid` behind, and its pid may since
+    /// name a live process that is no router. This test's own pid stands in
+    /// for one.
+    #[test]
+    fn a_pidfile_from_before_this_boot_is_no_router() {
+        let dir = std::env::temp_dir().join(format!("rowt-s139-pid-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let ctx = Ctx::new(dir.clone());
+        let me = std::process::id() as i32;
+        fs::write(ctx.pidfile(), format!("{me}\n")).unwrap();
+        let written = fs::metadata(ctx.pidfile()).unwrap().modified().unwrap()
+            .duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+
+        let booted_after = (written + 60).to_string();
+        assert!(pidfile_from_last_boot(&ctx, &booted_after));
+        assert_eq!(router_this_boot(&ctx, &booted_after), None);
+        assert_eq!(host_running(&ctx), Some(me), "host_running itself is unchanged");
+
+        let booted_before = (written - 60).to_string();
+        assert!(!pidfile_from_last_boot(&ctx, &booted_before));
+        assert_eq!(router_this_boot(&ctx, &booted_before), Some(me));
+
+        // An unknown boot believes the pidfile, as before.
+        assert!(!pidfile_from_last_boot(&ctx, ""));
+        assert_eq!(router_this_boot(&ctx, ""), Some(me));
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

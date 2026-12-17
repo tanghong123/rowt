@@ -5,6 +5,18 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+- **After a reboot, rowt comes back as it was.** Until now rowt never started
+  by itself: after a restart, an OS update's included, the Mac had no router
+  until someone ran `rowt up` by hand. With the watchdog installed
+  (`rowt watch install`), the first tick after login now restores what ran
+  before the reboot: the same mode, server choice and ports, and the system
+  proxy only if it was on. If the last act was `rowt down`, or rowt was never
+  set up, nothing starts, as before. vm mode stays down (`rowt up vm`).
+  - Offline at login, it waits for the network. A restore that fails turns
+    the proxy off and tries again after the recovery cooldown (10 minutes),
+    keeping what it is to restore.
+  - The watchdog no longer takes a `host.pid` left from before the reboot for
+    a running router when its pid has since gone to another process.
 - **The shipped direct list holds `oss-accelerate.aliyuncs.com`.** A named port
   whose catch-all is escape, such as an agents port in host mode, sent
   China-hosted downloads from that endpoint abroad and back, slowly enough for
