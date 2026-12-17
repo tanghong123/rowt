@@ -1,0 +1,4 @@
+A config whose state has no selected= line, as on a new Mac after
+`config import --replace` of a bundle from an older rowt (rowt #s137): the
+render runs auto there. `status` and `server list` read it as auto, and an
+import of such a bundle writes selected=auto and says the Mac starts on auto.

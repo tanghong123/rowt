@@ -929,6 +929,21 @@ PARITY_SCENARIO=hotspot-lane config import tests/parity/fixtures/hotspot-bundle.
 # conflicts are listed, nothing is swapped, and it exits 1 with the tree intact.
 config import tests/parity/fixtures/conflict-bundle.tgz -y
 config import tests/parity/fixtures/conflict-bundle.tgz
+# rowt #s137: a bundle carries the server choice in selection.txt, and
+# --replace takes it into state before the render, as `use` would set it: a pin
+# with --failover; auto with its interval, over a failover pin, which clears the
+# flag; a tag the pool does not hold, which leaves the choice alone. A merge
+# never takes the pool, so it never takes the choice either. A bundle from an
+# older rowt, over a state with no selected=, writes auto and says so; status
+# and server list read that empty state as auto, which is what the render runs.
+config import tests/parity/fixtures/selection-bundle.tgz -y --replace
+config import tests/parity/fixtures/selection-auto-bundle.tgz -y --replace
+PARITY_SCENARIO=failover-pinned config import tests/parity/fixtures/selection-auto-bundle.tgz -y --replace
+config import tests/parity/fixtures/selection-bad-bundle.tgz -y --replace
+config import tests/parity/fixtures/selection-bundle.tgz -y
+PARITY_SCENARIO=state-no-selection config import tests/parity/fixtures/config-bundle.tgz -y --replace
+PARITY_SCENARIO=state-no-selection status
+PARITY_SCENARIO=state-no-selection server list
 metrics
 metrics status
 metrics path

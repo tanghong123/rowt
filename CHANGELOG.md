@@ -13,6 +13,19 @@ release is cut; everything under Unreleased ships with the next one.
   its other names off corp. Seeding fills only a config with no
   `direct-domains.txt`, so an existing config keeps its list:
   `rowt direct add oss-accelerate.aliyuncs.com` adds the entry there.
+- **`config export` carries the server choice, and `config import --replace`
+  takes it.** A Mac set up from a bundle used to come up on `auto`, because
+  the choice lives in `state`, which the bundle leaves out. Nothing on screen
+  said so: the monitor showed no server selected. The bundle now packs
+  `selection.txt` beside the pool: the pinned server and its `--failover`, or
+  `auto` with its `--every`, or `best`. `--replace` sets it as `use` would,
+  provided the pool holds that server. `--routes-only` and a merging import
+  leave it out, as they leave out the pool. A bundle from an older rowt carries
+  none; a Mac with no choice of its own then starts on `auto`, and the import
+  says so.
+  - With no choice in `state`, `rowt status`, `server list` and the monitor now
+    read it as `auto`, which is what the router runs, and name the server auto
+    is on. The failover follower watches it too.
 
 ## 3.12.4 — 2026-12-02
 

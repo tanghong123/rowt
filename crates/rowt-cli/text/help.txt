@@ -227,18 +227,20 @@ $PROG config — back up or move your whole setup to another machine.
 
 Bundles only the SOURCE-OF-TRUTH files that '$PROG render' rebuilds from — the
 server pool, subscriptions, the escape/corp/block lane rules, escape-dns.txt and
-manual-sources.tsv (which import brought which server). It deliberately
-leaves out the rendered host.json/vm.json, the machine-specific 'state' (this
-box's clash secret, mode, bound interface), and runtime bin/cache/log/metrics —
-those are regenerated on the target.
+manual-sources.tsv (which import brought which server) — plus, with the pool,
+selection.txt: the server choice ('use <tag>' and its --failover, or auto with
+its --every, or best), so the other Mac runs on the server this one does. It
+deliberately leaves out the rendered host.json/vm.json, the rest of the
+machine-specific 'state' (this box's clash secret, mode, bound interface), and
+runtime bin/cache/log/metrics — those are regenerated on the target.
 
   $PROG config list              show which source files would be packed  [default]
   $PROG config export [--to rowt|shadowrocket] [file] [--routes-only]
                                  --to rowt (the default): write a .tgz (default
                                  rowt-config-<date>.tgz). --routes-only (or
                                  --no-servers) packs only the lane rules — no
-                                 server pool or its settings, no credentials;
-                                 safe to share
+                                 server pool, its settings or the server
+                                 choice, no credentials; safe to share
                                  --to shadowrocket: for Shadowrocket on the iPhone.
                                  The config (default rowt-shadowrocket.conf):
                                  escape -> PROXY, block -> REJECT, corp and
@@ -252,10 +254,13 @@ those are regenerated on the target.
                                  yours (default), then re-render. Union, deduped,
                                  single-lane; conflicts (an entry that is in a
                                  different lane here) are listed and confirmed;
-                                 the server pool is left as-is (use 'server
-                                 import' to merge servers).
+                                 the server pool and choice are left as-is (use
+                                 'server import' to merge servers).
                                  --replace overwrites matching files instead —
-                                 a whole-bundle restore, the move-machines path.
+                                 a whole-bundle restore, the move-machines path;
+                                 it takes the bundle's server choice too, if the
+                                 pool holds that server (an older bundle has
+                                 none: a Mac with no choice then starts on auto).
 
 Move it to the other box (over an encrypted channel — it holds server
 credentials and subscription tokens), then:
@@ -388,8 +393,8 @@ itself is asked to bind it for a moment.
 A name is 1-32 of a-z, 0-9 and '-'; 'main' and the lane names are taken. The
 port must be free and not one of rowt's own ($PORT/$VM_PORT/$CLASH_PORT/$VM_CLASH). Named
 ports listen on 127.0.0.1 only; a VM reaches one through its host-side forward.
-The table is ports.tsv next to state — per machine, like the mode and the
-selected server; not carried by 'config export' — and 'render', the watchdog's
+The table is ports.tsv next to state — per machine, like the mode; not
+carried by 'config export' — and 'render', the watchdog's
 re-renders and 'router up' all keep it. add/rm re-render and, when the router
 is running, reload it in place (SIGHUP: same process, no proxy change, the port
 is up when the command returns; open connections on every port are reset). Run

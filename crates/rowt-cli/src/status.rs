@@ -146,7 +146,7 @@ pub fn gather(ctx: &Ctx, force_probe: bool) -> Health {
     let router_pid = lifecycle::host_running(ctx);
     let captive = ctx.sget("captive") == "1";
     let hold = hold_of(ctx);
-    let sel = { let s = ctx.sget("selected"); if s.is_empty() { "auto".to_string() } else { s } };
+    let sel = ctx.selection();
     let selection = match sel.as_str() {
         "auto" => "auto",
         "best" => "best",

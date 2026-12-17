@@ -34,6 +34,12 @@ impl Ctx {
     pub fn host_log(&self) -> PathBuf { self.logdir().join("host.log") }
     pub fn state(&self) -> String { read(&self.cfg.join("state")) }
     pub fn sget(&self, k: &str) -> String { sget(&self.state(), k) }
+    /// `selected` as the render reads it: none is `auto`, which is what runs
+    /// (rowt #s137 — a Mac that took a pool and never chose a server).
+    pub fn selection(&self) -> String {
+        let s = self.sget("selected");
+        if s.is_empty() { "auto".into() } else { s }
+    }
     pub fn mode(&self) -> String {
         let m = self.sget("mode");
         if m.is_empty() { "host".into() } else { m }
@@ -389,6 +395,23 @@ pub fn sset(ctx: &Ctx, key: &str, val: &str) {
     out.push(format!("{key}={val}"));
     if fs::write(&p, out.join("\n") + "\n").is_ok() {
         private(&p);
+    }
+}
+
+/// What a new selection does to `state` before `selected=` itself (rowt #s36):
+/// it ends the watchdog's hold on the old pin, and the failover flag follows
+/// it, a new failover episode forgetting the last move of the one before.
+/// `use` and `config import --replace` (#s137) both come through here.
+pub fn begin_selection(ctx: &Ctx, failover: bool) {
+    let _ = fs::remove_file(ctx.cfg.join("watch.hold"));
+    let fo_was = ctx.sget("failover");
+    if failover {
+        sset(ctx, "failover", "1");
+        if fo_was != "1" && !ctx.sget("failover_switch").is_empty() {
+            sset(ctx, "failover_switch", "");
+        }
+    } else if fo_was == "1" {
+        sset(ctx, "failover", "");
     }
 }
 
@@ -1091,7 +1114,7 @@ pub fn start_follow(ctx: &Ctx) {
     // In `auto`, and for a pin with `--failover` (rowt #s36): both are the
     // follower's to watch.
     if env_or("ROWT_AUTO_FOLLOW", "1") != "1"
-        || (ctx.sget("selected") != "auto" && ctx.sget("failover") != "1")
+        || (ctx.selection() != "auto" && ctx.sget("failover") != "1")
         || ctx.mode() == "local" || follow_running(ctx) {
         return;
     }

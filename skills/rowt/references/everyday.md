@@ -215,8 +215,13 @@ foreground with output redirected to a file (see SKILL.md → Rules).
 ## Moving, sharing and removing the setup
 
 - **Moving:** `rowt config export` writes a chmod-600 `.tgz` of the servers,
-  subscriptions and lane rules. It holds credentials, so copy it only over an
-  encrypted channel, then `rowt config import <file>` and `rowt up`.
+  subscriptions, lane rules and the server choice (`selection.txt`: the pin and
+  its `--failover`, or `auto` with its `--every`, or `best`). It holds
+  credentials, so copy it only over an encrypted channel, then
+  `rowt config import <file> --replace` and `rowt up`. The new Mac runs on the
+  same server. A bundle from a rowt before the choice traveled has none, so a
+  Mac with no choice of its own starts on `auto`, and import says so; pin with
+  `rowt use <tag>`.
 - **Sharing:** `--no-servers` exports only the lane lists, with no credentials, which
   is safe to hand to a colleague.
 - **To an iPhone:** `rowt config export --to shadowrocket` writes a Shadowrocket
@@ -229,7 +234,8 @@ foreground with output redirected to a file (see SKILL.md → Rules).
   It's a snapshot: export again after lane changes.
 - **Importing:** `config import` **merges** by default. It unions each lane list,
   reports an entry that lands in a different lane as a conflict, and leaves the
-  recipient's servers alone. `--replace` overwrites instead.
+  recipient's servers and server choice alone. `--replace` overwrites instead,
+  the choice included.
 - **Removing:** `rowt uninstall` reverses the setup: down, proxy off, the watchdog and
   its sudoers rule removed, the shell-init line stripped. It keeps
   `~/.config/rowt`; add `--purge` to wipe that too. Then run `brew uninstall rowt`.

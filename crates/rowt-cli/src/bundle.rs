@@ -49,7 +49,7 @@ fn mkdtemp(dir: &Path, prefix: &str) -> Option<PathBuf> {
 }
 
 /// A directory removed when dropped — `rm -rf "$t"` on every way out.
-struct TmpDir(PathBuf);
+pub struct TmpDir(pub PathBuf);
 impl Drop for TmpDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
@@ -186,6 +186,115 @@ pub fn export_shadowrocket(ctx: &Ctx, out: &str, routes_only: bool) -> Result<St
     Ok(String::new())
 }
 
+/// The file a rowt bundle carries the server choice in (rowt #s137): the keys
+/// `use` sets in `state`, one `key=value` a line. The rest of `state` is this
+/// Mac's own (its clash secret, mode, interface, `best_pick` and the switch
+/// history) and stays behind.
+pub const SELECTION: &str = "selection.txt";
+
+/// What `config export` packs as [`SELECTION`]: the choice as `render` reads
+/// it, so a Mac that never chose one exports `auto`, which is what it runs.
+/// `--failover` belongs to a pin only, as `use` has it.
+pub fn selection_text(selected: &str, failover: &str, auto_interval: &str) -> String {
+    let sel = if selected.is_empty() { "auto" } else { selected };
+    let pin = sel != "auto" && sel != "best";
+    format!("selected={sel}\nfailover={}\nauto_interval={auto_interval}\n", if pin && failover == "1" { "1" } else { "" })
+}
+
+/// [`SELECTION`] written for `config export` into a directory of its own,
+/// removed when the export is done.
+pub fn selection_dir(ctx: &Ctx) -> Result<TmpDir, String> {
+    let tmpbase = env_or("TMPDIR", "/tmp");
+    let t = TmpDir(mkdtemp(Path::new(&tmpbase), "rowt-sel.").ok_or("mktemp failed")?);
+    let body = selection_text(&ctx.sget("selected"), &ctx.sget("failover"), &ctx.sget("auto_interval"));
+    std::fs::write(t.0.join(SELECTION), body).map_err(|_| format!("could not write {SELECTION}"))?;
+    Ok(t)
+}
+
+/// A bundle's server choice, once it has passed the checks `use` makes.
+/// `auto_interval` is `None` when the bundle's is not one `use` would take.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Selection {
+    pub selected: String,
+    pub failover: bool,
+    pub auto_interval: Option<String>,
+}
+
+/// [`SELECTION`] read against the server pool that came with it. Only the
+/// three keys are read, the last of each winning as in `state`. A tag the pool
+/// does not hold leaves this Mac's choice alone; so does an interval outside
+/// 30s–30m, for the interval only. Each says so in a line.
+pub fn read_selection(text: &str, tags: &[String]) -> (Option<Selection>, Vec<String>) {
+    let get = |k: &str| -> String {
+        let p = format!("{k}=");
+        text.lines().filter_map(|l| l.strip_prefix(p.as_str())).next_back().unwrap_or("").trim().to_string()
+    };
+    let selected = get("selected");
+    let mut notes = Vec::new();
+    if selected.is_empty() {
+        notes.push(format!("note: the bundle's {SELECTION} names no server — this Mac's selection is left as it was"));
+        return (None, notes);
+    }
+    let pin = selected != "auto" && selected != "best";
+    if pin && !tags.iter().any(|t| *t == selected) {
+        notes.push(format!("note: the bundle selects '{selected}', which its server pool does not hold — this Mac's selection is left as it was"));
+        return (None, notes);
+    }
+    let every = get("auto_interval");
+    let auto_interval = if every.is_empty() || matches!(rowt_core::render::duration_secs(&every), Some(30..=1800)) {
+        Some(every)
+    } else {
+        notes.push(format!("note: the bundle's auto interval '{every}' is not a duration from 30s to 30m — this Mac's is left as it was"));
+        None
+    };
+    (Some(Selection { failover: pin && get("failover") == "1", selected, auto_interval }), notes)
+}
+
+/// The one line `config import` prints for a choice it took.
+fn selection_line(s: &Selection) -> String {
+    let what = match s.selected.as_str() {
+        "auto" => match s.auto_interval.as_deref() {
+            Some(e) if !e.is_empty() => format!("auto (re-tests every {e})"),
+            _ => "auto".to_string(),
+        },
+        "best" => "best".to_string(),
+        tag if s.failover => format!("{tag} (with --failover)"),
+        tag => tag.to_string(),
+    };
+    format!("  ✓ server selection: {what}")
+}
+
+/// `config import --replace`: the bundle's choice into `state`, before the
+/// render that reads it, and its file out of the config dir. A bundle from an
+/// older rowt carries none; over a Mac that never chose one, `selected=auto`
+/// is written, which is what the render would run anyway, and said.
+fn take_selection(ctx: &Ctx, bundle_has_pool: bool) -> Vec<String> {
+    let cfg = &ctx.cfg;
+    let p = cfg.join(SELECTION);
+    if !p.is_file() {
+        if bundle_has_pool && ctx.sget("selected").is_empty() {
+            lifecycle::sset(ctx, "selected", "auto");
+            return vec![format!("note: the bundle carries no server selection (an older rowt made it), so this Mac starts on auto — '{PROG} use <tag>' pins one")];
+        }
+        return Vec::new();
+    }
+    let text = read(&p);
+    let _ = std::fs::remove_file(&p);
+    let servers: Vec<serde_json::Value> = serde_json::from_str(&read(&cfg.join("servers.json"))).unwrap_or_default();
+    let tags: Vec<String> = servers.iter()
+        .filter_map(|s| s.get("tag").and_then(|t| t.as_str()).map(str::to_string)).collect();
+    let (sel, mut lines) = read_selection(&text, &tags);
+    if let Some(s) = sel {
+        lifecycle::begin_selection(ctx, s.failover);
+        lifecycle::sset(ctx, "selected", &s.selected);
+        if let Some(e) = s.auto_interval.as_ref().filter(|e| **e != ctx.sget("auto_interval")) {
+            lifecycle::sset(ctx, "auto_interval", e);
+        }
+        lines.insert(0, selection_line(&s));
+    }
+    lines
+}
+
 /// `sed -E 's/ \(from .*\)$//'` on a lane import's tally line.
 fn strip_from(l: &str) -> &str {
     if l.ends_with(')') {
@@ -233,6 +342,7 @@ pub fn import(ctx: &Ctx, args: &[String]) -> Result<String, String> {
         die(cfg, &format!("{input} doesn't look like a rowt config bundle"));
     }
     let _ = std::fs::create_dir_all(cfg);
+    let mut selection = Vec::new();
     if replace {
         if !yes && !ask_tty(&format!("import {input} into {} — REPLACES matching config files. Continue? [y/N] ", cfg.display())) {
             println!("aborted.");
@@ -243,6 +353,9 @@ pub fn import(ctx: &Ctx, args: &[String]) -> Result<String, String> {
         if !ok {
             die(cfg, "extract failed");
         }
+        // rowt #s137: the server choice travels with the pool it names.
+        let has_pool = listing.lines().any(|l| l.rsplit('/').next() == Some("servers.json"));
+        selection = take_selection(ctx, has_pool);
     } else {
         // Staged UNDER the config dir so each final swap is a same-filesystem
         // rename (atomic); a bare temp dir honours TMPDIR and could land on
@@ -308,7 +421,7 @@ pub fn import(ctx: &Ctx, args: &[String]) -> Result<String, String> {
         // A full bundle carries a server pool; merge deliberately leaves it, and
         // says so rather than silently dropping it.
         if ["servers.json", "manual.json", "import-review.json", "subs.txt", "outbound.json",
-            "escape-dns.txt", "manual-sources.tsv"].iter().any(|f| inx.join(f).is_file())
+            "escape-dns.txt", "manual-sources.tsv", SELECTION].iter().any(|f| inx.join(f).is_file())
         {
             println!("note: the bundle also carries a server pool or its settings — NOT merged (use --replace to take the whole bundle, or 'server import' to fold servers in).");
         }
@@ -342,6 +455,9 @@ pub fn import(ctx: &Ctx, args: &[String]) -> Result<String, String> {
         }
     }
     println!("imported{} into {}.", if replace { "" } else { " (lanes merged)" }, cfg.display());
+    for l in &selection {
+        println!("{l}");
+    }
     // `( cmd_render ) >/dev/null 2>&1`: on a fresh box render dies (no servers,
     // no engine yet). Contained in a subshell there, so the command goes on to
     // the fresh-box advice — but the die in that subshell still wrote its
@@ -366,6 +482,60 @@ mod tests {
         assert_eq!(strip_from("  escape += 2 new, 0 already present (from /x/.merge.abc/in/escape-domains.txt)"), "  escape += 2 new, 0 already present");
         assert_eq!(strip_from("  moved out of block lane: ads.example"), "  moved out of block lane: ads.example");
         assert_eq!(strip_from("x (from y) z"), "x (from y) z");
+    }
+
+    fn tags(t: &[&str]) -> Vec<String> {
+        t.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn the_export_carries_the_choice_render_runs() {
+        assert_eq!(selection_text("Hong-Server", "1", ""), "selected=Hong-Server\nfailover=1\nauto_interval=\n");
+        assert_eq!(selection_text("Hong-Server", "", "3m"), "selected=Hong-Server\nfailover=\nauto_interval=3m\n");
+        // None chosen runs auto, so auto is what goes; --failover is a pin's.
+        assert_eq!(selection_text("", "", ""), "selected=auto\nfailover=\nauto_interval=\n");
+        assert_eq!(selection_text("auto", "1", "90s"), "selected=auto\nfailover=\nauto_interval=90s\n");
+        assert_eq!(selection_text("best", "1", ""), "selected=best\nfailover=\nauto_interval=\n");
+    }
+
+    #[test]
+    fn an_exported_choice_reads_back_the_same() {
+        for (sel, fo, every) in [("alpha", "1", ""), ("alpha", "", "3m"), ("auto", "", "90s"), ("best", "", ""), ("", "", "")] {
+            let (s, notes) = read_selection(&selection_text(sel, fo, every), &tags(&["alpha", "beta"]));
+            let s = s.unwrap();
+            assert!(notes.is_empty(), "{notes:?}");
+            assert_eq!(s.selected, if sel.is_empty() { "auto" } else { sel });
+            assert_eq!(s.failover, fo == "1");
+            assert_eq!(s.auto_interval.as_deref(), Some(every));
+        }
+    }
+
+    #[test]
+    fn a_choice_the_pool_cannot_carry_is_left_out_and_said() {
+        let (s, notes) = read_selection("selected=gamma\nfailover=1\n", &tags(&["alpha"]));
+        assert_eq!(s, None);
+        assert!(notes[0].contains("'gamma', which its server pool does not hold"), "{notes:?}");
+        let (s, notes) = read_selection("failover=1\n", &tags(&["alpha"]));
+        assert_eq!(s, None);
+        assert!(notes[0].contains("names no server"), "{notes:?}");
+        // An interval `use auto --every` refuses keeps this Mac's, not the choice.
+        let (s, notes) = read_selection("selected=auto\nauto_interval=2h\n", &tags(&["alpha"]));
+        assert_eq!(s, Some(Selection { selected: "auto".into(), failover: false, auto_interval: None }));
+        assert!(notes[0].contains("'2h' is not a duration from 30s to 30m"), "{notes:?}");
+        // Only the three keys are read; the last of one wins, as in `state`.
+        let (s, _) = read_selection("clash_secret=x\nmode=vm\nselected=beta\nselected=alpha\n", &tags(&["alpha", "beta"]));
+        assert_eq!(s.unwrap().selected, "alpha");
+    }
+
+    #[test]
+    fn the_import_names_the_choice_it_took() {
+        let line = |sel: &str, failover: bool, every: Option<&str>| selection_line(&Selection {
+            selected: sel.into(), failover, auto_interval: every.map(str::to_string) });
+        assert_eq!(line("alpha", true, Some("")), "  ✓ server selection: alpha (with --failover)");
+        assert_eq!(line("alpha", false, Some("3m")), "  ✓ server selection: alpha");
+        assert_eq!(line("auto", false, Some("3m")), "  ✓ server selection: auto (re-tests every 3m)");
+        assert_eq!(line("auto", false, None), "  ✓ server selection: auto");
+        assert_eq!(line("best", false, Some("")), "  ✓ server selection: best");
     }
 
     #[test]

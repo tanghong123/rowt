@@ -522,7 +522,7 @@ impl LiveSource {
     /// failed, and simply not-yet-counted while its first probe is pending (so
     /// we never mislabel unprobed servers as down — the original bug).
     fn servers(&self, state: &HashMap<String, String>, router_up: bool, auto_now: Option<String>) -> Health {
-        let selected = state.get("selected").cloned().unwrap_or_default();
+        let selected = selection_of(state);
         if !router_up {
             // The pool is still useful when the router cannot provide readings.
             return health_view(&self.escape_members, selected, None, |_| None);
@@ -558,6 +558,16 @@ impl LiveSource {
         let v = self.clash_get("/proxies/escape")?;
         let now = v.get("now")?.as_str()?;
         self.escape_members.iter().any(|m| m == now).then(|| now.to_string())
+    }
+}
+
+/// `selected` from `state` as rowt renders it: none is `auto`, which is what
+/// the router runs (rowt #s137 — a Mac that imported a pool and never chose a
+/// server showed no selection while auto carried its traffic).
+fn selection_of(state: &HashMap<String, String>) -> String {
+    match state.get("selected").map(String::as_str) {
+        None | Some("") => AUTO_GROUP.to_string(),
+        Some(s) => s.to_string(),
     }
 }
 
@@ -883,10 +893,10 @@ impl Source for LiveSource {
         let (transient, persistent, blocked, errors) = self.errors(window, lane);
         // In auto mode the server in use is urltest's call, not the state file's:
         // one localhost read per tick, and only while auto is on.
-        let auto_now = match state.get("selected").map(String::as_str) {
-            Some(AUTO_GROUP) if router_up => self.auto_pick(),
+        let auto_now = match selection_of(&state).as_str() {
+            AUTO_GROUP if router_up => self.auto_pick(),
             // `best` has no urltest group: the escape selector carries the pick.
-            Some(BEST_MODE) if router_up => self.escape_pick(),
+            BEST_MODE if router_up => self.escape_pick(),
             _ => None,
         };
         let mut h = self.servers(&state, router_up, auto_now);
@@ -2239,6 +2249,25 @@ mod auto_selection_tests {
         let h = health_view(&pool(), BEST_MODE.into(), Some("SG-1".into()), verdicts(&[("JP-1", Some(40)), ("SG-1", Some(80))]));
         assert!(h.chips.iter().any(|c| c.name == "SG-1" && c.active), "the pick is marked");
         assert_eq!(h.auto_now.as_deref(), Some("SG-1"));
+    }
+
+    /// rowt #s137: a Mac that took a pool from `config import` and never chose
+    /// a server has no `selected=`; rowt renders auto, so it reads as auto and
+    /// urltest's pick is the active chip, not "nothing selected".
+    #[test]
+    fn no_selection_reads_as_auto_and_marks_its_pick() {
+        let state = |s: Option<&str>| -> HashMap<String, String> {
+            let mut m = HashMap::from([("mode".to_string(), "host".to_string())]);
+            if let Some(s) = s { m.insert("selected".into(), s.into()); }
+            m
+        };
+        assert_eq!(selection_of(&state(None)), AUTO_GROUP);
+        assert_eq!(selection_of(&state(Some(""))), AUTO_GROUP);
+        assert_eq!(selection_of(&state(Some("SG-1"))), "SG-1");
+        assert_eq!(selection_of(&state(Some(BEST_MODE))), BEST_MODE);
+        let h = health_view(&pool(), selection_of(&state(None)), Some("US-1".into()), verdicts(&[("US-1", Some(90))]));
+        assert_eq!(h.chips.iter().find(|c| c.active).map(|c| c.name.as_str()), Some("US-1"));
+        assert_eq!(h.active_ms, Some(90));
     }
 
     fn pool() -> Vec<String> {

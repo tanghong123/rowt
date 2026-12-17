@@ -7,18 +7,20 @@
 | 
 | Bundles only the SOURCE-OF-TRUTH files that 'rowt render' rebuilds from — the
 | server pool, subscriptions, the escape/corp/block lane rules, escape-dns.txt and
-| manual-sources.tsv (which import brought which server). It deliberately
-| leaves out the rendered host.json/vm.json, the machine-specific 'state' (this
-| box's clash secret, mode, bound interface), and runtime bin/cache/log/metrics —
-| those are regenerated on the target.
+| manual-sources.tsv (which import brought which server) — plus, with the pool,
+| selection.txt: the server choice ('use <tag>' and its --failover, or auto with
+| its --every, or best), so the other Mac runs on the server this one does. It
+| deliberately leaves out the rendered host.json/vm.json, the rest of the
+| machine-specific 'state' (this box's clash secret, mode, bound interface), and
+| runtime bin/cache/log/metrics — those are regenerated on the target.
 | 
 |   rowt config list              show which source files would be packed  [default]
 |   rowt config export [--to rowt|shadowrocket] [file] [--routes-only]
 |                                  --to rowt (the default): write a .tgz (default
 |                                  rowt-config-<date>.tgz). --routes-only (or
 |                                  --no-servers) packs only the lane rules — no
-|                                  server pool or its settings, no credentials;
-|                                  safe to share
+|                                  server pool, its settings or the server
+|                                  choice, no credentials; safe to share
 |                                  --to shadowrocket: for Shadowrocket on the iPhone.
 |                                  The config (default rowt-shadowrocket.conf):
 |                                  escape -> PROXY, block -> REJECT, corp and
@@ -32,10 +34,13 @@
 |                                  yours (default), then re-render. Union, deduped,
 |                                  single-lane; conflicts (an entry that is in a
 |                                  different lane here) are listed and confirmed;
-|                                  the server pool is left as-is (use 'server
-|                                  import' to merge servers).
+|                                  the server pool and choice are left as-is (use
+|                                  'server import' to merge servers).
 |                                  --replace overwrites matching files instead —
-|                                  a whole-bundle restore, the move-machines path.
+|                                  a whole-bundle restore, the move-machines path;
+|                                  it takes the bundle's server choice too, if the
+|                                  pool holds that server (an older bundle has
+|                                  none: a Mac with no choice then starts on auto).
 | 
 | Move it to the other box (over an encrypted channel — it holds server
 | credentials and subscription tokens), then:

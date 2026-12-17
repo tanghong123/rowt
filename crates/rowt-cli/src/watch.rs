@@ -1415,7 +1415,7 @@ fn follow(ctx: &Ctx) {
         if !ctx.cfg.is_dir() || lifecycle::host_running(ctx).is_none() {
             return;
         }
-        let pin = ctx.sget("selected");
+        let pin = ctx.selection();
         if ctx.sget("failover") == "1" && !pin.is_empty() && pin != "auto" && pin != "best" {
             if let Some(now) = lifecycle::clash_selected(ctx) {
                 use rowt_core::follow::{pin_step, Look, PinStep};
