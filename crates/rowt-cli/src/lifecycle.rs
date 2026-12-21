@@ -931,7 +931,16 @@ fn ignore_hangup(cmd: &mut Command) {
 /// them back for the 95 s to the next watchdog tick. The shell does the same
 /// through perl (`_detach` in bin/rowt). Reparenting to launchd never changes a
 /// process group; only setsid does.
+///
+/// Each also starts from `/`, as daemon(3) does, rather than from the folder
+/// the command that started it was typed in (rowt #s142). A daemon lives for
+/// days, and as long as one runs its working directory is held: on 2026-12-21
+/// sing-box, the splitter and the collector held a git clone, so the box's sync,
+/// which leaves alone a clone a process is in, kept it 15 commits behind. Every
+/// path a daemon is given is absolute (the config dir, host.json, the logs), so
+/// nothing it reads depends on where it starts.
 fn own_session(cmd: &mut Command) {
+    cmd.current_dir("/");
     unsafe {
         use std::os::unix::process::CommandExt;
         cmd.pre_exec(|| {
@@ -2067,6 +2076,21 @@ not a sing-box line
         assert_eq!(pgid, pid, "child's pgid is its own pid (a new session), got {text:?}");
         let ours = unsafe { libc::getpgrp() }.to_string();
         assert_ne!(pgid, ours, "child must not share this process's group");
+    }
+
+    /// rowt #s142: a daemon starts from `/`, so it never holds the folder the
+    /// command that started it ran in. `pwd -P` asks the kernel, not `$PWD`,
+    /// which the child inherits from us.
+    #[test]
+    fn a_detached_daemon_starts_from_root() {
+        let here = std::env::current_dir().expect("cwd");
+        assert_ne!(here, Path::new("/"), "the test must run from somewhere other than / to mean anything");
+        let mut cmd = Command::new("sh");
+        cmd.arg("-c").arg("pwd -P").stdin(Stdio::null());
+        ignore_hangup(&mut cmd);
+        own_session(&mut cmd);
+        let out = cmd.output().expect("spawn sh");
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "/");
     }
 
     /// The collector is found in a brew install, where the shell and rowt-rs
