@@ -5,6 +5,17 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+## 3.12.8 — 2026-12-21
+
+- **rowt's background processes no longer hold the folder rowt was started
+  from.** sing-box, the log splitter, the metrics collector and the failover
+  follower each kept the working directory of the shell that ran `rowt up` for
+  as long as they ran, so a tool that leaves a folder alone while a process is
+  in it, such as a job that keeps git clones up to date, kept skipping that
+  one. They now start from `/`. Routing, lanes and commands are unchanged. A
+  process already running keeps its old folder until rowt restarts it:
+  `rowt restart` does that now.
+
 ## 3.12.7 — 2026-12-17
 
 Also carries 3.12.5 and 3.12.6, which were not released on their own.
