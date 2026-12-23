@@ -5,6 +5,8 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+## 3.12.9 — 2026-12-23
+
 - **`rowt monitor` tells a closed site from a connected one.** The live
   connections pane keeps a site after its last connection closes, for its byte
   totals, and it looked connected but for its colour and a `0`. Those sites now
