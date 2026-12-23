@@ -42,6 +42,46 @@ fn the_live_view_parts_closed_sites_and_says_when_each_was_last_seen() {
 }
 
 #[test]
+fn a_closed_site_the_collector_saw_later_says_the_later_time() {
+    // What the store says of each site, over the fixtures' own rows: github closed
+    // two minutes ago as the monitor saw it, slack an hour ago.
+    struct Stored(FixtureSource);
+    impl Source for Stored {
+        fn poll(&mut self, window: Window, lane: Option<Lane>) -> Snapshot {
+            let mut s = self.0.poll(window, lane);
+            let mut two = s.conns[..3].to_vec();
+            for (c, (host, conns, ago)) in two.iter_mut().zip([("github.com", 0, Some(120)), ("slack.com", 0, Some(3_600)), ("open.example.com", 2, None)]) {
+                (c.host, c.conns, c.seen_ago) = (host.to_string(), conns, ago);
+            }
+            s.conns = two;
+            s
+        }
+        fn last_seen(&mut self, _span: i64) -> Seen {
+            [("github.com", 30), ("slack.com", 7_200), ("open.example.com", 5)].into_iter().map(|(h, ago)| (h.to_string(), (ago, vec!["main".to_string()]))).collect()
+        }
+    }
+    let a = App::new(Box::new(Stored(FixtureSource::still())));
+    let ago = |host: &str| a.visible_rows().iter().find(|r| r.host == host).unwrap_or_else(|| panic!("no {host}")).seen_ago;
+    assert_eq!(ago("github.com"), Some(30), "the collector saw a later connection");
+    assert_eq!(ago("slack.com"), Some(3_600), "the monitor itself did");
+    assert_eq!(ago("open.example.com"), None, "a connected site is seen now");
+}
+
+#[test]
+fn the_line_stays_inside_its_pane_at_every_width() {
+    let a = app();
+    for w in 40..=100 {
+        for h in [24, 38] {
+            let frame = render_app_text(&a, w, h);
+            for l in frame.lines().filter(|l| l.contains("── no conn")) {
+                let cells: Vec<char> = l.chars().collect();
+                assert_eq!(cells.iter().filter(|c| **c == '│').count(), 3, "both borders and the divider at {w}x{h}: {l:?}");
+            }
+        }
+    }
+}
+
+#[test]
 fn the_history_views_have_no_such_line() {
     let mut a = app();
     a.update(Action::ConnViewCycle);

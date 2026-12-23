@@ -1473,6 +1473,12 @@ impl App {
         // the established connections ordering is preserved across the `v` pan.
         for c in self.snap.conns.iter().filter(|c| c.lane != Lane::Block) {
             let (hu, hd) = self.history.get(&c.host).map(|(_, u, d)| (*u, *d)).unwrap_or_default();
+            // A closed one: the collector may have seen a later connection, one that
+            // opened and closed between two of this monitor's polls.
+            let seen_ago = match self.seen.get(&c.host) {
+                Some((stored, _)) if c.conns == 0 => Some(c.seen_ago.map_or(*stored, |ago| ago.min(*stored))),
+                _ => c.seen_ago,
+            };
             rows.push(ConnRow {
                 host: c.host.clone(),
                 port: c.port,
@@ -1484,7 +1490,7 @@ impl App {
                 hist_up: hu,
                 hist_down: hd,
                 via: c.via.clone(),
-                seen_ago: c.seen_ago,
+                seen_ago,
             });
             seen.insert(c.host.clone());
         }

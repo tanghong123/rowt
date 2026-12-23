@@ -119,12 +119,13 @@ once, so `v` never re-queries or reorders.
 **What a row of the live view means.** Above the line `no connection now`, a
 site has at least one connection open: `#` is how many. Below it, a site has
 none: it is there for its bytes, and says how long ago it was last seen
-(`seen 12m ago`) where a connected site has its rule. That time is the last
-poll that still had one of its connections open, for one the monitor watched
-close; for one it knows only from the database, it is the end of the newest
-bucket that holds its bytes (`last_seen`), so it can be up to one bucket too
-recent: 5 s within the last hour, a minute within a day, an hour within 90
-days, then a day. The `↑`/`↓` views have no such line: their rows are totals
+(`seen 12m ago`) where a connected site has its rule. That time is the later of
+two: the last poll that still had one of its connections open, for one the
+monitor watched close; and the end of the newest bucket in the database that
+holds its bytes (`last_seen`), which also knows a connection that opened and
+closed between two polls. A bucket's end can be up to one bucket too recent:
+5 s within the last hour, a minute within a day, an hour within 90 days, then a
+day. The `↑`/`↓` views have no such line: their rows are totals
 over the past, not about now.
 
 **Which port a row came in on.** With every port shown and more than one to

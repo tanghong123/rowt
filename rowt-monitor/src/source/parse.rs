@@ -737,7 +737,12 @@ mod tests {
                  "upload":100,"download":200,"chains":["Hong-Server","escape"],"rule":"DomainSuffix"}
             ]
         });
-        let raw = parse_connections(&v);
+        let mut raw = parse_connections(&v);
+        // Three more to it: two on `agents`, and one whose port the router didn't tell.
+        for (id, port) in [("b", "agents"), ("c", "agents"), ("d", crate::metrics::NO_PORT)] {
+            raw.push(RawConn { id: id.into(), up: 0, down: 0, inbound: port.into(), ..raw[0].clone() });
+        }
+        raw[0].inbound = "main".into();
         let esc: HashSet<String> = ["Hong-Server"].iter().map(|s| s.to_string()).collect();
         let rates = HashMap::new();
         let mut hist: HashMap<ConnKey, ConnHist> = HashMap::new();
@@ -755,13 +760,18 @@ mod tests {
 
         // Live domain totals live cumulative + history: 100+900 up, 200+800 down.
         let anth = conns.iter().find(|c| c.host == "api.anthropic.com").unwrap();
-        assert_eq!(anth.conns, 1);
+        assert_eq!(anth.conns, 4);
         assert_eq!(anth.up, 1000.0);
         assert_eq!(anth.down, 1000.0);
+        // Its ports, the one with the most connections first, an unknown one never
+        // named; connected, so no age.
+        assert_eq!((anth.via.join(","), anth.seen_ago), ("agents,main".into(), None));
 
-        // Dormant domain present with concurrency 0 and its history bytes.
+        // Dormant domain present with concurrency 0 and its history bytes, last seen
+        // at 940 of 1000, on the ports its history names.
         let gh = conns.iter().find(|c| c.host == "github.com").unwrap();
         assert_eq!(gh.conns, 0);
+        assert_eq!((gh.via.join(","), gh.seen_ago), ("vm,main".into(), Some(60)));
         assert_eq!(gh.up, 5000.0);
         assert_eq!(gh.down, 50.0);
 

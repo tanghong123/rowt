@@ -660,11 +660,12 @@ fn draw_conn_live_cols(buf: &mut Buffer, x0: u16, w: u16, col_y: u16, list_y: u1
     }
 }
 
-/// The line of the live view over the sites with no connection now.
+/// The line of the live view over the sites with no connection now, cut to a pane
+/// too narrow for its words.
 fn draw_closed_line(buf: &mut Buffer, x0: u16, w: u16, y: u16) {
-    let label = "── no connection now ";
-    put(buf, x0 + 1, y, label, theme::fg(theme::dimmer()));
-    hfill(buf, x0 + 1 + dw(label), x0 + w - 2, y, '─', theme::fg(theme::dimmer()));
+    let label = truncate("── no connection now ", w.saturating_sub(2));
+    put(buf, x0 + 1, y, &label, theme::fg(theme::dimmer()));
+    hfill(buf, x0 + 1 + dw(&label), x0 + w - 2, y, '─', theme::fg(theme::dimmer()));
 }
 
 /// A row's ports in `max` cells: all of them (`main,vm`), else the first and
