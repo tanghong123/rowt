@@ -57,6 +57,16 @@ pub fn age_short(secs: u64) -> String {
     }
 }
 
+/// How long ago a site was last seen: `40s`, `12m`, `26h`, `5d`. As `age_short`,
+/// but in days from two days on, since the saved history goes back a year.
+pub fn age_long(secs: u64) -> String {
+    if secs < 2 * 86_400 {
+        age_short(secs)
+    } else {
+        format!("{}d", secs / 86_400)
+    }
+}
+
 /// A probe latency for the header and the strip: `42 ms` under a second, and
 /// `7.2 s` from one second up — the figure the slow sample produces on a
 /// high-latency link, kept short enough to sit beside a 15-character name in
@@ -85,7 +95,15 @@ mod latency_tests {
 
 #[cfg(test)]
 mod age_tests {
-    use super::age_short;
+    use super::{age_long, age_short};
+
+    #[test]
+    fn a_site_s_age_turns_to_days_after_two() {
+        assert_eq!(age_long(40), "40s");
+        assert_eq!(age_long(2 * 86_400 - 1), "47h");
+        assert_eq!(age_long(2 * 86_400), "2d");
+        assert_eq!(age_long(365 * 86_400), "365d");
+    }
 
     #[test]
     fn it_rounds_down_to_the_unit_a_glance_needs() {

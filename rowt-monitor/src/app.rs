@@ -285,7 +285,7 @@ pub enum Action {
     ScrollErr(i8),
     PageServers(i8),
     ToggleServers,
-    SelectConn(usize), // absolute index in the filtered view
+    SelectConn(usize), // a click: the line of the list under the pointer, from its top
     SelectErr(usize),
     SelectServer(usize), // click a server chip: focus the strip + select it in place
     // Host search (`/`): open the editor, edit the pattern, commit/cancel.
@@ -374,6 +374,8 @@ pub struct App {
     pub conn_view: ConnView,
     pub band: MetricsBand,
     pub history: History,
+    /// When each domain of `history` was last seen, and the ports it came in on.
+    seen: crate::source::Seen,
     pub rows: Vec<ConnRow>,
 
     // Host-name search (`/`): a regex/literal filter on host rows, applied to both
@@ -381,11 +383,23 @@ pub struct App {
     pub search: Search,
 }
 
+/// The row on a line of the connections list, `line` counted from its top, the
+/// list scrolled down by `scroll` rows and a line drawn over the row `closed`
+/// (`App::closed_from`). None is that line itself.
+pub fn conn_line(line: usize, scroll: usize, closed: Option<usize>) -> Option<usize> {
+    match closed {
+        Some(d) if d >= scroll && line == d - scroll => None,
+        Some(d) if d >= scroll && line > d - scroll => Some(scroll + line - 1),
+        _ => Some(scroll + line),
+    }
+}
+
 impl App {
     pub fn new(mut source: Box<dyn Source>) -> Self {
         let window = Window::M10;
         let snap = source.poll(window, None);
         let history = source.history(MetricsBand::Recent.spans(), None);
+        let seen = source.last_seen(MetricsBand::Recent.spans()[3]);
         let mut app = App {
             source,
             snap,
@@ -429,6 +443,7 @@ impl App {
             conn_view: ConnView::Live,
             band: MetricsBand::Recent,
             history,
+            seen,
             rows: Vec::new(),
             search: Search::default(),
         };
@@ -672,13 +687,15 @@ impl App {
                 self.set_focus(Focus::Err);
                 self.scroll_list(Focus::Err, d);
             }
-            SelectConn(i) => {
+            SelectConn(line) => {
                 self.set_focus(Focus::Conn);
-                self.set_conn_index(i.min(self.conn_len().saturating_sub(1)));
+                if let Some(i) = conn_line(line, self.conn_scroll, self.closed_from(self.conn_h)) {
+                    self.set_conn_index(i.min(self.conn_len().saturating_sub(1)));
+                }
             }
-            SelectErr(i) => {
+            SelectErr(line) => {
                 self.set_focus(Focus::Err);
-                self.set_err_index(i.min(self.err_len().saturating_sub(1)));
+                self.set_err_index((self.err_scroll + line).min(self.err_len().saturating_sub(1)));
             }
             PageServers(d) => {
                 if self.server_mode == ServerMode::List {
@@ -1404,6 +1421,7 @@ impl App {
     /// filter scopes only the visible list, not the header) and rebuild the rows.
     fn refetch_history(&mut self) {
         self.history = self.source.history(self.band.spans(), None);
+        self.seen = self.source.last_seen(self.band.spans()[3]);
         self.rebuild_rows();
     }
 
@@ -1421,6 +1439,17 @@ impl App {
             .filter(|r| self.lane_filter.is_none_or(|l| r.lane == l))
             .filter(|r| m.is_none_or(|mm| mm.is_match(&r.host)))
             .collect()
+    }
+
+    /// Where the live view parts the sites connected now from the closed ones:
+    /// the first closed row of the list, over which it draws a line of its own.
+    /// None with no closed row, in the history views, whose rows are not about
+    /// now, and in a list of `h` lines too short to spend one.
+    pub fn closed_from(&self, h: usize) -> Option<usize> {
+        if !self.conn_view.is_live() || h < 3 {
+            return None;
+        }
+        self.visible_rows().iter().position(|r| !r.is_live())
     }
 
     /// The search-filtered errors rows — the errors *detail* list. The per-category
@@ -1454,6 +1483,8 @@ impl App {
                 rule: c.rule.clone(),
                 hist_up: hu,
                 hist_down: hd,
+                via: c.via.clone(),
+                seen_ago: c.seen_ago,
             });
             seen.insert(c.host.clone());
         }
@@ -1465,7 +1496,8 @@ impl App {
             .history
             .iter()
             .filter(|(host, _)| !seen.contains(*host))
-            .map(|(host, (lane_s, hu, hd))| ConnRow {
+            .map(|(host, (lane_s, hu, hd))| (host, lane_s, hu, hd, self.seen.get(host)))
+            .map(|(host, lane_s, hu, hd, seen)| ConnRow {
                 host: host.clone(),
                 port: 0,
                 lane: Lane::from_label(lane_s),
@@ -1475,6 +1507,8 @@ impl App {
                 rule: String::new(),
                 hist_up: *hu,
                 hist_down: *hd,
+                via: seen.map(|(_, via)| via.clone()).unwrap_or_default(),
+                seen_ago: seen.map(|(ago, _)| *ago),
             })
             .collect();
         extra.sort_by(|a, b| {
@@ -1618,10 +1652,13 @@ impl App {
         match which {
             Focus::Conn => {
                 let (sel, h) = (self.conn_sel, self.conn_h.max(1));
-                if sel < self.conn_scroll {
-                    self.conn_scroll = sel;
-                } else if sel >= self.conn_scroll + h {
-                    self.conn_scroll = sel + 1 - h;
+                self.conn_scroll = self.conn_scroll.min(sel);
+                // The lines from the top of the list down to the selected row,
+                // the one over the closed rows included when it is between.
+                let closed = self.closed_from(h);
+                let lines = |top: usize| sel - top + 1 + usize::from(closed.is_some_and(|d| (top..=sel).contains(&d)));
+                while self.conn_scroll < sel && lines(self.conn_scroll) > h {
+                    self.conn_scroll += 1;
                 }
             }
             Focus::Err => {

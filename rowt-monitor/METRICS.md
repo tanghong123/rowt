@@ -116,6 +116,26 @@ live connection render **greyed** (`conns == 0`). Selection/route/yank/`e c b d`
 key off the domain, so they work in every view. Both directions are loaded at
 once, so `v` never re-queries or reorders.
 
+**What a row of the live view means.** Above the line `no connection now`, a
+site has at least one connection open: `#` is how many. Below it, a site has
+none: it is there for its bytes, and says how long ago it was last seen
+(`seen 12m ago`) where a connected site has its rule. That time is the last
+poll that still had one of its connections open, for one the monitor watched
+close; for one it knows only from the database, it is the end of the newest
+bucket that holds its bytes (`last_seen`), so it can be up to one bucket too
+recent: 5 s within the last hour, a minute within a day, an hour within 90
+days, then a day. The `↑`/`↓` views have no such line: their rows are totals
+over the past, not about now.
+
+**Which port a row came in on.** With every port shown and more than one to
+show, `VIA PORT` names the rowt ports of each row's connections (`main`,
+`main,vm`, or the first and how many more, `agents +2`): the port with most
+connections first, or, for a site with none, the port last seen first. In a pane
+under 84 cells it takes the rule's place. With one port chosen, or `main` the
+only one, there is nothing to tell apart and the column is not drawn. `—` is a
+site whose port is not known: its bytes were recorded before the store kept it
+(schema version 2, above).
+
 - **`v`** pans `live → ▲ upload → ▼ download → live`; the caption shows
   `connections · ▲ upload · <band>`.
 - **`s`** (span) — the metrics *timescale band*, a **global** key like `f`/`v`.
@@ -133,13 +153,11 @@ once, so `v` never re-queries or reorders.
   closed-connection carry-over per port (capped per port, so a busy port cannot
   evict a quiet one's totals), and passes the port to `history_map`.
   So the pane reads as if that port were the router's only one. The errors pane
-  is not scoped: the lane logs carry no inbound (at the router's log level the
-  `inbound/mixed[...]` lines are not written), and its caption says
-  `· all ports` while a port is chosen. The connections caption names the port
-  (`live connections · port vm`). The server-health override still reads every
-  port's escape traffic. `esc` clears the scope after the lane filter; a port
-  removed while chosen drops the scope on the next tick, with a toast. With
-  main the only port, `P` says how to add one instead of cycling.
+  is scoped too, and each caption names the port (`live connections · port vm`).
+  The server-health override still reads every port's escape traffic. `esc`
+  clears the scope after the lane filter; a port removed while chosen drops the
+  scope on the next tick, with a toast. With main the only port, `P` says how to
+  add one instead of cycling.
 - **`/`** — host search: a case-insensitive regex (literal-substring fallback if it
   doesn't compile) on the host name, filtering the **detail rows of both panes**,
   composed **AND** with `f`. It never touches the header aggregate — search hides
@@ -178,5 +196,5 @@ connections` (the `·`-as-separator convention stays for real field joins).
 | `s` | span — from Live opens ↑ upload, then cycles the band (recent/days/year) |
 | `w` `[` `]` | errors pane rolling window |
 | `f` `1/2/3/0` | lane filter (scopes both panes) |
-| `P` | port scope — one port's traffic in the connections pane (main / each named port / all) |
+| `P` | port scope — one port's traffic and errors (main / each named port / all) |
 | `/` | host search — regex filter on both panes (AND with `f`); `↵` commit · `esc` clear |

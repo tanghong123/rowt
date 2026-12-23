@@ -6,7 +6,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
-use crate::app::{App, Focus, ServerMode};
+use crate::app::{conn_line, App, Focus, ServerMode};
 use crate::model::{ErrCat, Lane, Window};
 use crate::paint::{dw, hfill, put, put_right, truncate};
 use crate::{format, theme};
@@ -571,47 +571,69 @@ fn draw_conn_pane(
     if visible.is_empty() {
         draw_empty_match(buf, x0, list_y, w, app);
     }
+    let closed = app.closed_from(list_h);
     if w < 48 {
         put(buf, x0 + 1, col_y, "LANE HOST", dimmer);
-        for (row, c) in visible.iter().skip(scroll).take(list_h).enumerate() {
+        for row in 0..list_h {
             let y = list_y + row as u16;
-            put(buf, x0 + 1, y, &c.lane.label()[..3], theme::fg(c.lane.color()));
-            put(buf, x0 + 5, y, &truncate(&host_label(c), w - 6), theme::fg(theme::bright()));
-            if !present && app.focus == Focus::Conn && app.conn_active() && scroll + row == app.conn_sel {
+            let Some(idx) = conn_line(row, scroll, closed) else {
+                draw_closed_line(buf, x0, w, y);
+                continue;
+            };
+            let Some(c) = visible.get(idx) else { break };
+            let (lane_st, host_st) = if c.is_live() { (theme::fg(c.lane.color()), theme::fg(theme::bright())) } else { (dim, dim) };
+            put(buf, x0 + 1, y, &c.lane.label()[..3], lane_st);
+            put(buf, x0 + 5, y, &truncate(&host_label(c), w - 6), host_st);
+            if !present && app.focus == Focus::Conn && app.conn_active() && idx == app.conn_sel {
                 highlight_row(buf, x0, y, w, c.lane.color());
             }
         }
     } else if app.conn_view.is_live() {
-        draw_conn_live_cols(buf, x0, w, col_y, list_y, list_h, scroll, &visible, app, present);
+        draw_conn_live_cols(buf, x0, w, col_y, list_y, list_h, scroll, closed, &visible, app, present);
     } else {
         draw_conn_metric_cols(buf, x0, w, col_y, list_y, list_h, scroll, &visible, app, present);
     }
     if !present {
-        draw_scrollbar(buf, x0 + w - 1, list_y, list_h, visible.len(), scroll);
+        draw_scrollbar(buf, x0 + w - 1, list_y, list_h, visible.len() + usize::from(closed.is_some()), scroll);
     }
 }
 
 /// The connections column headers ARE the direction indicator in the flipped
 /// views (`↑`/`↓` on each label); Live keeps its `# / UP / DOWN / RULE`.
 /// Both render the shared `app.rows`.
+///
+/// Sites with no connection now come under a line that says so, greyed, and say
+/// how long ago each was last seen where a connected one has its rule. While
+/// every port is shown and there is more than one, each row names those its
+/// connections came in on (`VIA PORT`): in a column of its own, or, in a pane
+/// too narrow for one, in place of the rule.
 #[allow(clippy::too_many_arguments)]
-fn draw_conn_live_cols(buf: &mut Buffer, x0: u16, w: u16, col_y: u16, list_y: u16, list_h: usize, scroll: usize, rows: &[&crate::model::ConnRow], app: &App, present: bool) {
+fn draw_conn_live_cols(buf: &mut Buffer, x0: u16, w: u16, col_y: u16, list_y: u16, list_h: usize, scroll: usize, closed: Option<usize>, rows: &[&crate::model::ConnRow], app: &App, present: bool) {
     let dimmer = theme::fg(theme::dimmer());
     let dim = theme::fg(theme::dim());
+    let ports = app.port_scope.is_none() && app.snap.ports.len() > 1;
+    let port_col = ports && w >= 84;
+    let port_last = ports && !port_col;
     put(buf, x0 + 1, col_y, "LANE", dimmer);
     put(buf, x0 + 8, col_y, "HOST:PORT", dimmer);
+    if port_col {
+        put(buf, x0 + w - 53, col_y, "VIA PORT", dimmer);
+    }
     put_right(buf, x0 + w - 38, col_y, "#", dimmer);
     put_right(buf, x0 + w - 27, col_y, "UP", dimmer);
     put_right(buf, x0 + w - 17, col_y, "DOWN", dimmer);
-    put(buf, x0 + w - 14, col_y, "RULE", dimmer);
-    let host_max = (w.saturating_sub(38)).saturating_sub(9);
+    put(buf, x0 + w - 14, col_y, if port_last { "VIA PORT" } else { "RULE" }, dimmer);
+    let host_max = w.saturating_sub(if port_col { 62 } else { 47 });
     for row in 0..list_h {
-        let idx = scroll + row;
+        let y = list_y + row as u16;
+        let Some(idx) = conn_line(row, scroll, closed) else {
+            draw_closed_line(buf, x0, w, y);
+            continue;
+        };
         if idx >= rows.len() {
             break;
         }
         let c = rows[idx];
-        let y = list_y + row as u16;
         let dormant = !c.is_live();
         put(buf, x0 + 1, y, c.lane.label(), if dormant { dim } else { theme::bold(c.lane.color()) });
         let hostport = host_label(c);
@@ -622,10 +644,40 @@ fn draw_conn_live_cols(buf: &mut Buffer, x0: u16, w: u16, col_y: u16, list_y: u1
         let (up_st, down_st) = if dormant { (dim, dim) } else { (theme::fg(theme::up_table()), theme::fg(theme::down_table())) };
         put_right(buf, x0 + w - 27, y, &format::bytes_total(c.live_up), up_st);
         put_right(buf, x0 + w - 17, y, &format::bytes_total(c.live_down), down_st);
-        put(buf, x0 + w - 14, y, &truncate(&c.rule, 13), dimmer);
+        if port_col {
+            put(buf, x0 + w - 53, y, &via_label(&c.via, 11), dimmer);
+        }
+        let last = match c.seen_ago.map(format::age_long) {
+            Some(ago) if port_last => format!("{} {ago}", via_label(&c.via, 12 - dw(&ago))),
+            Some(ago) => format!("seen {ago} ago"),
+            None if port_last => via_label(&c.via, 13),
+            None => truncate(&c.rule, 13),
+        };
+        put(buf, x0 + w - 14, y, &last, dimmer);
         if selected {
             highlight_row(buf, x0, y, w, c.lane.color());
         }
+    }
+}
+
+/// The line of the live view over the sites with no connection now.
+fn draw_closed_line(buf: &mut Buffer, x0: u16, w: u16, y: u16) {
+    let label = "── no connection now ";
+    put(buf, x0 + 1, y, label, theme::fg(theme::dimmer()));
+    hfill(buf, x0 + 1 + dw(label), x0 + w - 2, y, '─', theme::fg(theme::dimmer()));
+}
+
+/// A row's ports in `max` cells: all of them (`main,vm`), else the first and
+/// how many more (`agents +1`); `—` when none is known.
+fn via_label(via: &[String], max: u16) -> String {
+    let all = via.join(",");
+    match via {
+        [] => "—".to_string(),
+        [first, _, ..] if dw(&all) > max => {
+            let more = format!(" +{}", via.len() - 1);
+            truncate(first, max.saturating_sub(dw(&more))) + &more
+        }
+        _ => truncate(&all, max),
     }
 }
 

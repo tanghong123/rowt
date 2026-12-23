@@ -96,6 +96,12 @@ pub struct ConnHist {
     pub up: u64,
     pub down: u64,
     pub rule: String,
+    /// When one of those connections was last seen open, in epoch seconds
+    /// (0 = not known).
+    pub seen: i64,
+    /// The ports they came in on, the one last seen first. Filled where the
+    /// per-port history is read (`live::history_for_port`).
+    pub via: Vec<String>,
 }
 
 /// Parse the clash `/connections` payload into raw per-connection records.
@@ -193,11 +199,13 @@ pub fn classify_lane(chains: &[String], escape_tags: &HashSet<String>) -> Lane {
 /// Build the connections table + per-lane aggregates + the `all` aggregate.
 /// `rates` maps connection id -> (up_bytes_per_s, down_bytes_per_s). Block-lane
 /// connections are excluded from both the list and the throughput totals.
+/// `now` (epoch seconds) is what a closed row's age is counted from.
 pub fn build_conn_rows(
     raw: &[RawConn],
     rates: &HashMap<String, (f64, f64)>,
     escape_tags: &HashSet<String>,
     history: &HashMap<ConnKey, ConnHist>,
+    now: i64,
 ) -> (Vec<Conn>, Vec<LaneAgg>, AllAgg) {
     // Group by (lane, host, port) -> concurrency + summed rates.
     struct Agg {
@@ -208,6 +216,8 @@ pub fn build_conn_rows(
         up: f64,
         down: f64,
         rule: String,
+        via: Vec<(String, u32)>, // port -> its connections
+        seen_ago: Option<u64>,
     }
     let mut groups: Vec<Agg> = Vec::new();
     let mut lane_up: HashMap<Lane, f64> = HashMap::new();
@@ -229,10 +239,16 @@ pub fn build_conn_rows(
         // life (never 0 for a connection that did anything) — idle keep-alives
         // have a 0 instantaneous rate, which is unhelpful in the table.
         let (tu, td) = (c.up as f64, c.down as f64);
+        let known = c.inbound != crate::metrics::NO_PORT;
         if let Some(g) = groups.iter_mut().find(|g| g.host == c.host && g.port == c.port && g.lane == lane) {
             g.conns += 1;
             g.up += tu;
             g.down += td;
+            match g.via.iter_mut().find(|(p, _)| *p == c.inbound) {
+                Some((_, n)) => *n += 1,
+                None if known => g.via.push((c.inbound.clone(), 1)),
+                None => {}
+            }
         } else {
             groups.push(Agg {
                 lane,
@@ -242,6 +258,8 @@ pub fn build_conn_rows(
                 up: tu,
                 down: td,
                 rule: c.rule.clone(),
+                via: if known { vec![(c.inbound.clone(), 1)] } else { Vec::new() },
+                seen_ago: None,
             });
         }
     }
@@ -268,6 +286,8 @@ pub fn build_conn_rows(
                 up: h.up as f64,
                 down: h.down as f64,
                 rule: h.rule.clone(),
+                via: h.via.iter().map(|p| (p.clone(), 0)).collect(),
+                seen_ago: (h.seen > 0).then(|| (now - h.seen).max(0) as u64),
             });
         }
     }
@@ -288,14 +308,21 @@ pub fn build_conn_rows(
     });
     let conns: Vec<Conn> = groups
         .into_iter()
-        .map(|g| Conn {
-            lane: g.lane,
-            host: g.host,
-            port: g.port,
-            conns: g.conns,
-            up: g.up,
-            down: g.down,
-            rule: g.rule,
+        .map(|mut g| {
+            // The busiest port first; the sort is stable, so ports with as
+            // many (a closed row's all have none) keep the order they came in.
+            g.via.sort_by(|a, b| b.1.cmp(&a.1));
+            Conn {
+                lane: g.lane,
+                host: g.host,
+                port: g.port,
+                conns: g.conns,
+                up: g.up,
+                down: g.down,
+                rule: g.rule,
+                via: g.via.into_iter().map(|(p, _)| p).collect(),
+                seen_ago: g.seen_ago,
+            }
         })
         .collect();
 
@@ -638,7 +665,7 @@ mod tests {
         rates.insert("b".to_string(), (100.0, 200.0));
         rates.insert("d".to_string(), (5.0, 5.0));
         let hist: HashMap<ConnKey, ConnHist> = HashMap::new();
-        let (conns, lanes, all) = build_conn_rows(&raw, &rates, &esc, &hist);
+        let (conns, lanes, all) = build_conn_rows(&raw, &rates, &esc, &hist, 1_000);
         // block excluded; anthropic grouped (concurrency 2)
         let anth = conns.iter().find(|c| c.host == "api.anthropic.com").unwrap();
         assert_eq!(anth.conns, 2);
@@ -678,12 +705,12 @@ mod tests {
         // Two closed connections with the same totals, handed over in either
         // order (a HashMap's), come out the same way round.
         let k = |h: &str| (Lane::Direct, h.to_string(), 443u16);
-        let h = |n: u64| ConnHist { up: n, down: n, rule: String::new() };
+        let h = |n: u64| ConnHist { up: n, down: n, ..Default::default() };
         let a: HashMap<ConnKey, ConnHist> = [(k("b.example"), h(5)), (k("a.example"), h(5))].into_iter().collect();
         let b: HashMap<ConnKey, ConnHist> = [(k("a.example"), h(5)), (k("b.example"), h(5))].into_iter().collect();
         let esc = HashSet::new();
         let hosts = |m: &HashMap<ConnKey, ConnHist>| {
-            build_conn_rows(&[], &HashMap::new(), &esc, m).0.into_iter().map(|c| c.host).collect::<Vec<_>>()
+            build_conn_rows(&[], &HashMap::new(), &esc, m, 1_000).0.into_iter().map(|c| c.host).collect::<Vec<_>>()
         };
         assert_eq!(hosts(&a), vec!["a.example", "b.example"]);
         assert_eq!(hosts(&b), hosts(&a));
@@ -717,14 +744,14 @@ mod tests {
         // anthropic has carried-over history from earlier closed connections…
         hist.insert(
             (Lane::Escape, "api.anthropic.com".into(), 443),
-            ConnHist { up: 900, down: 800, rule: "domain_suffix".into() },
+            ConnHist { up: 900, down: 800, rule: "domain_suffix".into(), seen: 940, via: vec!["main".into()] },
         );
         // …and github is dormant (history only, no live connection now).
         hist.insert(
             (Lane::Escape, "github.com".into(), 443),
-            ConnHist { up: 5000, down: 50, rule: "domain_suffix".into() },
+            ConnHist { up: 5000, down: 50, rule: "domain_suffix".into(), seen: 940, via: vec!["vm".into(), "main".into()] },
         );
-        let (conns, _lanes, _all) = build_conn_rows(&raw, &rates, &esc, &hist);
+        let (conns, _lanes, _all) = build_conn_rows(&raw, &rates, &esc, &hist, 1_000);
 
         // Live domain totals live cumulative + history: 100+900 up, 200+800 down.
         let anth = conns.iter().find(|c| c.host == "api.anthropic.com").unwrap();

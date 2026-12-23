@@ -1121,8 +1121,10 @@ reports its background wrongly, or if you switch light/dark mid-session.
   `e/c/b/d`/`y`/`f` work in every view.
   - *live* — a table of domains (host:port, concurrency, cumulative bytes, matched
     rule), colored by lane. Byte totals **persist per domain across short-lived
-    connections**; a domain with no live connection stays as a greyed **dormant**
-    row (concurrency 0), sorted after the live ones.
+    connections**. A domain with no connection open now stays, greyed, under a line
+    that says **`no connection now`**, with how long ago it was last seen
+    (`seen 12m ago`) in place of its rule. While every port is shown and there is
+    more than one, **`VIA PORT`** names the port or ports each domain came in on.
   - *upload / download* — per-domain byte **history** from the metrics store (see
     [Traffic metrics](#traffic-metrics)) over four trailing-window columns chosen
     by an **`s`**-selectable band: `recent` (1m/5m/1h/24h) · `days` (1d/3d/5d/7d) ·

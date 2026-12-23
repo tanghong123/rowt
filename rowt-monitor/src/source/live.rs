@@ -74,6 +74,9 @@ pub struct LiveSource {
     // kept per port (`RawConn::inbound`), so a port scope totals only its own.
     conn_history: ConnHistory,
     conn_last: HashMap<String, (String, parse::ConnKey, u64, u64, String)>,
+    /// When `conn_last` was read, in epoch seconds: a connection it holds and
+    /// the next read does not was last seen open then.
+    conn_last_at: i64,
     /// The port scope (`Source::set_port`); None = every port.
     port: Option<String>,
 
@@ -165,6 +168,7 @@ impl LiveSource {
             monitor_stale: None,
             conn_history: HashMap::new(),
             conn_last: HashMap::new(),
+            conn_last_at: 0,
             port: None,
             errors_buf: Vec::new(),
             block_buckets: BlockBuckets::new(),
@@ -387,7 +391,7 @@ impl LiveSource {
     /// into the per-domain history, so a domain's row keeps totalling its traffic
     /// after each short-lived connection drops out of the live set. Call once per
     /// poll *before* building rows so freshly-closed bytes appear this frame.
-    fn accumulate_history(&mut self, raw: &[RawConn], escape: &HashSet<String>) {
+    fn accumulate_history(&mut self, raw: &[RawConn], escape: &HashSet<String>, now: i64) {
         let mut current: HashMap<String, (String, parse::ConnKey, u64, u64, String)> = HashMap::with_capacity(raw.len());
         for c in raw {
             let lane = parse::classify_lane(&c.chains, escape);
@@ -405,8 +409,10 @@ impl LiveSource {
             e.up += up;
             e.down += down;
             e.rule = rule;
+            e.seen = self.conn_last_at;
         }
         self.conn_last = current;
+        self.conn_last_at = now;
         // Bound memory/rows: keep the top-N domains by total bytes, per port.
         cap_per_port(&mut self.conn_history, CONN_HISTORY_CAP);
     }
@@ -655,9 +661,20 @@ impl Source for LiveSource {
         let Some(conn) = crate::metrics::open_read(&crate::metrics::db_path()) else {
             return crate::source::History::new();
         };
-        let now = SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
         let lane_s = lane.map(|l| l.label());
-        crate::metrics::history_map(&conn, now, spans, lane_s, self.port.as_deref()).unwrap_or_default()
+        crate::metrics::history_map(&conn, epoch_now(), spans, lane_s, self.port.as_deref()).unwrap_or_default()
+    }
+
+    fn last_seen(&mut self, span: i64) -> crate::source::Seen {
+        let Some(conn) = crate::metrics::open_read(&crate::metrics::db_path()) else {
+            return crate::source::Seen::new();
+        };
+        let now = epoch_now();
+        crate::metrics::last_seen(&conn, now, span, self.port.as_deref())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(d, (ts, via))| (d, ((now - ts).max(0) as u64, via)))
+            .collect()
     }
 
     fn set_port(&mut self, port: Option<&str>) {
@@ -871,7 +888,8 @@ impl Source for LiveSource {
         // Rates and the closed-connection history follow every port, whatever
         // the scope, so changing it shows the new port's numbers at once.
         let rates = self.rates(&raw);
-        self.accumulate_history(&raw, &escape);
+        let now = epoch_now();
+        self.accumulate_history(&raw, &escape, now);
         // The health override below asks whether escape moves bytes at all, so
         // it reads every port, not the scoped one.
         let escape_rate = escape_rate_all_ports(&raw, &rates, &escape);
@@ -880,7 +898,7 @@ impl Source for LiveSource {
         // the last tick). We intentionally do NOT read the streaming /traffic
         // endpoint here — it blocks the UI thread up to ~1s per poll.
         let (conns, lanes, all) =
-            parse::build_conn_rows(&shown, &rates, &escape, &history_for_port(&self.conn_history, self.port.as_deref()));
+            parse::build_conn_rows(&shown, &rates, &escape, &history_for_port(&self.conn_history, self.port.as_deref()), now);
         if router_up {
             self.ensure_prober();
             // Pool changed (server add/rm, sub update) -> probe now rather than
@@ -1027,6 +1045,10 @@ impl Source for LiveSource {
     }
 }
 
+fn epoch_now() -> i64 {
+    SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
 // ---------------- port scope ----------------
 
 /// The closed-connection carry-over, keyed by the port a connection came in on
@@ -1043,17 +1065,21 @@ fn scope_to_port(raw: Vec<RawConn>, port: Option<&str>) -> Vec<RawConn> {
 
 /// The carry-over the rows fold in: the scoped port's own, or every port's
 /// summed per row when unscoped (the same totals the history had before it
-/// was kept per port).
+/// was kept per port), with the ports they came in on, the one last seen first,
+/// and that port's time and rule.
 fn history_for_port(history: &ConnHistory, port: Option<&str>) -> HashMap<parse::ConnKey, parse::ConnHist> {
+    let mut entries: Vec<_> = history.iter().filter(|((p, _), _)| port.is_none_or(|want| want == p)).collect();
+    // Latest first, and by name where two were last seen in the same second:
+    // the map's own order differs from one to the next.
+    entries.sort_by(|((pa, _), a), ((pb, _), b)| b.seen.cmp(&a.seen).then_with(|| pa.cmp(pb)));
     let mut out: HashMap<parse::ConnKey, parse::ConnHist> = HashMap::new();
-    for ((p, key), h) in history {
-        if port.is_some_and(|want| want != p) {
-            continue;
-        }
-        let e = out.entry(key.clone()).or_default();
+    for ((p, key), h) in entries {
+        let e = out.entry(key.clone()).or_insert_with(|| parse::ConnHist { rule: h.rule.clone(), seen: h.seen, ..Default::default() });
         e.up += h.up;
         e.down += h.down;
-        e.rule = h.rule.clone();
+        if p != crate::metrics::NO_PORT {
+            e.via.push(p.clone());
+        }
     }
     out
 }
@@ -1127,8 +1153,10 @@ mod port_scope_tests {
         src.accumulate_history(
             &[rc("a", "main", "x.example", &["direct"], 10, 100), rc("b", "vm", "x.example", &["direct"], 3, 30)],
             &esc,
+            1_000,
         );
-        src.accumulate_history(&[], &esc); // both closed
+        src.accumulate_history(&[rc("b", "vm", "x.example", &["direct"], 3, 30)], &esc, 1_002); // main's closed
+        src.accumulate_history(&[], &esc, 1_004); // and vm's
         let key = (Lane::Direct, "x.example".to_string(), 443u16);
         let main = history_for_port(&src.conn_history, Some("main"));
         let vm = history_for_port(&src.conn_history, Some("vm"));
@@ -1136,6 +1164,11 @@ mod port_scope_tests {
         assert_eq!((main[&key].up, main[&key].down), (10, 100));
         assert_eq!((vm[&key].up, vm[&key].down), (3, 30));
         assert_eq!((all[&key].up, all[&key].down), (13, 130), "unscoped is the old single total");
+        // When each was last seen open, not when it was found gone; and with
+        // every port shown, both ports, the one seen last first.
+        assert_eq!((main[&key].seen, vm[&key].seen, all[&key].seen), (1_000, 1_002, 1_002));
+        assert_eq!((&main[&key].via, &vm[&key].via), (&vec!["main".to_string()], &vec!["vm".to_string()]));
+        assert_eq!(all[&key].via, vec!["vm".to_string(), "main".to_string()]);
     }
 
     #[test]
@@ -1143,10 +1176,10 @@ mod port_scope_tests {
         let mut h: ConnHistory = HashMap::new();
         for i in 0..5u64 {
             let key = (Lane::Direct, format!("busy{i}.example"), 443u16);
-            h.insert(("main".into(), key), parse::ConnHist { up: 1000 + i, down: 0, rule: String::new() });
+            h.insert(("main".into(), key), parse::ConnHist { up: 1000 + i, ..Default::default() });
         }
         let quiet = (Lane::Direct, "quiet.example".to_string(), 443u16);
-        h.insert(("vm".into(), quiet.clone()), parse::ConnHist { up: 1, down: 0, rule: String::new() });
+        h.insert(("vm".into(), quiet.clone()), parse::ConnHist { up: 1, ..Default::default() });
         cap_per_port(&mut h, 3);
         assert!(h.contains_key(&("vm".to_string(), quiet)), "vm's one row survives main's traffic");
         let main: Vec<u64> = {

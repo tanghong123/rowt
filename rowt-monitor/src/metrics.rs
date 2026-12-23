@@ -279,6 +279,36 @@ pub fn history_map(
         .collect())
 }
 
+/// When each domain last moved bytes within `span` seconds of `now`, and the
+/// ports it came in on, the one last used first: `domain -> (epoch seconds,
+/// ports)`. A bucket counts as used to its end, so the time is never earlier
+/// than the traffic was and at most one bucket late: 5 s within the last hour,
+/// a minute within a day, an hour within 90 days, then a day. `port` filters to
+/// one rowt port; `NO_PORT` is in no list, as it names none.
+pub fn last_seen(conn: &Connection, now: i64, span: i64, port: Option<&str>) -> rusqlite::Result<HashMap<String, (i64, Vec<String>)>> {
+    let mut parts = Vec::with_capacity(TIERS.len());
+    for t in &TIERS {
+        let port_col = if has_port(conn, t.table)? { "port".to_string() } else { format!("'{NO_PORT}'") };
+        parts.push(format!("SELECT domain, lane, {port_col} AS port, ts + {} AS t FROM {} WHERE ts >= ?1", t.step - 1, t.table));
+    }
+    let sql = format!(
+        "SELECT domain, port, max(t) AS last FROM ({}) WHERE (?2 = '' OR port = ?2) AND lane <> '-' \
+         GROUP BY domain, port ORDER BY last DESC, port",
+        parts.join(" UNION ALL "),
+    );
+    let mut out: HashMap<String, (i64, Vec<String>)> = HashMap::new();
+    let mut stmt = conn.prepare(&sql)?;
+    let mut rows = stmt.query(params![now - span, port.unwrap_or("")])?;
+    while let Some(r) = rows.next()? {
+        let (domain, port, last): (String, String, i64) = (r.get(0)?, r.get(1)?, r.get(2)?);
+        let e = out.entry(domain).or_insert_with(|| (last.min(now), Vec::new()));
+        if port != NO_PORT {
+            e.1.push(port);
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -462,6 +492,36 @@ mod tests {
             .map(Result::unwrap)
             .collect();
         assert_eq!(got, vec![("main".to_string(), 7), ("vm".to_string(), 50)]);
+    }
+
+    #[test]
+    fn last_seen_is_the_latest_bucket_of_any_tier_and_names_the_ports() {
+        let c = mem();
+        let now = 1_000_000;
+        let put = |table: &str, ts: i64, domain: &str, lane: &str, port: &str| {
+            c.execute(
+                &format!("INSERT INTO {table}(ts,domain,lane,port,bytes_up,bytes_dn) VALUES(?1,?2,?3,?4,1,1)"),
+                params![ts, domain, lane, port],
+            )
+            .unwrap();
+        };
+        put("sample_5s", now - 60, "a.example", "escape", "main");
+        put("sample_1h", now - 7_200, "a.example", "escape", "vm"); // earlier, on another port
+        put("sample_1m", now - 600, "b.example", "direct", "vm");
+        put("sample_5s", now - 2, "c.example", "direct", "main"); // its bucket has not ended yet
+        put("sample_5s", now - 10, "d.example", "direct", NO_PORT);
+        put("sample_1h", now - 90_000, "old.example", "direct", "main"); // outside the span
+        put("sample_5s", now - 10, "unattributed", "-", "main");
+        let all = last_seen(&c, now, 86_400, None).unwrap();
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(all["a.example"], (now - 56, s(&["main", "vm"])), "the port last used first");
+        assert_eq!(all["b.example"], (now - 541, s(&["vm"])));
+        assert_eq!(all["c.example"], (now, s(&["main"])), "never in the future");
+        assert_eq!(all["d.example"], (now - 6, s(&[])), "a port that is not known is not named");
+        assert_eq!(all.len(), 4, "{all:?}");
+        let vm = last_seen(&c, now, 86_400, Some("vm")).unwrap();
+        assert_eq!(vm["a.example"], (now - 3_601, s(&["vm"])), "one port's own time");
+        assert_eq!(vm.len(), 2);
     }
 
     #[test]

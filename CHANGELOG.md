@@ -5,6 +5,19 @@ release is cut; everything under Unreleased ships with the next one.
 
 ## Unreleased
 
+- **`rowt monitor` tells a closed site from a connected one.** The live
+  connections pane keeps a site after its last connection closes, for its byte
+  totals, and it looked connected but for its colour and a `0`. Those sites now
+  come under a line, `no connection now`, and each says how long ago it was last
+  seen.
+- **`rowt monitor` names the port of each connection.** With named ports
+  (`rowt port add`) and every port shown, a `VIA PORT` column says which port or
+  ports a site's connections came in on. One port chosen with `P` looks as
+  before.
+- **A click in a scrolled list of `rowt monitor` selects the row under it.** It
+  selected the row that would have been there with the list at its top, in both
+  panes.
+
 ## 3.12.8 — 2026-12-21
 
 - **rowt's background processes no longer hold the folder rowt was started

@@ -130,6 +130,17 @@ impl Source for FixtureSource {
             .collect()
     }
 
+    /// The three hosts with history and no connection (see `history`), main's.
+    fn last_seen(&mut self, _span: i64) -> crate::source::Seen {
+        if self.scope_is_vm() == Some(true) {
+            return crate::source::Seen::new();
+        }
+        [("netflix.com", 3 * 3600), ("backups.corp.example.com", 14 * 60), ("mail.google.com", 40)]
+            .into_iter()
+            .map(|(d, ago)| (d.to_string(), (ago, vec!["main".to_string()])))
+            .collect()
+    }
+
     fn poll(&mut self, _window: Window, _lane: Option<Lane>) -> Snapshot {
         // The demo fixture doesn't scope errors by lane (no per-lane fixture
         // data); the live source honours the filter.
@@ -192,7 +203,10 @@ impl Source for FixtureSource {
                 }
             }
         }
-        if self.port.is_some() {
+        if let Some(p) = &self.port {
+            for c in &mut conns {
+                c.via = vec![p.clone()];
+            }
             all = AllAgg {
                 up: lanes.iter().map(|l| l.up).sum(),
                 down: lanes.iter().map(|l| l.down).sum(),
@@ -286,7 +300,13 @@ impl Source for FixtureSource {
 }
 
 fn conn(lane: Lane, host: &str, port: u16, conns: u32, up: f64, down: f64, rule: &str) -> Conn {
-    Conn { lane, host: host.into(), port, conns, up, down, rule: rule.into() }
+    // The ports `history` shares them out by; a port scope leaves the one.
+    let via: &[&str] = match host {
+        "api.anthropic.com" => &["main", "vm"],
+        "mirrors.debian.org" => &["vm"],
+        _ => &["main"],
+    };
+    Conn { lane, host: host.into(), port, conns, up, down, rule: rule.into(), via: via.iter().map(|p| p.to_string()).collect(), seen_ago: None }
 }
 
 fn err(count: u32, kind: ErrKind, domain: &str) -> ErrRow {

@@ -286,9 +286,10 @@ from the state file), short timeouts so a dead API never hangs the tick.
   cumulative bytes are folded into that domain's history (`accumulate_history`,
   before the rows are built). A row's total is then **live cumulative + history**.
   Domains with history but **no live connection** become **dormant rows** —
-  concurrency `0`, greyed, sorted after the live rows (both groups by `up+down`
-  desc). The history is session-scoped and capped (top 200 by bytes; smallest
-  evicted) to bound RAM and the dormant-row count.
+  concurrency `0`, greyed, under a line that says `no connection now`, each with
+  how long ago it was last seen (METRICS.md §5), sorted after the live rows (both
+  groups by `up+down` desc). The history is session-scoped and capped (top 200 by
+  bytes; smallest evicted) to bound RAM and the dormant-row count.
 - We deliberately **do not** read clash's streaming `/traffic` endpoint: its
   first line can take ~1s to arrive, which blocked the UI thread every tick.
   Aggregate throughput is summed from per-connection deltas instead (a 2s

@@ -188,6 +188,8 @@ pub struct ConnRow {
     pub rule: String,
     pub hist_up: [u64; 4], // per-band-column history (the ↑ metrics view)
     pub hist_down: [u64; 4], // the ↓ metrics view
+    pub via: Vec<String>,    // as `Conn::via`
+    pub seen_ago: Option<u64>, // as `Conn::seen_ago`
 }
 
 impl ConnRow {
@@ -263,6 +265,13 @@ pub struct Conn {
     pub up: f64,    // bytes/s
     pub down: f64,  // bytes/s
     pub rule: String,
+    /// The rowt ports its connections came in on (`main`, or a named port's
+    /// name): the port with most of them first, or, with none open now, the
+    /// port last seen first. Empty when no port is known.
+    pub via: Vec<String>,
+    /// Seconds since its last connection was seen. None with one open now,
+    /// or when it is not known.
+    pub seen_ago: Option<u64>,
 }
 
 impl Conn {

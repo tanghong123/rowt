@@ -10,6 +10,10 @@ use crate::model::{Lane, Snapshot, Window};
 /// per col])` over the band's four spans (see `metrics::history_map`).
 pub type History = HashMap<String, (String, [u64; 4], [u64; 4])>;
 
+/// When each domain of the saved history last moved bytes, in seconds ago, and
+/// the ports it came in on, the one last used first (see `metrics::last_seen`).
+pub type Seen = HashMap<String, (u64, Vec<String>)>;
+
 pub mod fixtures;
 pub mod parse;
 pub mod live;
@@ -35,6 +39,13 @@ pub trait Source {
     /// scopes to one lane. Default empty — the store is a live-only concern.
     fn history(&mut self, _spans: [i64; 4], _lane: Option<Lane>) -> History {
         History::new()
+    }
+
+    /// How long ago each domain of the last `span` seconds of saved history was
+    /// last seen, for the rows with no connection now. Default empty, as
+    /// `history` is.
+    fn last_seen(&mut self, _span: i64) -> Seen {
+        Seen::new()
     }
 
     /// Scope later polls and history reads to one rowt port (`main` or a named
